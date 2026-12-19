@@ -47,6 +47,24 @@ class PrefixStore(context: Context) {
 
     fun clearLog() = sp.edit().remove("log").apply()
 
+    // ---- Nhật ký chẩn đoán: mọi cuộc gọi đến mà service nhìn thấy ----
+
+    fun seen(): List<String> = sp.getString("seen", "")!!.split("\n").filter { it.isNotBlank() }
+
+    fun addSeen(number: String?, hit: String?) {
+        val time = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault()).format(Date())
+        val raw = number ?: "(không có số)"
+        val verdict = when {
+            !enabled -> "ĐANG TẮT CHẶN"
+            hit != null -> "ĐÃ CHẶN (khớp $hit)"
+            else -> "không khớp đầu số nào"
+        }
+        val list = (listOf("$time\n   số gốc: $raw\n   chuẩn hoá: ${normalize(raw)}\n   → $verdict") + seen()).take(50)
+        sp.edit().putString("seen", list.joinToString("\n")).apply()
+    }
+
+    fun clearSeen() = sp.edit().remove("seen").apply()
+
     companion object {
         /** Chuẩn hoá về dạng nội địa: +84xxx / 84xxx -> 0xxx; bỏ khoảng trắng, dấu chấm, gạch. */
         fun normalize(raw: String): String {

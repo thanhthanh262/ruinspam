@@ -16,6 +16,7 @@ class MainActivity : Activity() {
     private lateinit var roleStatus: TextView
     private lateinit var listBox: LinearLayout
     private lateinit var logBox: TextView
+    private lateinit var seenBox: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +65,19 @@ class MainActivity : Activity() {
         logBox = TextView(this).apply { textSize = 14f }
         root.addView(logBox)
 
+        val seenHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        seenHeader.addView(header("Chẩn đoán — mọi cuộc gọi app nhận được").apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        seenHeader.addView(Button(this).apply { text = "Xoá"; setOnClickListener { store.clearSeen(); refresh() } })
+        root.addView(seenHeader)
+        root.addView(TextView(this).apply {
+            text = "Nếu mục này trống sau khi có cuộc gọi đến thì app chưa được hệ thống gọi tới (vấn đề quyền), chứ không phải sai đầu số."
+            textSize = 13f
+        })
+        seenBox = TextView(this).apply { textSize = 13f; setPadding(0, 8, 0, 0) }
+        root.addView(seenBox)
+
         setContentView(ScrollView(this).apply { addView(root) })
     }
 
@@ -94,6 +108,8 @@ class MainActivity : Activity() {
         }
         val log = store.log()
         logBox.text = if (log.isEmpty()) "(chưa có)" else log.joinToString("\n")
+        val seen = store.seen()
+        seenBox.text = if (seen.isEmpty()) "(chưa có)" else seen.joinToString("\n")
     }
 
     private fun requestRole() {
