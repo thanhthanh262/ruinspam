@@ -52,6 +52,28 @@ class MainActivity : Activity() {
         })
         root.addView(row)
 
+        val testRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val testInput = EditText(this).apply {
+            hint = "Thử một số, ví dụ 0708123456"
+            inputType = InputType.TYPE_CLASS_PHONE
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        testRow.addView(testInput)
+        testRow.addView(Button(this).apply {
+            text = "Thử"
+            setOnClickListener {
+                val raw = testInput.text.toString()
+                if (raw.isBlank()) { toast("Nhập một số để thử"); return@setOnClickListener }
+                val hit = PrefixMatcher.match(raw, store.prefixes())
+                val msg = "Số gốc: $raw\nChuẩn hoá: ${PrefixMatcher.normalize(raw)}\n\n" +
+                    if (hit != null) "→ SẼ CHẶN (khớp đầu số $hit)" else "→ KHÔNG chặn (không khớp đầu số nào)"
+                AlertDialog.Builder(this@MainActivity).setTitle("Kết quả thử")
+                    .setMessage(msg).setPositiveButton("OK", null).show()
+            }
+        })
+        root.addView(header("Thử so khớp (không cần cuộc gọi thật)"))
+        root.addView(testRow)
+
         root.addView(header("Danh sách đầu số đang chặn"))
         listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(listBox)

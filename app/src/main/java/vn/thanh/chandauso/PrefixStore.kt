@@ -33,8 +33,7 @@ class PrefixStore(context: Context) {
     /** Trả về đầu số khớp, hoặc null nếu không bị chặn. */
     fun match(number: String?): String? {
         if (!enabled || number.isNullOrBlank()) return null
-        val n = normalize(number)
-        return prefixes().firstOrNull { n.startsWith(it) }
+        return PrefixMatcher.match(number, prefixes())
     }
 
     fun log(): List<String> = sp.getString("log", "")!!.split("\n").filter { it.isNotBlank() }
@@ -66,13 +65,6 @@ class PrefixStore(context: Context) {
     fun clearSeen() = sp.edit().remove("seen").apply()
 
     companion object {
-        /** Chuẩn hoá về dạng nội địa: +84xxx / 84xxx -> 0xxx; bỏ khoảng trắng, dấu chấm, gạch. */
-        fun normalize(raw: String): String {
-            var s = raw.filter { it.isDigit() || it == '+' }
-            if (s.startsWith("+84")) s = "0" + s.substring(3)
-            else if (s.startsWith("0084")) s = "0" + s.substring(4)
-            else if (s.startsWith("84") && s.length >= 11) s = "0" + s.substring(2)
-            return s
-        }
+        fun normalize(raw: String): String = PrefixMatcher.normalize(raw)
     }
 }
