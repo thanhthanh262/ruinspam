@@ -1,0 +1,115 @@
+package vn.thanh.chandauso
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.util.Log
+
+/** Quyết định cho một cuộc gọi. [pattern] là quy tắc khớp, hoặc null nếu cho qua. */
+class Verdict(val pattern: String?, val skipCallLog: Boolean, val suggest: Boolean)
+
+/**
+ * Đọc quy tắc từ SQLite do Flutter tạo (lib/data/app_db.dart) và ghi nhật ký vào đó.
+ * Không tự tạo schema: nếu người dùng vừa nâng cấp từ bản cũ và chưa mở app thì DB
+ * chưa có, khi đó dùng danh sách đầu số cũ trong SharedPreferences.
+ */
+class RuleStore(private val context: Context) {
+
+    private class Snapshot(
+        val matcher: PrefixMatcher,
+        val allowed: Set<String>,
+        val enabled: Boolean,
+        val skipCallLog: Boolean,
+        val suggest: Boolean,
+    )
+
+    fun check(number: String?): Verdict {
+        val s = snapshot()
+        val n = number?.let(PrefixMatcher::normalize)
+        val rule = s.matcher.match(n)
+        val state = when {
+            !s.enabled -> "off"
+            n != null && n in s.allowed -> "allow"
+            else -> rule
+        }
+        val blocked = rule.takeIf { s.enabled && n !in s.allowed }
+        write {
+            insert("seen_log", null, row(n, state))
+            execSQL("DELETE FROM seen_log WHERE id <= (SELECT MAX(id) FROM seen_log) - 50")
+            if (blocked != null) insert("block_log", null, row(n, blocked))
+        }
+        return Verdict(blocked, s.skipCallLog, s.enabled && s.suggest && state == null)
+    }
+
+    private fun row(number: String?, rule: String?) = ContentValues().apply {
+        put("so", number)
+        put("thoi_gian", System.currentTimeMillis())
+        put("quy_tac", rule)
+    }
+
+    private fun snapshot(): Snapshot = cached ?: synchronized(lock) {
+        cached ?: (load() ?: legacy()).also { cached = it }
+    }
+
+    private fun load(): Snapshot? = open()?.use { db ->
+        val matcher = PrefixMatcher()
+        db.rawQuery("SELECT prefix, so_chu_so_x FROM rules WHERE bat_tat = 1 AND chan_goi = 1", null).use {
+            while (it.moveToNext()) matcher.add(it.getString(0), it.getInt(1))
+        }
+        val allowed = HashSet<String>()
+        db.rawQuery("SELECT so FROM whitelist", null).use {
+            while (it.moveToNext()) allowed.add(it.getString(0))
+        }
+        val settings = HashMap<String, String>()
+        db.rawQuery("SELECT khoa, gia_tri FROM settings", null).use {
+            while (it.moveToNext()) settings[it.getString(0)] = it.getString(1)
+        }
+        Snapshot(
+            matcher, allowed,
+            enabled = settings["enabled"] != "0",
+            skipCallLog = settings["skip_call_log"] == "1",
+            suggest = settings["suggest"] == "1",
+        )
+    }
+
+    private fun legacy(): Snapshot {
+        val matcher = PrefixMatcher()
+        legacyPrefixes(context).forEach { matcher.add(it, PrefixMatcher.ANY_LENGTH) }
+        return Snapshot(matcher, emptySet(), legacyEnabled(context), skipCallLog = false, suggest = false)
+    }
+
+    /** Lỗi ghi nhật ký không được làm hỏng việc chặn. */
+    private fun write(block: SQLiteDatabase.() -> Unit) {
+        try {
+            open()?.use { it.block() }
+        } catch (e: Exception) {
+            Log.w("RuleStore", "Không ghi được nhật ký", e)
+        }
+    }
+
+    private fun open(): SQLiteDatabase? {
+        val file = context.getDatabasePath("ruinspam.db")
+        if (!file.exists()) return null
+        return try {
+            val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
+            // version 0: Flutter đang tạo schema dở.
+            if (db.version == 0) { db.close(); null } else db
+        } catch (e: Exception) {
+            Log.w("RuleStore", "Không mở được DB", e)
+            null
+        }
+    }
+
+    companion object {
+        private val lock = Any()
+        @Volatile private var cached: Snapshot? = null
+
+        /** Gọi sau mỗi lần Flutter đổi quy tắc, danh sách cho phép hoặc cấu hình. */
+        fun invalidate() { synchronized(lock) { cached = null } }
+
+        private fun prefs(c: Context) = c.getSharedPreferences("chan_dau_so", Context.MODE_PRIVATE)
+        fun legacyEnabled(c: Context) = prefs(c).getBoolean("enabled", true)
+        fun legacyPrefixes(c: Context): List<String> =
+            prefs(c).getString("prefixes", "")!!.split("\n").filter { it.isNotBlank() }
+    }
+}

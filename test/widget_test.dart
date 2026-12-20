@@ -1,0 +1,162 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ruinspam/app_state.dart';
+import 'package:ruinspam/data/app_db.dart';
+import 'package:ruinspam/main.dart';
+import 'package:ruinspam/models/rule.dart';
+import 'package:ruinspam/services/native.dart';
+
+import 'helpers.dart';
+
+void main() {
+  late FakeNative native;
+  late AppState state;
+
+  Future<void> pump(
+    WidgetTester t, {
+    bool onboarded = true,
+    List<String> rules = const [],
+  }) async {
+    final db = (await t.runAsync(memoryDb))!;
+    addTearDown(db.db.close);
+    state = AppState(db, native, presetRepo());
+    await t.runAsync(() async {
+      await state.init();
+      if (onboarded) await state.finishOnboarding();
+      for (final p in rules) {
+        await state.saveRule(
+          Rule(prefix: p, soChuSoX: 10 - p.length, ngayTao: DateTime(2026)),
+        );
+      }
+    });
+    await t.pumpWidget(RuinSpamApp(state: state));
+    await t.pumpAndSettle();
+  }
+
+  /// Chạm rồi chờ SQLite (I/O thật) và giao diện ổn định.
+  Future<void> tap(WidgetTester t, Finder f) async {
+    await t.runAsync(() async {
+      await t.tap(f);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pumpAndSettle();
+    // Tap chạy ngoài FakeAsync nên callback của hiệu ứng (ví dụ ẩn snackbar) cũng
+    // về ở vòng lặp thật; chờ chúng xong trước khi test gỡ cây widget.
+    await t.runAsync(() => Future<void>.delayed(Duration.zero));
+  }
+
+  setUp(() => native = FakeNative());
+
+  testWidgets('trạng thái rỗng, thêm quy tắc, xoá và hoàn tác', (t) async {
+    await pump(t);
+    expect(find.text('Chưa có quy tắc nào'), findsOneWidget);
+
+    await tap(t, find.text('Thêm quy tắc'));
+    await t.enterText(find.byType(TextField), '0868');
+    await t.pump();
+    expect(find.text('Chặn từ 0868000000 đến 0868999999'), findsOneWidget);
+    expect(find.text('Phủ 1.000.000 số'), findsOneWidget);
+    await tap(t, find.text('Lưu'));
+    expect(find.text('0868 xxx xxx'), findsOneWidget);
+
+    await tap(t, find.byTooltip('Xoá'));
+    expect(find.text('Chưa có quy tắc nào'), findsOneWidget);
+    await tap(t, find.text('Hoàn tác'));
+    expect(state.rules.single.pattern, '0868xxxxxx');
+  });
+
+  testWidgets('tắt một quy tắc', (t) async {
+    await pump(t, rules: ['0868']);
+    await tap(t, find.byType(Switch).last);
+    expect(state.rules.single.batTat, isFalse);
+  });
+
+  testWidgets('quy tắc trùng không lưu được', (t) async {
+    await pump(t, rules: ['0868']);
+    await tap(t, find.text('Thêm quy tắc'));
+    await t.enterText(find.byType(TextField), '+84868');
+    await t.pump();
+    expect(find.text('Một quy tắc khác đã chặn dải số này'), findsOneWidget);
+    final save = t.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Lưu'),
+    );
+    expect(save.onPressed, isNull);
+  });
+
+  testWidgets('quy tắc thứ 4 mở paywall', (t) async {
+    await pump(t, rules: ['0868', '0869', '0867']);
+    await tap(t, find.text('Thêm quy tắc'));
+    expect(find.text('Pro trọn đời'), findsOneWidget);
+  });
+
+  testWidgets('số được chia sẻ mở màn hình chặn số tương tự', (t) async {
+    native.shared = 'Liên hệ +84 868 123 456';
+    await pump(t);
+    expect(find.text('0868 123 xxx'), findsOneWidget);
+    await tap(t, find.text('Lưu'));
+    expect(state.rules.single.pattern, '0868123xxx');
+  });
+
+  testWidgets('thiếu quyền thì có cảnh báo và cấp được', (t) async {
+    native.role = RoleStatus.missing;
+    await pump(t);
+    await tap(t, find.text('Cấp quyền'));
+    expect(find.text('Cấp quyền'), findsNothing);
+  });
+
+  testWidgets('onboarding 3 bước', (t) async {
+    native.role = RoleStatus.missing;
+    await pump(t, onboarded: false);
+    await tap(t, find.text('Tiếp tục'));
+    await tap(t, find.text('Cấp quyền'));
+    expect(find.text('Đã cấp quyền'), findsOneWidget);
+    await tap(t, find.text('Tiếp tục'));
+    await tap(t, find.text('Để sau'));
+    expect(state.onboarded, isTrue);
+    expect(find.text('Chưa có quy tắc nào'), findsOneWidget);
+  });
+
+  testWidgets('nhật ký: cho phép một số', (t) async {
+    await pump(t);
+    await t.runAsync(() async {
+      await state.db.addLog(
+        BlockEntry('0868123456', DateTime.now(), '0868xxxxxx'),
+      );
+      await state.resume();
+    });
+    await tap(t, find.text('Nhật ký'));
+    expect(find.text('0868 123 456'), findsOneWidget);
+    await tap(t, find.byTooltip('Luôn cho phép số này'));
+    expect(state.whitelist, ['0868123456']);
+  });
+
+  for (final (name, brightness) in [
+    ('sáng', Brightness.light),
+    ('tối', Brightness.dark),
+  ]) {
+    testWidgets('a11y nền $name, chữ gấp đôi, màn hình nhỏ', (t) async {
+      t.view.physicalSize = const Size(360, 640);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      t.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      final semantics = t.ensureSemantics();
+      native.role = RoleStatus.missing;
+      await pump(t, rules: ['0868']);
+      for (final tab in ['Quy tắc', 'Bộ có sẵn', 'Nhật ký', 'Cài đặt']) {
+        await tap(
+          t,
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(tab),
+          ),
+        );
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(t, meetsGuideline(textContrastGuideline));
+      }
+      semantics.dispose();
+    });
+  }
+}

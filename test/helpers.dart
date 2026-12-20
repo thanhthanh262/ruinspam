@@ -1,0 +1,50 @@
+import 'package:ruinspam/data/app_db.dart';
+import 'package:ruinspam/data/presets.dart';
+import 'package:ruinspam/services/native.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class FakeNative implements Native {
+  RoleStatus role = RoleStatus.held;
+  bool notifications = true;
+  String? shared;
+  (bool, List<String>) old = (true, const []);
+  int reloads = 0;
+  void Function()? onShared;
+
+  @override
+  void listen(void Function() f) => onShared = f;
+  @override
+  Future<RoleStatus> roleStatus() async => role;
+  @override
+  Future<RoleStatus> requestRole() async => role = RoleStatus.held;
+  @override
+  Future<bool> requestNotifications() async => notifications;
+  @override
+  Future<void> reload() async => reloads++;
+  @override
+  Future<String?> takeSharedText() async {
+    final s = shared;
+    shared = null;
+    return s;
+  }
+
+  @override
+  Future<(bool, List<String>)> legacy() async => old;
+}
+
+Future<AppDb> memoryDb() {
+  sqfliteFfiInit();
+  // noIsolate: widget test chạy trong FakeAsync, không chờ được isolate khác.
+  return AppDb.open(
+    factory: databaseFactoryFfiNoIsolate,
+    path: inMemoryDatabasePath,
+  );
+}
+
+const presetsJson = '''
+{"schema":1,"version":2,"sets":[
+ {"id":"a","name":"Bộ A","description":"Mô tả A","rules":[{"prefix":"0899","x":6},{"prefix":"+224","x":-1}]},
+ {"id":"b","name":"Bộ B","description":"Mô tả B","rules":[{"prefix":"0888","x":6}]}]}''';
+
+PresetRepository presetRepo([String cacheDir = 'khong-ton-tai']) =>
+    PresetRepository(cacheDir: cacheDir, loadAsset: () async => presetsJson);
