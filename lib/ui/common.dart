@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../services/store.dart';
 import 'paywall.dart';
+import 'theme.dart';
 
 extension ContextX on BuildContext {
   AppLocalizations get l => AppLocalizations.of(this);
@@ -52,7 +53,7 @@ class EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(32),
         child: Column(
           children: [
-            Icon(icon, size: 56, color: t.colorScheme.primary),
+            IconBadge(icon, size: 88),
             const SizedBox(height: 16),
             Text(
               title,
@@ -60,7 +61,11 @@ class EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            Text(body, textAlign: TextAlign.center),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: t.colorScheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),

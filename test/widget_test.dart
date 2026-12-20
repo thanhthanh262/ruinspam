@@ -5,6 +5,8 @@ import 'package:ruinspam/data/app_db.dart';
 import 'package:ruinspam/main.dart';
 import 'package:ruinspam/models/rule.dart';
 import 'package:ruinspam/services/native.dart';
+import 'package:ruinspam/ui/log_tab.dart';
+import 'package:ruinspam/ui/theme.dart';
 
 import 'helpers.dart';
 
@@ -116,6 +118,18 @@ void main() {
     expect(find.text('Chưa có quy tắc nào'), findsOneWidget);
   });
 
+  test('đếm cuộc gọi theo ngày, qua cả ranh giới tháng', () {
+    final days = lastDays([
+      BlockEntry('1', DateTime(2026, 3, 2, 0, 1), ''),
+      BlockEntry('2', DateTime(2026, 3, 1, 23, 59), ''),
+      BlockEntry('3', DateTime(2026, 3, 1), ''),
+      BlockEntry('4', DateTime(2026, 2, 24), ''),
+      BlockEntry('5', DateTime(2026, 2, 23, 23, 59), ''),
+    ], DateTime(2026, 3, 2, 12));
+    expect(days.first.$1, DateTime(2026, 2, 24));
+    expect([for (final d in days) d.$2], [1, 0, 0, 0, 0, 2, 1]);
+  });
+
   testWidgets('nhật ký: cho phép một số', (t) async {
     await pump(t);
     await t.runAsync(() async {
@@ -144,17 +158,35 @@ void main() {
       final semantics = t.ensureSemantics();
       native.role = RoleStatus.missing;
       await pump(t, rules: ['0868']);
+      await t.runAsync(() async {
+        await state.db.addLog(
+          BlockEntry('0868123456', DateTime.now(), '0868xxxxxx'),
+        );
+        await state.resume();
+      });
+      await t.pumpAndSettle();
       for (final tab in ['Quy tắc', 'Bộ có sẵn', 'Nhật ký', 'Cài đặt']) {
         await tap(
           t,
-          find.descendant(
-            of: find.byType(NavigationBar),
-            matching: find.text(tab),
-          ),
+          find.descendant(of: find.byType(PillNav), matching: find.text(tab)),
         );
         await expectLater(t, meetsGuideline(androidTapTargetGuideline));
         await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(t, meetsGuideline(textContrastGuideline));
+      }
+      for (final page in ['Thống kê', 'Chẩn đoán', 'Số luôn cho phép']) {
+        await t.scrollUntilVisible(
+          find.text(page),
+          page == 'Số luôn cho phép' ? -80 : 80,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.ensureVisible(find.text(page));
+        await t.pumpAndSettle();
+        await tap(t, find.text(page));
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(t, meetsGuideline(textContrastGuideline));
+        await tap(t, find.byIcon(Icons.arrow_back));
       }
       semantics.dispose();
     });

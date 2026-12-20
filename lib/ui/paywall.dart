@@ -4,6 +4,7 @@ import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 import '../app_state.dart';
 import '../services/store.dart';
 import 'common.dart';
+import 'theme.dart';
 
 Future<void> openPaywall(
   BuildContext context,
@@ -51,6 +52,11 @@ class _PaywallSheetState extends State<PaywallSheet> {
           builder: (_, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: IconBadge(Icons.star_outline, size: 56),
+              ),
+              const SizedBox(height: 16),
               Text(l.proTitle, style: t.textTheme.headlineSmall),
               const SizedBox(height: 12),
               if (widget.state.pro)

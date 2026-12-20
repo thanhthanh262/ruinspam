@@ -14,6 +14,7 @@ import 'common.dart';
 import 'diagnostics.dart';
 import 'paywall.dart';
 import 'stats.dart';
+import 'theme.dart';
 
 class SettingsTab extends StatelessWidget {
   const SettingsTab({super.key, required this.state, this.store});
@@ -57,56 +58,68 @@ class SettingsTab extends StatelessWidget {
     final l = context.l;
     Future<bool> run(Future<void> Function() f) =>
         guarded(context, state, store, f);
+    Widget link(IconData icon, String title, VoidCallback onTap) => ListTile(
+      leading: IconBadge(icon),
+      title: Text(title),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
     return ListView(
+      padding: pagePadding(context),
       children: [
-        SwitchListTile(
-          title: Text(l.suggestTitle),
-          subtitle: Text(l.suggestBody),
-          value: state.suggest,
-          onChanged: (v) => run(() async {
-            final ok = await state.setSuggest(v);
-            if (!ok && context.mounted) context.toast(l.notifDenied);
-          }),
+        Card(
+          child: ListTile(
+            leading: const IconBadge(Icons.star_outline),
+            title: Text(l.pro),
+            subtitle: state.pro ? Text(l.proActive) : null,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => openPaywall(context, state, store),
+          ),
         ),
-        SwitchListTile(
-          title: Text(l.skipLogTitle),
-          subtitle: Text(l.skipLogBody),
-          value: state.skipCallLog,
-          onChanged: (v) => run(() => state.setSkipCallLog(v)),
-        ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.bar_chart),
-          title: Text(l.stats),
-          onTap: () => _push(context, StatsScreen(state: state)),
-        ),
-        ListTile(
-          leading: const Icon(Icons.check_circle_outline),
-          title: Text(l.whitelist),
-          onTap: () => _push(context, WhitelistScreen(state: state)),
-        ),
-        ListTile(
-          leading: const Icon(Icons.upload_file),
-          title: Text(l.backupExport),
-          onTap: () => run(_export),
-        ),
-        ListTile(
-          leading: const Icon(Icons.download),
-          title: Text(l.backupImport),
-          onTap: () => run(() => _import(context)),
-        ),
-        ListTile(
-          leading: const Icon(Icons.troubleshoot),
-          title: Text(l.diagnostics),
-          onTap: () => _push(context, DiagnosticsScreen(state: state)),
-        ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.star_outline),
-          title: Text(l.pro),
-          subtitle: state.pro ? Text(l.proActive) : null,
-          onTap: () => openPaywall(context, state, store),
-        ),
+        SectionTitle(l.settingsCalls),
+        TileGroup([
+          SwitchListTile(
+            secondary: const IconBadge(Icons.notifications_none),
+            title: Text(l.suggestTitle),
+            subtitle: Text(l.suggestBody),
+            value: state.suggest,
+            onChanged: (v) => run(() async {
+              final ok = await state.setSuggest(v);
+              if (!ok && context.mounted) context.toast(l.notifDenied);
+            }),
+          ),
+          SwitchListTile(
+            secondary: const IconBadge(Icons.visibility_off_outlined),
+            title: Text(l.skipLogTitle),
+            subtitle: Text(l.skipLogBody),
+            value: state.skipCallLog,
+            onChanged: (v) => run(() => state.setSkipCallLog(v)),
+          ),
+          link(
+            Icons.check_circle_outline,
+            l.whitelist,
+            () => _push(context, WhitelistScreen(state: state)),
+          ),
+        ]),
+        SectionTitle(l.settingsData),
+        TileGroup([
+          link(
+            Icons.bar_chart,
+            l.stats,
+            () => _push(context, StatsScreen(state: state)),
+          ),
+          link(Icons.upload_file, l.backupExport, () => run(_export)),
+          link(
+            Icons.download,
+            l.backupImport,
+            () => run(() => _import(context)),
+          ),
+          link(
+            Icons.troubleshoot,
+            l.diagnostics,
+            () => _push(context, DiagnosticsScreen(state: state)),
+          ),
+        ]),
       ],
     );
   }
@@ -119,26 +132,30 @@ class WhitelistScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.whitelist)),
+    return AppPage(
+      title: l.whitelist,
       body: ListenableBuilder(
         listenable: state,
         builder: (_, _) => state.whitelist.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(l.whitelistEmpty),
+            ? EmptyState(
+                icon: Icons.check_circle_outline,
+                title: l.whitelistEmptyTitle,
+                body: l.whitelistEmpty,
               )
             : ListView(
+                padding: pagePadding(context),
                 children: [
-                  for (final n in state.whitelist)
-                    ListTile(
-                      title: Text(formatPhone(n)),
-                      trailing: IconButton(
-                        tooltip: l.delete,
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => state.disallow(n),
+                  TileGroup([
+                    for (final n in state.whitelist)
+                      ListTile(
+                        title: Text(formatPhone(n)),
+                        trailing: IconButton(
+                          tooltip: l.delete,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => state.disallow(n),
+                        ),
                       ),
-                    ),
+                  ]),
                 ],
               ),
       ),

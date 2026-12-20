@@ -7,6 +7,7 @@ import '../models/rule.dart';
 import '../services/store.dart';
 import 'common.dart';
 import 'paywall.dart';
+import 'theme.dart';
 
 /// Mở màn hình thêm/sửa. [number] là một số đầy đủ (từ chia sẻ hoặc thông báo):
 /// thanh trượt khi đó chọn bao nhiêu chữ số cuối được thay bằng X.
@@ -121,68 +122,83 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
       RuleProblem.duplicate => l.problemDuplicate,
     };
     final blocked = problem?.blocking ?? false;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.rule == null ? l.ruleAdd : l.ruleEdit)),
+    return AppPage(
+      title: widget.rule == null ? l.ruleAdd : l.ruleEdit,
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context),
         children: [
-          TextField(
-            controller: _text,
-            autofocus: widget.rule == null && !_fromNumber,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9+ .\-]')),
-              LengthLimitingTextInputFormatter(24),
-            ],
-            style: t.textTheme.headlineSmall,
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              labelText: _fromNumber ? l.numberLabel : l.prefixLabel,
-              hintText: l.prefixHint,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _text,
+                    autofocus: widget.rule == null && !_fromNumber,
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9+ .\-]')),
+                      LengthLimitingTextInputFormatter(24),
+                    ],
+                    style: t.textTheme.headlineSmall,
+                    decoration: InputDecoration(
+                      labelText: _fromNumber ? l.numberLabel : l.prefixLabel,
+                      hintText: l.prefixHint,
+                    ),
+                    onChanged: _onText,
+                  ),
+                  const SizedBox(height: 16),
+                  if (!_any) ...[
+                    Text(l.xDigits(_x)),
+                    Slider(
+                      value: _x.toDouble(),
+                      min: _minX.toDouble(),
+                      max: _maxX.toDouble(),
+                      divisions: _maxX - _minX,
+                      label: '$_x',
+                      semanticFormatterCallback: (v) => l.xDigits(v.round()),
+                      onChanged: (v) => setState(() => _x = v.round()),
+                    ),
+                  ],
+                  if (!_fromNumber)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.anyLength),
+                      subtitle: Text(l.anyLengthHint),
+                      value: _any,
+                      onChanged: (v) => setState(() => _any = v),
+                    ),
+                ],
+              ),
             ),
-            onChanged: _onText,
           ),
-          const SizedBox(height: 16),
-          if (!_any) ...[
-            Text(l.xDigits(_x)),
-            Slider(
-              value: _x.toDouble(),
-              min: _minX.toDouble(),
-              max: _maxX.toDouble(),
-              divisions: _maxX - _minX,
-              label: '$_x',
-              semanticFormatterCallback: (v) => l.xDigits(v.round()),
-              onChanged: (v) => setState(() => _x = v.round()),
-            ),
-          ],
-          if (!_fromNumber)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.anyLength),
-              subtitle: Text(l.anyLengthHint),
-              value: _any,
-              onChanged: (v) => setState(() => _any = v),
-            ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           if (rule.prefix.isNotEmpty)
-            Card.filled(
+            Card(
+              color: context.colors.nav,
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      formatPhone(rule.pattern),
-                      style: t.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _any
-                          ? l.previewAny(rule.prefix)
-                          : l.previewRange(rule.rangeStart, rule.rangeEnd),
-                    ),
-                    if (rule.coverage case final n?) Text(l.coverage(n)),
-                  ],
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: context.colors.onNav),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        formatPhone(rule.pattern),
+                        style: t.textTheme.headlineSmall!.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _any
+                            ? l.previewAny(rule.prefix)
+                            : l.previewRange(rule.rangeStart, rule.rangeEnd),
+                      ),
+                      if (rule.coverage case final n?) Text(l.coverage(n)),
+                    ],
+                  ),
                 ),
               ),
             ),

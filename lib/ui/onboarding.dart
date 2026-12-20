@@ -5,6 +5,7 @@ import '../services/native.dart';
 import '../services/store.dart';
 import 'common.dart';
 import 'rule_edit.dart';
+import 'theme.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.state, this.store});
@@ -42,7 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) setState(() => _page--);
       },
-      child: Scaffold(
+      child: AppPage(
         body: SafeArea(
           child: Column(
             children: [

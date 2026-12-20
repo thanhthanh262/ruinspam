@@ -9,6 +9,7 @@ import 'presets_tab.dart';
 import 'rule_edit.dart';
 import 'rules_tab.dart';
 import 'settings_tab.dart';
+import 'theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.state, this.store});
@@ -61,41 +62,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final l = context.l;
     final titles = [l.appTitle, l.tabPresets, l.tabLog, l.tabSettings];
-    return Scaffold(
-      appBar: AppBar(title: Text(titles[_tab])),
+    return AppPage(
+      title: titles[_tab],
+      root: true,
       body: switch (_tab) {
         0 => RulesTab(state: _s, store: widget.store),
         1 => PresetsTab(state: _s, store: widget.store),
         2 => LogTab(state: _s),
         _ => SettingsTab(state: _s, store: widget.store),
       },
-      floatingActionButton: _tab != 0
+      fab: _tab != 0
           ? null
           : FloatingActionButton.extended(
               onPressed: () => openRuleEditor(context, _s, widget.store),
               icon: const Icon(Icons.add),
               label: Text(l.ruleAdd),
             ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.block),
-            label: l.tabRules,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.playlist_add_check),
-            label: l.tabPresets,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.history),
-            label: l.tabLog,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            label: l.tabSettings,
-          ),
+      bottomBar: PillNav(
+        selected: _tab,
+        onSelected: (i) => setState(() => _tab = i),
+        items: [
+          (Icons.shield_outlined, l.tabRules),
+          (Icons.playlist_add_check, l.tabPresets),
+          (Icons.history, l.tabLog),
+          (Icons.settings_outlined, l.tabSettings),
         ],
       ),
     );

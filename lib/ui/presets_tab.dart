@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../services/store.dart';
 import 'common.dart';
+import 'theme.dart';
 
 class PresetsTab extends StatefulWidget {
   const PresetsTab({super.key, required this.state, this.store});
@@ -38,21 +39,31 @@ class _PresetsTabState extends State<PresetsTab> {
     final l = context.l;
     final s = widget.state;
     return ListView(
+      padding: pagePadding(context),
       children: [
-        Padding(padding: const EdgeInsets.all(16), child: Text(l.presetsIntro)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+          child: Text(l.presetsIntro),
+        ),
         for (final p in s.presets.sets)
-          SwitchListTile(
-            isThreeLine: true,
-            title: Text(p.name),
-            subtitle: Text(
-              '${p.description}\n${l.presetRules(p.rules.length)}',
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              child: SwitchListTile(
+                secondary: const IconBadge(Icons.public),
+                isThreeLine: true,
+                title: Text(p.name),
+                subtitle: Text(
+                  '${p.description}\n${l.presetRules(p.rules.length)}',
+                ),
+                value: s.presetOn(p),
+                onChanged: (v) =>
+                    guarded(context, s, widget.store, () => s.setPreset(p, v)),
+              ),
             ),
-            value: s.presetOn(p),
-            onChanged: (v) =>
-                guarded(context, s, widget.store, () => s.setPreset(p, v)),
           ),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(top: 6),
           child: OutlinedButton(
             onPressed: _busy ? null : _update,
             child: Text(l.presetsUpdate),

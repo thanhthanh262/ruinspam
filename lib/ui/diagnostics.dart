@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../data/app_db.dart';
 import '../models/phone.dart';
 import 'common.dart';
+import 'theme.dart';
 
 /// Thử so khớp một số và xem mọi cuộc gọi service nhận được.
 class DiagnosticsScreen extends StatefulWidget {
@@ -22,61 +23,63 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final t = Theme.of(context).textTheme;
     final time = DateFormat(
       'dd/MM HH:mm:ss',
       Localizations.localeOf(context).toLanguageTag(),
     );
     final hit = widget.state.ruleFor(_number);
-    return Scaffold(
-      appBar: AppBar(title: Text(l.diagnostics)),
+    return AppPage(
+      title: l.diagnostics,
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context),
         children: [
-          TextField(
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              labelText: l.diagnosticsTry,
-            ),
-            onChanged: (v) => setState(() => _number = v),
-          ),
-          if (normalizePhone(_number).isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                hit == null
-                    ? l.diagnosticsMiss
-                    : l.diagnosticsHit(formatPhone(hit.pattern)),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(labelText: l.diagnosticsTry),
+                    onChanged: (v) => setState(() => _number = v),
+                  ),
+                  if (normalizePhone(_number).isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                      child: Text(
+                        hit == null
+                            ? l.diagnosticsMiss
+                            : l.diagnosticsHit(formatPhone(hit.pattern)),
+                      ),
+                    ),
+                ],
               ),
             ),
-          const SizedBox(height: 24),
-          Text(l.diagnosticsSeen, style: t.titleMedium),
-          const SizedBox(height: 4),
-          Text(l.diagnosticsHelp),
+          ),
+          SectionTitle(l.diagnosticsSeen),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            child: Text(l.diagnosticsHelp),
+          ),
           FutureBuilder(
             future: _seen,
-            builder: (_, s) => Column(
-              children: [
-                for (final e in s.data ?? const <SeenEntry>[])
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      e.number == null
-                          ? l.seenNoNumber
-                          : formatPhone(e.number!),
-                    ),
-                    subtitle: Text(
-                      '${time.format(e.time)} · ${switch (e.pattern) {
-                        null => l.seenMiss,
-                        'off' => l.seenOff,
-                        'allow' => l.seenAllowed,
-                        final String p => formatPhone(p),
-                      }}',
-                    ),
+            builder: (_, s) => TileGroup([
+              for (final e in s.data ?? const <SeenEntry>[])
+                ListTile(
+                  title: Text(
+                    e.number == null ? l.seenNoNumber : formatPhone(e.number!),
                   ),
-              ],
-            ),
+                  subtitle: Text(
+                    '${time.format(e.time)} · ${switch (e.pattern) {
+                      null => l.seenMiss,
+                      'off' => l.seenOff,
+                      'allow' => l.seenAllowed,
+                      final String p => formatPhone(p),
+                    }}',
+                  ),
+                ),
+            ]),
           ),
         ],
       ),

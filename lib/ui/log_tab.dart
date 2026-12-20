@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../data/app_db.dart';
 import '../models/phone.dart';
 import 'common.dart';
+import 'theme.dart';
 
 /// Gom nhật ký (đã sắp mới nhất trước) theo ngày.
 List<(DateTime, List<BlockEntry>)> groupByDay(Iterable<BlockEntry> log) {
@@ -15,6 +16,23 @@ List<(DateTime, List<BlockEntry>)> groupByDay(Iterable<BlockEntry> log) {
     out.last.$2.add(e);
   }
   return out;
+}
+
+/// Số cuộc gọi bị chặn mỗi ngày trong [count] ngày gần nhất, cũ nhất trước.
+List<(DateTime, int)> lastDays(
+  Iterable<BlockEntry> log,
+  DateTime now, {
+  int count = 7,
+}) {
+  final byDay = <DateTime, int>{};
+  for (final e in log) {
+    byDay.update(DateUtils.dateOnly(e.time), (n) => n + 1, ifAbsent: () => 1);
+  }
+  return [
+    for (var i = count - 1; i >= 0; i--)
+      if (DateTime(now.year, now.month, now.day - i) case final d)
+        (d, byDay[d] ?? 0),
+  ];
 }
 
 class LogTab extends StatelessWidget {
@@ -65,55 +83,51 @@ class LogTab extends StatelessWidget {
         ),
       );
     }
-    final rows = <Object>[
-      for (final (day, entries) in groupByDay(state.log)) ...[day, ...entries],
-    ];
+    final groups = groupByDay(state.log);
     return RefreshIndicator(
       onRefresh: state.resume,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: rows.length + 1,
+        padding: pagePadding(context),
+        itemCount: groups.length + 1,
         itemBuilder: (_, i) {
-          if (i == rows.length) {
+          if (i == groups.length) {
             return Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.only(top: 16),
               child: TextButton(
                 onPressed: () => _clear(context),
                 child: Text(l.logClear),
               ),
             );
           }
-          final row = rows[i];
-          if (row is DateTime) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  days.format(row),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
-            );
-          }
-          final e = row as BlockEntry;
-          return ListTile(
-            title: Text(formatPhone(e.number)),
-            subtitle: Text(
-              l.logRule(hours.format(e.time), formatPhone(e.pattern)),
-            ),
-            trailing: state.whitelist.contains(e.number)
-                ? null
-                : IconButton(
-                    tooltip: l.allowNumber,
-                    icon: const Icon(Icons.check_circle_outline),
-                    onPressed: () async {
-                      await state.allow(e.number);
-                      if (context.mounted) {
-                        context.toast(l.allowed(formatPhone(e.number)));
-                      }
-                    },
+          final (day, entries) = groups[i];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionTitle(days.format(day)),
+              TileGroup([
+                for (final e in entries)
+                  ListTile(
+                    leading: const IconBadge(Icons.phone_disabled),
+                    title: Text(formatPhone(e.number)),
+                    subtitle: Text(
+                      l.logRule(hours.format(e.time), formatPhone(e.pattern)),
+                    ),
+                    trailing: state.whitelist.contains(e.number)
+                        ? null
+                        : IconButton(
+                            tooltip: l.allowNumber,
+                            icon: const Icon(Icons.check_circle_outline),
+                            onPressed: () async {
+                              await state.allow(e.number);
+                              if (context.mounted) {
+                                context.toast(l.allowed(formatPhone(e.number)));
+                              }
+                            },
+                          ),
                   ),
+              ]),
+            ],
           );
         },
       ),

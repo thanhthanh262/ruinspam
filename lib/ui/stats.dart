@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../app_state.dart';
 import '../models/phone.dart';
 import 'common.dart';
+import 'theme.dart';
 
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key, required this.state});
@@ -20,31 +21,53 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final t = Theme.of(context).textTheme;
+    final t = Theme.of(context);
     final date = DateFormat.Md(Localizations.localeOf(context).toLanguageTag());
-    return Scaffold(
-      appBar: AppBar(title: Text(l.stats)),
-      body: ListView(
+    Widget card(Widget child) => Card(
+      child: Padding(
         padding: const EdgeInsets.all(16),
+        child: SizedBox(width: double.infinity, child: child),
+      ),
+    );
+    return AppPage(
+      title: l.stats,
+      body: ListView(
+        padding: pagePadding(context),
         children: [
-          Text(l.statsWeekly, style: t.titleMedium),
-          const SizedBox(height: 8),
-          FutureBuilder(
-            future: _weeks,
-            builder: (_, s) => _Bars([
-              for (final (d, n) in s.data ?? const <(DateTime, int)>[])
-                (l.statsWeek(date.format(d)), n),
-            ]),
+          SectionTitle(l.statsWeekly),
+          card(
+            FutureBuilder(
+              future: _weeks,
+              builder: (_, s) {
+                final weeks = s.data ?? const <(DateTime, int)>[];
+                if (weeks.every((w) => w.$2 == 0)) return Text(l.statsEmpty);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ColumnChart([
+                      for (final (d, n) in weeks) (date.format(d), n),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text(
+                      l.statsWeekHint,
+                      style: t.textTheme.bodySmall!.copyWith(
+                        color: t.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
-          const SizedBox(height: 24),
-          Text(l.statsTop, style: t.titleMedium),
-          const SizedBox(height: 8),
-          FutureBuilder(
-            future: _top,
-            builder: (_, s) => _Bars([
-              for (final (p, n) in s.data ?? const <(String, int)>[])
-                (formatPhone(p), n),
-            ]),
+          SectionTitle(l.statsTop),
+          card(
+            FutureBuilder(
+              future: _top,
+              builder: (_, s) => _Bars([
+                for (final (p, n) in s.data ?? const <(String, int)>[])
+                  (formatPhone(p), n),
+              ]),
+            ),
           ),
         ],
       ),
@@ -77,7 +100,14 @@ class _Bars extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   ExcludeSemantics(
-                    child: LinearProgressIndicator(value: n / max),
+                    child: LinearProgressIndicator(
+                      value: n / max,
+                      minHeight: 10,
+                      borderRadius: BorderRadius.circular(5),
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                    ),
                   ),
                 ],
               ),
