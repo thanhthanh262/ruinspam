@@ -1,11 +1,17 @@
 # Deploy Cloud Function và quy tắc Firestore bằng service account trong secret.
-# Kích hoạt bằng tag: git tag deploy-functions-N && git push origin deploy-functions-N
-# Dùng tag chứ không dùng workflow_dispatch vì chạy tay đòi file phải nằm
+# Deploy khi code function hoặc quy tắc Firestore đổi trên nhánh dev.
+# Không dùng workflow_dispatch làm cách chính vì chạy tay đòi file phải nằm
 # trên nhánh mặc định, mà nhánh này chưa merge vào main.
+# Khi đã merge vào main thì nên bỏ phần push đi, chỉ giữ chạy tay.
 name: Deploy functions
 on:
   push:
-    tags: ["deploy-functions-*"]
+    branches: [dev]
+    paths:
+      - "functions/**"
+      - "firestore.rules"
+      - "firestore.indexes.json"
+      - ".github/workflows/deploy-functions.yml"
   workflow_dispatch:
 permissions:
   contents: read
