@@ -72,7 +72,9 @@ class SettingsTab extends StatelessWidget {
     );
     if (!(ok ?? false)) return;
     final r = await state.deleteAccount();
-    if (context.mounted) context.toast(r.ok ? l.accountDeleted : l.errorGeneric);
+    if (context.mounted) {
+      context.toast(r.ok ? l.accountDeleted : l.errorGeneric);
+    }
   }
 
   void _push(BuildContext context, Widget page) =>
