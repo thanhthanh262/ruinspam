@@ -5,9 +5,15 @@ import 'package:http/http.dart' as http;
 import '../models/phone.dart';
 import 'auth.dart';
 
-/// Project id của Firebase. Đổi cho khớp project thật, lấy ở Firebase
-/// Console > Project settings > Project ID. Đổi ở đây là đổi cả endpoint.
-const firebaseProjectId = '450142084174-a1tuqt76nn8dk1vk1mutbe3kihar9gpq.apps.googleusercontent.com';
+/// Project ID của Firebase: một chuỗi ngắn chỉ gồm chữ thường, số và dấu
+/// gạch ngang, ví dụ `ruinspam-9f3c1`. Lấy ở Firebase Console > Project
+/// settings > Project ID.
+///
+/// KHÔNG phải project number (450142084174) và KHÔNG phải OAuth client id
+/// (chuỗi kết thúc bằng .apps.googleusercontent.com). Client id thuộc về
+/// [googleServerClientId] trong auth.dart. Điền nhầm vào đây là endpoint
+/// thành một tên miền không tồn tại và mọi báo cáo đều hỏng.
+const firebaseProjectId = 'CHUA_DIEN_PROJECT_ID';
 
 /// Lý do báo cáo không gửi được, để giao diện nói cho người dùng.
 enum ReportError { chuaDangNhap, quaHanMuc, khongHopLe, mang }
