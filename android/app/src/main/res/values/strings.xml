@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Chặn đầu số</string>
     <string name="share_label">Chặn số tương tự</string>
+    <string name="link_label">Kiểm tra liên kết</string>
     <string name="suggest_channel">Gợi ý chặn số lạ</string>
     <string name="suggest_title">Chặn số tương tự?</string>
     <string name="suggest_text">%1$s vừa gọi đến. Bấm để chặn cả dải số này.</string>

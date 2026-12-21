@@ -10,9 +10,18 @@ class FakeNative implements Native {
   (bool, List<String>) old = (true, const []);
   int reloads = 0;
   void Function()? onShared;
+  void Function()? onUrl;
+  String? url;
+  String? opened;
 
   @override
-  void listen(void Function() f) => onShared = f;
+  void listen({
+    required void Function() onShared,
+    required void Function() onUrl,
+  }) {
+    this.onShared = onShared;
+    this.onUrl = onUrl;
+  }
   @override
   Future<RoleStatus> roleStatus() async => role;
   @override
@@ -26,6 +35,19 @@ class FakeNative implements Native {
     final s = shared;
     shared = null;
     return s;
+  }
+
+  @override
+  Future<String?> takeUrl() async {
+    final u = url;
+    url = null;
+    return u;
+  }
+
+  @override
+  Future<bool> openUrl(String url) async {
+    opened = url;
+    return true;
   }
 
   @override

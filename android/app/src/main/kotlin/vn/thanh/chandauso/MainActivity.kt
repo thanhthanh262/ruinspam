@@ -2,6 +2,7 @@ package vn.thanh.chandauso
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -17,15 +18,24 @@ class MainActivity : FlutterActivity() {
     private var pendingRole: MethodChannel.Result? = null
     private var pendingNotification: MethodChannel.Result? = null
     private var sharedText: String? = null
+    private var pendingUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Khi Activity được tạo lại thì intent cũ đã xử lý rồi.
-        if (savedInstanceState == null) sharedText = readShared(intent)
+        if (savedInstanceState == null) {
+            sharedText = readShared(intent)
+            pendingUrl = readUrl(intent)
+        }
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        readUrl(intent)?.let {
+            pendingUrl = it
+            channel?.invokeMethod("urlReady", null)
+            return
+        }
         sharedText = readShared(intent) ?: return
         channel?.invokeMethod("sharedTextReady", null)
     }
@@ -40,6 +50,8 @@ class MainActivity : FlutterActivity() {
                     "requestNotifications" -> requestNotifications(result)
                     "reload" -> { RuleStore.invalidate(); result.success(null) }
                     "takeSharedText" -> { result.success(sharedText); sharedText = null }
+                    "takeUrl" -> { result.success(pendingUrl); pendingUrl = null }
+                    "openUrl" -> result.success(openUrl(call.arguments as? String))
                     "legacy" -> result.success(
                         mapOf(
                             "enabled" to RuleStore.legacyEnabled(this@MainActivity),
@@ -96,6 +108,34 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** Liên kết người dùng bấm trong tin nhắn và chọn mở bằng app này. */
+    private fun readUrl(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_VIEW) return null
+        val uri = intent.data ?: return null
+        if (uri.scheme != "http" && uri.scheme != "https") return null
+        return uri.toString().take(MAX_URL)
+    }
+
+    /**
+     * Mở [url] bằng trình duyệt, loại chính app này khỏi danh sách để không
+     * quay vòng lại màn cảnh báo. Trả về false nếu máy không có trình duyệt.
+     */
+    private fun openUrl(url: String?): Boolean {
+        val uri = url?.let { Uri.parse(it) } ?: return false
+        if (uri.scheme != "http" && uri.scheme != "https") return false
+        val view = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+        val chooser = Intent.createChooser(view, null).putExtra(
+            Intent.EXTRA_EXCLUDE_COMPONENTS,
+            arrayOf(ComponentName(this, MainActivity::class.java)),
+        )
+        return try {
+            startActivity(chooser)
+            true
+        } catch (e: android.content.ActivityNotFoundException) {
+            false
+        }
+    }
+
     /** Văn bản hoặc vCard chứa số điện thoại, từ thông báo gợi ý hoặc nút Chia sẻ. */
     private fun readShared(intent: Intent?): String? = when (intent?.action) {
         ACTION_BLOCK_SIMILAR -> intent.getStringExtra(EXTRA_NUMBER)
@@ -126,5 +166,6 @@ class MainActivity : FlutterActivity() {
         private const val REQ_ROLE = 4101
         private const val REQ_NOTIFY = 4102
         private const val MAX_SHARED = 64 * 1024
+        private const val MAX_URL = 4096
     }
 }

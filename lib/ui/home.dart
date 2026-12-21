@@ -10,6 +10,7 @@ import 'rule_edit.dart';
 import 'rules_tab.dart';
 import 'settings_tab.dart';
 import 'theme.dart';
+import 'url_warning.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.state, this.store});
@@ -34,7 +35,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (mounted) context.toast(context.l.proFailed);
       },
     );
-    _s.native.listen(_openShared);
+    _s.native.listen(onShared: _openShared, onUrl: _openUrl);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openShared());
   }
 
@@ -56,6 +57,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (number != null && mounted) {
       await openRuleEditor(context, _s, widget.store, number: number);
     }
+  }
+
+  /// Người dùng bấm một liên kết lúc app đang mở.
+  Future<void> _openUrl() async {
+    final url = await _s.native.takeUrl();
+    if (url == null || !mounted) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (c) => UrlWarningScreen(
+          url: url,
+          native: _s.native,
+          onDone: () => Navigator.pop(c),
+        ),
+      ),
+    );
   }
 
   @override
