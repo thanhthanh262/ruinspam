@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Kho báo cáo spam chỉ được ghi qua Cloud Function (functions/main.py), vì
+// chỉ ở đó mới kiểm được hạn mức, trùng lặp và độ tin cậy người báo.
+// Client không đọc và không ghi thẳng bất cứ gì.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,121 @@
+"""Chấm điểm số bị cộng đồng báo spam.
+
+Thuần tính toán, không chạm Firestore và không đọc mạng, để chạy test được
+trên máy. Hàm vào là danh sách báo cáo thô, hàm ra là bản ghi cho
+community.json. Ngưỡng và trọng số: xem docs/COMMUNITY_REPORTS.md.
+"""
+
+NGHI_NGO = "nghi_ngo"
+SPAM = "spam"
+
+# Số tài khoản khác nhau tối thiểu. Một người báo bao nhiêu lần cũng không đủ.
+TOI_THIEU_NGUOI_BAO = 3
+MOC_NGHI_NGO = 2.0
+MOC_SPAM = 6.0
+
+# Nửa chu kỳ suy giảm: số bị thu hồi rồi cấp lại cho người khác.
+BAN_CHU_KY_NGAY = 90
+
+TRONG_SO_NGUON = {"cuoc_goi": 1.0, "nhap_tay": 0.25}
+HE_SO_PHAN_BIEN = 0.8
+TAI_KHOAN_MOI_NGAY = 3
+HE_SO_TAI_KHOAN_MOI = 0.3
+TOI_DA_BAO_MOI_NGAY = 10
+NHAN_HOP_LE = ("quang_cao", "lua_dao", "doi_no", "khac")
+NHAN_MAC_DINH = "khac"
+
+# Không bao giờ gắn nhãn, dù bao nhiêu người báo: gọi gấp mà bị cảnh báo thì
+# nguy hiểm. Danh sách này phải mở rộng thêm tổng đài nhà mạng và ngân hàng.
+ALLOWLIST = frozenset({"113", "114", "115", "111"})
+
+MOT_NGAY_MS = 86_400_000
+
+
+def chuan_hoa(raw):
+    """Phải cho cùng kết quả với normalizePhone (Dart) và
+    PrefixMatcher.normalize (Kotlin). Lệch một trong ba là server và máy
+    hiểu khác nhau về cùng một số."""
+    s = "".join(c for c in raw if c.isdigit() or c == "+")
+    if s.startswith("+84"):
+        s = "0" + s[3:]
+    elif s.startswith("0084"):
+        s = "0" + s[4:]
+    elif s.startswith("84") and len(s) >= 11:
+        s = "0" + s[2:]
+    return s
+
+
+def he_so_thoi_gian(tuoi_ngay):
+    """Báo cáo càng cũ càng nhẹ. 90 ngày còn một nửa."""
+    return 0.5 ** (max(tuoi_ngay, 0.0) / BAN_CHU_KY_NGAY)
+
+
+def trong_so(bao_cao, now_ms):
+    """Trọng số một báo cáo, đã tính suy giảm và độ tin cậy người báo."""
+    w = TRONG_SO_NGUON.get(bao_cao.get("nguon"), 0.0)
+    if w == 0.0:
+        return 0.0
+    tuoi_tk = (now_ms - bao_cao.get("tai_khoan_tao", 0)) / MOT_NGAY_MS
+    if tuoi_tk < TAI_KHOAN_MOI_NGAY:
+        w *= HE_SO_TAI_KHOAN_MOI
+    w *= float(bao_cao.get("tin_cay", 1.0))
+    return w * he_so_thoi_gian((now_ms - bao_cao["ngay"]) / MOT_NGAY_MS)
+
+
+def trang_thai(diem, so_nguoi_bao):
+    """None nghĩa là chưa đủ dữ liệu, không xuất ra community.json."""
+    if so_nguoi_bao < TOI_THIEU_NGUOI_BAO or diem < MOC_NGHI_NGO:
+        return None
+    return SPAM if diem >= MOC_SPAM else NGHI_NGO
+
+
+def tong_hop(so, bao_caos, now_ms):
+    """Gộp báo cáo về một số. Trả None nếu số chưa đủ điều kiện gắn nhãn.
+
+    Mỗi tài khoản chỉ tính một lần, lấy báo cáo nặng nhất của tài khoản đó.
+    """
+    if so in ALLOWLIST:
+        return None
+    bao, phan = {}, {}
+    phieu_nhan = {}
+    for b in bao_caos:
+        w = trong_so(b, now_ms)
+        if w <= 0.0:
+            continue
+        tk = b["tai_khoan"]
+        kho = phan if b.get("phan_bien") else bao
+        if w <= kho.get(tk, 0.0):
+            continue
+        kho[tk] = w
+        if not b.get("phan_bien"):
+            nhan = b.get("nhan")
+            if nhan not in NHAN_HOP_LE:
+                nhan = NHAN_MAC_DINH
+            phieu_nhan[tk] = nhan
+    # Làm tròn TRƯỚC khi xếp hạng: lệch vài mili giây giữa lúc báo và lúc
+    # chấm làm 6.0 thành 5.999999, và điểm công bố sẽ mâu thuẫn với trạng thái.
+    diem = round(sum(bao.values()) - HE_SO_PHAN_BIEN * sum(phan.values()), 3)
+    tt = trang_thai(diem, len(bao))
+    if tt is None:
+        return None
+    return {
+        "so": so,
+        "nguoi_bao": len(bao),
+        "diem": diem,
+        "trang_thai": tt,
+        "nhan": _nhan_nhieu_phieu(phieu_nhan.values()),
+        "cap_nhat": max(b["ngay"] for b in bao_caos),
+    }
+
+
+def _nhan_nhieu_phieu(nhans):
+    dem = {}
+    for n in nhans:
+        dem[n] = dem.get(n, 0) + 1
+    # Hoà phiếu thì lấy nhãn có tên nhỏ nhất, cho kết quả ổn định giữa các lần chạy.
+    return min(sorted(dem), key=lambda n: (-dem[n], n)) if dem else NHAN_MAC_DINH
+
+
+def qua_han_muc(bao_caos_trong_ngay):
+    """Tài khoản đã vượt hạn mức báo cáo mỗi ngày."""
+    return bao_caos_trong_ngay >= TOI_DA_BAO_MOI_NGAY

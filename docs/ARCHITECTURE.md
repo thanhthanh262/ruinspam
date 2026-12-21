@@ -19,7 +19,7 @@ Service phải chạy được khi app không mở, và Android cho tối đa 5 
 | Kho số cộng đồng (tải, kiểm băm) | `lib/data/community.dart` |
 
 ## Quy ước phải giữ giống nhau ở Dart và Kotlin
-- **Chuẩn hoá số:** `normalizePhone` và `PrefixMatcher.normalize`.
+- **Chuẩn hoá số:** `normalizePhone` (Dart), `PrefixMatcher.normalize` (Kotlin) và `scoring.chuan_hoa` (Python, phía server). Lệch một trong ba là server và máy hiểu khác nhau về cùng một số.
 - **Mẫu quy tắc:** `0868xxxxxx` là đúng độ dài, `024*` là mọi độ dài (`so_chu_so_x = -1`).
 - **Schema:** Flutter tạo và nâng cấp, Kotlin chỉ dùng. Migration chỉ thêm phần tử mới vào `_migrations`.
 

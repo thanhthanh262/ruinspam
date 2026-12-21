@@ -1,6 +1,21 @@
 # Kho số bị báo spam (cộng đồng)
 
-Thiết kế, chưa cài đặt. Quyết định ngày 21/12/2026: **cảnh báo chứ không chặn**, **bắt đăng nhập Google**, **sẽ lên Google Play công khai**.
+Quyết định ngày 21/12/2026: **cảnh báo chứ không chặn**, **bắt đăng nhập Google**, **sẽ lên Google Play công khai**.
+
+## Đã cài đặt tới đâu
+
+| Phần | Trạng thái |
+| --- | --- |
+| Đường đọc: tải `community.json`, bảng `community_numbers`, Kotlin cảnh báo | Xong |
+| Bộ chấm điểm `functions/scoring.py` | Xong, 23 test |
+| Cloud Function nhận báo cáo `functions/main.py` | Viết xong, **chưa triển khai và chưa chạy thử lần nào** |
+| Client gửi báo cáo `lib/services/report.dart` | Xong, 6 test |
+| Đăng nhập Google `lib/services/auth.dart` | Viết xong, **chưa chạy trên máy thật** |
+| Job xuất bản theo lịch `.github/workflows/community.yml` | Viết xong, chưa chạy |
+| Giao diện báo spam và màn hình cảnh báo | Chưa làm |
+| Hàng đợi kiểm duyệt, khiếu nại gỡ nhãn | Chưa làm |
+
+Còn phải làm bằng tay trước khi chạy được: tạo OAuth client id kiểu Web, đặt biến `GOOGLE_CLIENT_ID` cho function, triển khai function, và bật Firestore.
 
 ## Vì sao không gọi mạng lúc có cuộc gọi
 
@@ -36,6 +51,8 @@ Flutter tạo và nâng cấp schema, Kotlin chỉ đọc — giữ đúng quy �
 ## Bộ rule đánh giá
 
 Chạy ở server, không chạy trên máy. App chỉ nhận kết quả.
+
+Mã nguồn: `functions/scoring.py`, test ở `tool/test_scoring.py`. Việc chấm điểm nằm ở job theo lịch chứ không nằm trong Cloud Function, để một báo cáo ác ý không đổi được trạng thái một số ngay lập tức.
 
 **Trọng số**
 

@@ -1,0 +1,91 @@
+"""Sinh site/community/community.json từ báo cáo của người dùng.
+
+Chạy theo lịch trong .github/workflows/community.yml. Nguồn dữ liệu:
+  --reports file.json   đọc từ file, để chạy thử offline
+  --firestore           đọc thẳng collection reports
+
+Chấm điểm nằm ở đây chứ không nằm trong Cloud Function: một báo cáo ác ý
+không đổi được trạng thái của một số ngay lập tức, và toàn bộ logic nằm
+trong repo nên có test và có lịch sử sửa đổi.
+
+Version chỉ tăng khi nội dung đổi, để máy người dùng không tải lại vô ích.
+"""
+
+import argparse
+import hashlib
+import json
+import pathlib
+import sys
+import time
+
+sys.path.insert(
+    0, str(pathlib.Path(__file__).resolve().parent.parent / "functions")
+)
+import scoring  # noqa: E402
+
+root = pathlib.Path(__file__).resolve().parent.parent
+out = root / "site/community"
+
+
+def doc_bao_cao(args):
+    if args.reports:
+        return json.loads(pathlib.Path(args.reports).read_text("utf-8"))
+    from google.cloud import firestore
+
+    db = firestore.Client()
+    return [d.to_dict() for d in db.collection("reports").stream()]
+
+
+def dung_kho(bao_caos, now_ms):
+    """Gộp báo cáo theo số, bỏ số chưa đủ điều kiện gắn nhãn."""
+    theo_so = {}
+    for b in bao_caos:
+        theo_so.setdefault(scoring.chuan_hoa(b["so"]), []).append(b)
+    ket_qua = []
+    for so in sorted(theo_so):
+        r = scoring.tong_hop(so, theo_so[so], now_ms)
+        if r:
+            ket_qua.append(r)
+    return ket_qua
+
+
+def version_moi(numbers):
+    cu = out / "community.json"
+    if not cu.exists():
+        return 1
+    try:
+        truoc = json.loads(cu.read_text("utf-8"))
+    except ValueError:
+        return 1
+    if truoc.get("numbers") == numbers:
+        return truoc.get("version", 1)
+    return truoc.get("version", 0) + 1
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--reports", help="file JSON chứa danh sách báo cáo")
+    ap.add_argument("--firestore", action="store_true")
+    ap.add_argument("--now", type=int, help="mốc thời gian, để test")
+    args = ap.parse_args()
+    if not args.reports and not args.firestore:
+        sys.exit("cần --reports hoặc --firestore")
+
+    now = args.now or int(time.time() * 1000)
+    numbers = dung_kho(doc_bao_cao(args), now)
+    kho = {"schema": 1, "version": version_moi(numbers), "numbers": numbers}
+    data = (
+        json.dumps(kho, ensure_ascii=False, separators=(",", ":")) + "\n"
+    ).encode()
+    manifest = {"version": kho["version"], "sha256": hashlib.sha256(data).hexdigest()}
+
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "community.json").write_bytes(data)
+    (out / "manifest.json").write_bytes(
+        (json.dumps(manifest, indent=2) + "\n").encode()
+    )
+    print(f"{len(numbers)} số, version {kho['version']}")
+
+
+if __name__ == "__main__":
+    main()
