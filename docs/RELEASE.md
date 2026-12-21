@@ -28,6 +28,10 @@ Actions → **Release AAB** → Run workflow → tải `release-aab`.
 3. Dashboard → Apply for production. Google thường duyệt trong 7 ngày, có khi lâu hơn.
 4. Phát hành production.
 
+## Gửi bản thử trước khi phát hành
+Xem [DISTRIBUTE.md](DISTRIBUTE.md): Firebase App Distribution, người thử nhận
+thông báo và bấm cài, không phải tự tải APK từ Actions.
+
 ## Còn thiếu
 - Crashlytics: cần `google-services.json` (task 19.2). Khi thêm phải sửa trang chính sách, vì báo cáo lỗi sẽ rời khỏi máy người dùng.
 - Icon chính thức: cần chọn phương án trong [BRANDING.md](BRANDING.md).
