@@ -65,11 +65,7 @@ void main() {
 
   test('phản biện gửi cờ phan_bien', () async {
     final c = ReportClient(FakeTokens(), client: serve(200));
-    await c.report(
-      '0877123456',
-      nguon: ReportClient.tuCuocGoi,
-      phanBien: true,
-    );
+    await c.report('0877123456', nguon: ReportClient.tuCuocGoi, phanBien: true);
     expect((jsonDecode(sent.single.body) as Map)['phan_bien'], isTrue);
   });
 
