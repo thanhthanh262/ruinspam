@@ -6,9 +6,14 @@ Viết ngày 21/12/2026. Chưa ai chạy hết các bước này, nên nếu vư
 ## 0. Cần có
 
 ```bash
+node -v            # phải từ 22 trở lên
+python --version   # cần Python 3, CLI tự dựng venv để đóng gói function
 npm install -g firebase-tools
 firebase login
 ```
+
+Node 20 không chạy được: firebase-tools 16 báo `incompatible with Node.js v20`.
+Trên Windows nhớ tích **Add Python to PATH** lúc cài Python.
 
 ## 1. Lấy Project ID
 
@@ -100,9 +105,9 @@ firebase deploy --only firestore:rules,firestore:indexes
 firebase deploy --only functions
 ```
 
-Lần deploy function đầu tiên, CLI sẽ **hỏi giá trị `GOOGLE_CLIENT_ID`**. Dán client id Web ở bước 3.2 vào. CLI lưu lại vào `functions/.env.<PROJECT_ID>`.
+`functions/.env.ruinspam` đã có sẵn trong repo với `GOOGLE_CLIENT_ID`, nên CLI **không hỏi gì**. Client id không phải bí mật nên commit được; `.gitignore` chỉ chặn `functions/.env` chứ không chặn `functions/.env.<PROJECT_ID>`.
 
-File đó **nên commit**: client id không phải bí mật, và commit rồi thì lần deploy sau không hỏi lại. `.gitignore` chỉ chặn `functions/.env` chứ không chặn `functions/.env.<PROJECT_ID>`.
+Lệnh deploy function mất năm tới mười phút lần đầu và có thể xin bật thêm API của Google Cloud. Xong thì nó in `Function URL (report(asia-southeast1)): https://...`.
 
 Đừng bỏ qua `firestore:indexes`. Function đếm báo cáo trong ngày bằng truy vấn lọc theo `tai_khoan` và `ngay` cùng lúc, Firestore bắt buộc phải có composite index cho kiểu truy vấn này. Thiếu index thì hạn mức mỗi ngày không chạy và function trả lỗi.
 
@@ -130,6 +135,16 @@ curl -i -X POST -H 'Content-Type: application/json' \
 Ra 401 ở cả hai lệnh nghĩa là function đã sống và đang kiểm token. Muốn thử đường thành công thì phải có ID token thật, dễ nhất là chạy app trên máy sau khi nối giao diện.
 
 Xem log: `firebase functions:log --only report`
+
+## 6b. Cần kiểm ngay sau lần deploy đầu
+
+```bash
+firebase functions:list --project ruinspam
+```
+
+Tên tài nguyên của Cloud Functions không nhận dấu gạch dưới. Hàm Python tên `delete_account` **có thể bị đổi thành `delete-account`** khi deploy. Nếu danh sách in ra `delete-account` thì `lib/services/report.dart` đang gọi sai đường dẫn và phải sửa chuỗi `'delete_account'` trong `deleteAccount()`. Hàm `report` không có gạch dưới nên không dính.
+
+Chưa ai xác nhận điểm này, vì chưa lần deploy nào chạy xong.
 
 ## 7. Những chỗ dễ sai
 
