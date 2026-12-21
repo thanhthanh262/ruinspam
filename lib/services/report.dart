@@ -13,7 +13,7 @@ import 'auth.dart';
 /// (chuỗi kết thúc bằng .apps.googleusercontent.com). Client id thuộc về
 /// [googleServerClientId] trong auth.dart. Điền nhầm vào đây là endpoint
 /// thành một tên miền không tồn tại và mọi báo cáo đều hỏng.
-const firebaseProjectId = 'CHUA_DIEN_PROJECT_ID';
+const firebaseProjectId = 'ruinspam';
 
 /// Lý do báo cáo không gửi được, để giao diện nói cho người dùng.
 enum ReportError { chuaDangNhap, quaHanMuc, khongHopLe, mang }
