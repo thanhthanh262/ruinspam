@@ -1,17 +1,15 @@
 # Deploy Cloud Function và quy tắc Firestore bằng service account trong secret.
-# Deploy khi code function hoặc quy tắc Firestore đổi trên nhánh dev.
-# Không dùng workflow_dispatch làm cách chính vì chạy tay đòi file phải nằm
-# trên nhánh mặc định, mà nhánh này chưa merge vào main.
-# Khi đã merge vào main thì nên bỏ phần push đi, chỉ giữ chạy tay.
+# Deploy Cloud Function và quy tắc Firestore từ CI.
+#
+# ĐANG TẮT TỰ CHẠY. Thử ngày 21/12/2026 thất bại: service account trong secret
+# FIREBASE_SERVICE_ACCOUNT chỉ có quyền cho App Distribution, không deploy được
+# (403 Permission denied to get service firestore.googleapis.com). Để tự chạy
+# thì phải cấp thêm quyền cho service account đó, xem docs/DEPLOY_FUNCTIONS.md.
+# Trước mắt deploy bằng tay từ máy: firebase login && firebase deploy.
+#
+# Chạy tay chỉ hiện khi file này đã có trên nhánh mặc định.
 name: Deploy functions
 on:
-  push:
-    branches: [dev]
-    paths:
-      - "functions/**"
-      - "firestore.rules"
-      - "firestore.indexes.json"
-      - ".github/workflows/deploy-functions.yml"
   workflow_dispatch:
 permissions:
   contents: read

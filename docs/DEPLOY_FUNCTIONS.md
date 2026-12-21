@@ -138,6 +138,28 @@ Xem log: `firebase functions:log --only report`
 | Deploy bị từ chối quyền gọi công khai | Chính sách tổ chức chặn `allUsers` trên Cloud Run. Tài khoản cá nhân thường không gặp |
 | Chỉ mình đăng nhập được, người khác không | Màn hình đồng ý còn ở chế độ Testing, chưa Publish |
 
+## 7b. Deploy từ CI (hiện chưa dùng được)
+
+Đã thử ngày 21/12/2026 bằng `.github/workflows/deploy-functions.yml` với secret `FIREBASE_SERVICE_ACCOUNT`. Thất bại ngay bước đầu:
+
+```
+HTTP Error: 403, Permission denied to get service [firestore.googleapis.com]
+```
+
+Service account đó được tạo cho App Distribution nên không có quyền deploy. Muốn CI deploy được thì phải cấp thêm cho nó, trong Google Cloud Console > IAM:
+
+| Vai trò | Để làm gì |
+| --- | --- |
+| Firebase Admin | Quy tắc và index Firestore |
+| Cloud Functions Admin | Tạo và sửa function |
+| Cloud Run Admin | Function thế hệ 2 chạy trên Cloud Run |
+| Service Account User | Để deploy thay mặt service account chạy function |
+| Cloud Build Editor | Đóng gói function |
+| Artifact Registry Writer | Lưu ảnh đã đóng gói |
+| Service Usage Consumer | Kiểm tra API đã bật chưa |
+
+Cân nhắc trước khi cấp: file JSON của service account này nằm trong secret của GitHub và đang dùng chung cho App Distribution. Cấp thêm bảy vai trò trên là nếu nó lộ, người lấy được có thể sửa cả function lẫn quy tắc Firestore. Với dự án một người, deploy bằng tay từ máy an toàn hơn và cũng không mất thêm thời gian.
+
 ## 8. Sau khi deploy xong
 
 Job `.github/workflows/community.yml` chạy 2h17 sáng mỗi ngày, cần secret `FIREBASE_SERVICE_ACCOUNT` có quyền đọc Firestore. Secret này đã có sẵn cho App Distribution; kiểm lại xem service account đó có vai trò đọc Firestore chưa, nếu chưa thì cấp thêm **Cloud Datastore User** trong IAM.
