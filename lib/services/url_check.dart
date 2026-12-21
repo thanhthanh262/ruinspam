@@ -192,9 +192,10 @@ String _fold(String s) {
 ///
 /// So khớp theo từng mẩu chứ không phải chuỗi con, để `vib` không khớp `vibe`.
 Set<String> _brandsIn(String text) {
-  final parts = _fold(
-    text,
-  ).split(RegExp(r'[^a-z0-9]+')).where((p) => p.isNotEmpty).toSet();
+  final parts = _fold(text)
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((p) => p.isNotEmpty)
+      .toSet();
   final found = <String>{};
   for (final token in brandNames.keys) {
     final hit = parts.any(

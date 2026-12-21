@@ -22,6 +22,7 @@ class FakeNative implements Native {
     this.onShared = onShared;
     this.onUrl = onUrl;
   }
+
   @override
   Future<RoleStatus> roleStatus() async => role;
   @override

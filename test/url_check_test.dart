@@ -3,9 +3,8 @@ import 'package:ruinspam/services/url_check.dart';
 
 void main() {
   UrlVerdict verdict(String url) => checkUrl(url).verdict;
-  bool spoof(String url) => checkUrl(
-    url,
-  ).signals.any((s) => s.kind == UrlSignalKind.brandSpoof);
+  bool spoof(String url) =>
+      checkUrl(url).signals.any((s) => s.kind == UrlSignalKind.brandSpoof);
 
   group('tên miền đăng ký', () {
     test('đuôi hai cấp của Việt Nam', () {
@@ -58,12 +57,17 @@ void main() {
       expect(verdict('http://103.1.2.3/login'), UrlVerdict.danger);
     });
     test('dấu @ che tên miền thật', () {
-      expect(verdict('https://vietcombank.com.vn@kurua.top'), UrlVerdict.danger);
+      expect(
+        verdict('https://vietcombank.com.vn@kurua.top'),
+        UrlVerdict.danger,
+      );
     });
     test('punycode', () {
-      expect(checkUrl('https://xn--vitcombank-m7a.com').signals.any(
-        (s) => s.kind == UrlSignalKind.punycode,
-      ), isTrue);
+      expect(
+        checkUrl('https://xn--vitcombank-m7a.com').signals
+            .any((s) => s.kind == UrlSignalKind.punycode),
+        isTrue,
+      );
     });
     test('liên kết rút gọn luôn đáng ngờ', () {
       expect(verdict('https://bit.ly/3abcdef'), UrlVerdict.warn);
