@@ -1,10 +1,12 @@
 """Test bộ chấm điểm. Chạy: python3 tool/test_scoring.py"""
+import datetime
 import pathlib
 import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "functions"))
 import scoring  # noqa: E402
+import community  # noqa: E402
 
 NOW = 1_766_000_000_000
 NGAY = scoring.MOT_NGAY_MS
@@ -129,10 +131,26 @@ class TestChuanHoa(unittest.TestCase):
         self.assertEqual(scoring.chuan_hoa("8412345"), "8412345")
 
 
-class TestHanMuc(unittest.TestCase):
-    def test_han_muc_moi_ngay(self):
-        self.assertFalse(scoring.qua_han_muc(9))
-        self.assertTrue(scoring.qua_han_muc(10))
+class TestTuFirestore(unittest.TestCase):
+    T = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
+
+    def bao(self, **kw):
+        return {"so": "0877123456", "tai_khoan": "a", "nguon": "cuoc_goi",
+                "ngay": self.T, **kw}
+
+    def test_doi_gio_va_ghep_tai_khoan(self):
+        r, = community.tu_firestore([self.bao()], {"a": {"tao": self.T}})
+        self.assertEqual(r["ngay"], 1_767_225_600_000)
+        self.assertEqual(r["tai_khoan_tao"], 1_767_225_600_000)
+        self.assertEqual(r["tin_cay"], 1.0)
+
+    def test_tin_cay_trong_bao_cao_bi_bo_qua(self):
+        r, = community.tu_firestore(
+            [self.bao(tin_cay=99)], {"a": {"tao": self.T, "tin_cay": 0.2}})
+        self.assertEqual(r["tin_cay"], 0.2)
+
+    def test_khong_co_tai_khoan_thi_bo(self):
+        self.assertEqual(community.tu_firestore([self.bao()], {}), [])
 
 
 if __name__ == "__main__":

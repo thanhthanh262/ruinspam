@@ -9,7 +9,9 @@ import 'package:share_plus/share_plus.dart';
 import '../app_state.dart';
 import '../data/backup.dart';
 import '../models/phone.dart';
+import '../services/auth.dart';
 import '../services/store.dart';
+import 'account_screen.dart';
 import 'common.dart';
 import 'diagnostics.dart';
 import 'paywall.dart';
@@ -54,27 +56,19 @@ class SettingsTab extends StatelessWidget {
 
   Future<void> _deleteAccount(BuildContext context) async {
     final l = context.l;
-    final ok = await showDialog<bool>(
+    final password = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        content: Text(l.accountDeleteConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(l.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(l.delete),
-          ),
-        ],
-      ),
+      builder: (_) => const _DeleteAccountDialog(),
     );
-    if (!(ok ?? false)) return;
-    final r = await state.deleteAccount();
-    if (context.mounted) {
-      context.toast(r.ok ? l.accountDeleted : l.errorGeneric);
+    if (password == null) return;
+    String message;
+    try {
+      final r = await state.deleteAccount(password);
+      message = r.ok ? l.accountDeleted : l.errorGeneric;
+    } on AuthException catch (e) {
+      message = authMessage(l, e.error);
     }
+    if (context.mounted) context.toast(message);
   }
 
   void _push(BuildContext context, Widget page) =>
@@ -155,11 +149,26 @@ class SettingsTab extends StatelessWidget {
               }
             }),
           ),
-          if (state.signedIn)
+          if (state.email case final email?) ...[
+            ListTile(
+              leading: const IconBadge(Icons.person_outline),
+              title: Text(l.accountSignedIn),
+              subtitle: Text(email),
+              trailing: TextButton(
+                onPressed: () => run(state.signOut),
+                child: Text(l.accountSignOut),
+              ),
+            ),
             link(
               Icons.person_remove_outlined,
               l.accountDelete,
               () => _deleteAccount(context),
+            ),
+          ] else
+            link(
+              Icons.person_outline,
+              l.accountSignIn,
+              () => _push(context, AccountScreen(state: state)),
             ),
         ]),
         SectionTitle(l.settingsData),
@@ -181,6 +190,53 @@ class SettingsTab extends StatelessWidget {
             () => _push(context, DiagnosticsScreen(state: state)),
           ),
         ]),
+      ],
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return AlertDialog(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(l.accountDeleteConfirm),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(labelText: l.accountPassword),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _password.text),
+          child: Text(l.delete),
+        ),
       ],
     );
   }

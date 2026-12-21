@@ -7,6 +7,7 @@ import 'data/presets.dart';
 import 'models/community.dart';
 import 'models/phone.dart';
 import 'models/rule.dart';
+import 'services/auth.dart';
 import 'services/native.dart';
 import 'services/report.dart';
 
@@ -20,6 +21,7 @@ class AppState extends ChangeNotifier {
     this.presetRepo, {
     this.communityRepo,
     this.reportClient,
+    this.auth,
   });
 
   static const freeRules = 3;
@@ -33,6 +35,7 @@ class AppState extends ChangeNotifier {
   /// không có thì app vẫn chặn theo quy tắc như thường.
   final CommunityRepository? communityRepo;
   final ReportClient? reportClient;
+  final AuthClient? auth;
 
   List<Rule> _all = [];
   List<String> whitelist = [];
@@ -50,12 +53,15 @@ class AppState extends ChangeNotifier {
   bool get onboarded => _settings['onboarded'] == '1';
   bool get pro => _settings['pro'] == '1';
   bool get canAddRule => pro || rules.length < freeRules;
-  bool get signedIn => _settings['signed_in'] == '1';
+
+  /// Email đang đăng nhập, null nếu chưa.
+  String? get email => auth?.email;
 
   bool presetOn(PresetSet s) => (_settings[_key(s)] ?? '0') != '0';
   String _key(PresetSet s) => 'preset_on:${s.id}';
 
   Future<void> init() async {
+    await auth?.restore();
     _settings = await db.settings();
     if (_settings['legacy_imported'] != '1') await _importLegacy();
     await db.pruneLog(DateTime.now());
@@ -113,17 +119,40 @@ class AppState extends ChangeNotifier {
       nhan: nhan,
       phanBien: phanBien,
     );
-    if (r.ok && !signedIn) await _set('signed_in', true);
+    // Phiên hết hạn thì AuthClient đã tự đăng xuất; vẽ lại cho khớp.
+    if (r.error == ReportError.chuaDangNhap) notifyListeners();
     return r;
   }
 
-  /// Google Play bắt buộc với app có đăng nhập.
-  Future<ReportResult> deleteAccount() async {
+  /// Ném [AuthException] khi không được, giống [signIn].
+  Future<void> signUp(String email, String password) =>
+      _auth((a) => a.signUp(email, password));
+
+  Future<void> signIn(String email, String password) =>
+      _auth((a) => a.signIn(email, password));
+
+  Future<void> signOut() => _auth((a) => a.signOut());
+
+  /// Google Play bắt buộc với app có đăng nhập. Hỏi lại mật khẩu vì Firebase
+  /// chỉ cho xoá ngay sau khi đăng nhập. Báo cáo phải xoá trước: xoá tài khoản
+  /// rồi thì không còn quyền xoá báo cáo nữa.
+  Future<ReportResult> deleteAccount(String password) async {
     final c = reportClient;
-    if (c == null) return const ReportResult(false, ReportError.mang);
-    final r = await c.deleteAccount();
-    if (r.ok) await _set('signed_in', false);
+    final e = email;
+    if (c == null || e == null) {
+      return const ReportResult(false, ReportError.chuaDangNhap);
+    }
+    await signIn(e, password);
+    final r = await c.deleteReports();
+    if (r.ok) await _auth((a) => a.delete());
     return r;
+  }
+
+  Future<void> _auth(Future<void> Function(AuthClient) f) async {
+    final a = auth;
+    if (a == null) throw const AuthException(AuthError.chuaCauHinh);
+    await f(a);
+    notifyListeners();
   }
 
   Future<void> _importLegacy() async {

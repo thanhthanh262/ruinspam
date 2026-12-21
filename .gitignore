@@ -58,3 +58,6 @@ ruinspam-*.json
 functions/.env
 functions/venv/
 functions/__pycache__/
+
+# Log của Firebase emulator
+*-debug.log

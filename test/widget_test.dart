@@ -1,18 +1,27 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruinspam/app_state.dart';
 import 'package:ruinspam/data/app_db.dart';
 import 'package:ruinspam/main.dart';
 import 'package:ruinspam/models/rule.dart';
+import 'package:ruinspam/services/auth.dart';
 import 'package:ruinspam/services/native.dart';
+import 'package:ruinspam/services/report.dart';
 import 'package:ruinspam/ui/log_tab.dart';
+import 'package:ruinspam/ui/report_screen.dart';
 import 'package:ruinspam/ui/theme.dart';
 
+import 'auth_test.dart' show jwt;
 import 'helpers.dart';
 
 void main() {
   late FakeNative native;
   late AppState state;
+  late AuthClient auth;
 
   Future<void> pump(
     WidgetTester t, {
@@ -21,7 +30,31 @@ void main() {
   }) async {
     final db = (await t.runAsync(memoryDb))!;
     addTearDown(db.db.close);
-    state = AppState(db, native, presetRepo());
+    auth = AuthClient(
+      load: () async => null,
+      save: (_) async {},
+      apiKey: 'k',
+      client: MockClient(
+        (r) async => http.Response(
+          r.body.contains('dung-mat-khau')
+              ? jsonEncode({
+                  'email': 'a@b.vn',
+                  'idToken': jwt('u1'),
+                  'refreshToken': 'r',
+                  'expiresIn': '3600',
+                })
+              : '{"error":{"message":"INVALID_LOGIN_CREDENTIALS"}}',
+          r.body.contains('dung-mat-khau') ? 200 : 400,
+        ),
+      ),
+    );
+    state = AppState(
+      db,
+      native,
+      presetRepo(),
+      auth: auth,
+      reportClient: ReportClient(auth),
+    );
     await t.runAsync(() async {
       await state.init();
       if (onboarded) await state.finishOnboarding();
@@ -130,6 +163,31 @@ void main() {
     expect([for (final d in days) d.$2], [1, 0, 0, 0, 0, 2, 1]);
   });
 
+  testWidgets('báo spam: hỏi đăng nhập, phiên bị huỷ thì báo lại', (t) async {
+    await pump(t);
+    final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReportScreen(state: state, number: '0877123456'),
+      ),
+    );
+    await t.pumpAndSettle();
+    await tap(t, find.text('Gửi báo cáo'));
+    await t.enterText(find.widgetWithText(TextField, 'Email'), 'a@b.vn');
+    final password = find.widgetWithText(TextField, 'Mật khẩu');
+    await t.enterText(password, 'sai');
+    await tap(t, find.widgetWithText(FilledButton, 'Đăng nhập'));
+    expect(find.text('Email hoặc mật khẩu không đúng.'), findsOneWidget);
+    expect(state.email, isNull);
+
+    await t.enterText(password, 'dung-mat-khau');
+    // Token giả chưa xác minh, và lần lấy lại token bị từ chối nên phiên bị huỷ.
+    await tap(t, find.widgetWithText(FilledButton, 'Đăng nhập'));
+    expect(find.text('Cần đăng nhập để gửi báo cáo.'), findsOneWidget);
+    expect(find.text('Gửi báo cáo'), findsOneWidget);
+    expect(state.email, isNull);
+  });
+
   testWidgets('nhật ký: cho phép một số', (t) async {
     await pump(t);
     await t.runAsync(() async {
@@ -174,10 +232,15 @@ void main() {
         await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(t, meetsGuideline(textContrastGuideline));
       }
-      for (final page in ['Thống kê', 'Chẩn đoán', 'Số luôn cho phép']) {
+      for (final (page, delta) in [
+        ('Thống kê', 80.0),
+        ('Chẩn đoán', 80.0),
+        ('Đăng nhập', -80.0),
+        ('Số luôn cho phép', -80.0),
+      ]) {
         await t.scrollUntilVisible(
           find.text(page),
-          page == 'Số luôn cho phép' ? -80 : 80,
+          delta,
           scrollable: find.byType(Scrollable).first,
         );
         await t.ensureVisible(find.text(page));

@@ -20,7 +20,6 @@ TRONG_SO_NGUON = {"cuoc_goi": 1.0, "nhap_tay": 0.25}
 HE_SO_PHAN_BIEN = 0.8
 TAI_KHOAN_MOI_NGAY = 3
 HE_SO_TAI_KHOAN_MOI = 0.3
-TOI_DA_BAO_MOI_NGAY = 10
 NHAN_HOP_LE = ("quang_cao", "lua_dao", "doi_no", "khac")
 NHAN_MAC_DINH = "khac"
 
@@ -114,8 +113,3 @@ def _nhan_nhieu_phieu(nhans):
         dem[n] = dem.get(n, 0) + 1
     # Hoà phiếu thì lấy nhãn có tên nhỏ nhất, cho kết quả ổn định giữa các lần chạy.
     return min(sorted(dem), key=lambda n: (-dem[n], n)) if dem else NHAN_MAC_DINH
-
-
-def qua_han_muc(bao_caos_trong_ngay):
-    """Tài khoản đã vượt hạn mức báo cáo mỗi ngày."""
-    return bao_caos_trong_ngay >= TOI_DA_BAO_MOI_NGAY

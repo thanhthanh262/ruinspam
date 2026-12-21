@@ -21,12 +21,18 @@ Future<void> main() async {
   // Android 15+ luôn tràn viền; bật cho cả bản cũ để giao diện giống nhau.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final dir = await getApplicationSupportDirectory();
+  final db = await AppDb.open();
+  final auth = AuthClient(
+    load: () async => (await db.settings())['session'],
+    save: (s) => db.setSetting('session', s),
+  );
   final state = AppState(
-    await AppDb.open(),
+    db,
     Native(),
     PresetRepository(cacheDir: dir.path),
     communityRepo: CommunityRepository(cacheDir: dir.path),
-    reportClient: ReportClient(GoogleIdTokenSource(googleServerClientId)),
+    reportClient: ReportClient(auth),
+    auth: auth,
   );
   await state.init();
   // App có thể được mở từ một liên kết trong tin nhắn thay vì từ biểu tượng.

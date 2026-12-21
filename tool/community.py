@@ -4,7 +4,7 @@ Chạy theo lịch trong .github/workflows/community.yml. Nguồn dữ liệu:
   --reports file.json   đọc từ file, để chạy thử offline
   --firestore           đọc thẳng collection reports
 
-Chấm điểm nằm ở đây chứ không nằm trong Cloud Function: một báo cáo ác ý
+Chấm điểm nằm ở đây chứ không nằm ở lúc nhận báo cáo: một báo cáo ác ý
 không đổi được trạng thái của một số ngay lập tức, và toàn bộ logic nằm
 trong repo nên có test và có lịch sử sửa đổi.
 
@@ -33,7 +33,34 @@ def doc_bao_cao(args):
     from google.cloud import firestore
 
     db = firestore.Client()
-    return [d.to_dict() for d in db.collection("reports").stream()]
+    return tu_firestore(
+        [d.to_dict() for d in db.collection("reports").stream()],
+        {d.id: d.to_dict() for d in db.collection("accounts").stream()},
+    )
+
+
+def tu_firestore(bao_caos, tai_khoans):
+    """Đổi bản ghi Firestore sang dạng scoring cần.
+
+    Tuổi và độ tin cậy lấy từ accounts chứ không từ báo cáo, vì báo cáo do
+    client ghi. `tin_cay` chỉ chủ dự án đặt được, bằng tay trong Console.
+    """
+    ket_qua = []
+    for b in bao_caos:
+        tk = tai_khoans.get(b["tai_khoan"])
+        if tk is None:
+            continue
+        ket_qua.append({
+            **b,
+            "ngay": _ms(b["ngay"]),
+            "tai_khoan_tao": _ms(tk["tao"]),
+            "tin_cay": tk.get("tin_cay", 1.0),
+        })
+    return ket_qua
+
+
+def _ms(t):
+    return int(t.timestamp() * 1000)
 
 
 def dung_kho(bao_caos, now_ms):
