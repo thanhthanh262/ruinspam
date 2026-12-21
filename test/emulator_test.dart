@@ -1,0 +1,268 @@
+// Chạy app thật với Auth và Firestore giả lập, để kiểm firestore.rules:
+//   npx firebase-tools@16 emulators:exec --project ruinspam \
+//     --only auth,firestore "flutter test test/emulator_test.dart"
+// Ngoài emulator thì các test này tự bỏ qua.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:ruinspam/services/auth.dart';
+import 'package:ruinspam/services/report.dart';
+
+void main() {
+  final authHost = Platform.environment['FIREBASE_AUTH_EMULATOR_HOST'];
+  final dbHost = Platform.environment['FIRESTORE_EMULATOR_HOST'];
+  final skip = authHost == null || dbHost == null ? 'cần emulator' : null;
+  const root = 'projects/$firebaseProjectId/databases/(default)/documents';
+  const password = 'matkhau123';
+  var n = 0;
+
+  final db = Uri.parse('http://$dbHost/v1/');
+  late AuthClient auth;
+  late ReportClient reports;
+  late String email;
+
+  AuthClient newAuth() {
+    String? saved;
+    return AuthClient(
+      load: () async => saved,
+      save: (s) async => saved = s,
+      apiKey: 'gia',
+      authBase: Uri.parse(
+        'http://$authHost/identitytoolkit.googleapis.com/v1/',
+      ),
+      tokenUrl: Uri.parse(
+        'http://$authHost/securetoken.googleapis.com/v1/token',
+      ),
+    );
+  }
+
+  /// Bấm link trong email xác minh mới nhất.
+  Future<void> verify(String email) async {
+    final r = await http.get(
+      Uri.parse(
+        'http://$authHost/emulator/v1/projects/$firebaseProjectId/oobCodes',
+      ),
+    );
+    final codes = (jsonDecode(r.body) as Map)['oobCodes'] as List;
+    final mine = codes.lastWhere(
+      (c) => c['email'] == email && c['requestType'] == 'VERIFY_EMAIL',
+    );
+    expect((await http.get(Uri.parse(mine['oobLink']))).statusCode, 200);
+  }
+
+  /// Gọi Firestore bằng quyền chủ dự án ("owner") hoặc bằng token bất kỳ.
+  Future<http.Response> commit(String token, List<Object> writes) => http.post(
+    Uri.parse('$db$root:commit'),
+    headers: {'Authorization': 'Bearer $token'},
+    body: jsonEncode({'writes': writes}),
+  );
+  Future<Map<String, dynamic>> docs(String collection) async {
+    final r = await http.get(
+      Uri.parse('$db$root/$collection?pageSize=300'),
+      headers: {'Authorization': 'Bearer owner'},
+    );
+    return {
+      for (final d in (jsonDecode(r.body) as Map)['documents'] as List? ?? [])
+        (d['name'] as String).split('/').last: d['fields'],
+    };
+  }
+
+  Map<String, Object> reportWrite(
+    String uid,
+    String so, {
+    String? id,
+    Map<String, Object> extra = const {},
+  }) => {
+    'update': {
+      'name': '$root/reports/${id ?? '${uid}_$so'}',
+      'fields': {
+        'so': {'stringValue': so},
+        'tai_khoan': {'stringValue': uid},
+        'nguon': {'stringValue': 'cuoc_goi'},
+        'nhan': {'stringValue': 'khac'},
+        'phan_bien': {'booleanValue': false},
+        ...extra,
+      },
+    },
+    'updateTransforms': [
+      {'fieldPath': 'ngay', 'setToServerValue': 'REQUEST_TIME'},
+    ],
+  };
+  Map<String, Object> countWrite(String uid, int dem, String so) => {
+    'update': {
+      'name': '$root/accounts/$uid',
+      'fields': {
+        'dem': {'integerValue': '$dem'},
+        'so_cuoi': {'stringValue': so},
+      },
+    },
+    'updateMask': {
+      'fieldPaths': ['dem', 'so_cuoi'],
+    },
+  };
+
+  setUp(() async {
+    if (skip != null) return;
+    auth = newAuth();
+    reports = ReportClient(auth, base: db);
+    email = 'u${DateTime.now().microsecondsSinceEpoch}${n++}@example.com';
+    await auth.signUp(email, password);
+  });
+
+  Future<AuthToken> verified() async {
+    await verify(email);
+    return (await auth.token(refresh: true))!;
+  }
+
+  test('chưa xác minh bị từ chối, xác minh xong thì gửi được', () async {
+    final t = (await auth.token())!;
+    var r = await reports.report('0877123456', nguon: 'cuoc_goi');
+    expect(r.error, ReportError.chuaXacMinh);
+
+    // Bỏ qua kiểm tra của app và ghi thẳng: rules vẫn phải chặn.
+    final write = countWrite(t.uid, 1, '0877123456')..remove('updateMask');
+    write['updateTransforms'] = [
+      for (final f in ['tao', 'moc'])
+        {'fieldPath': f, 'setToServerValue': 'REQUEST_TIME'},
+    ];
+    final body = [write, reportWrite(t.uid, '0877123456')];
+    expect((await commit(t.value, body)).statusCode, 403);
+
+    await verify(email);
+    r = await reports.report('0877123456', nguon: 'cuoc_goi');
+    expect(r.ok, isTrue);
+    expect(await docs('reports'), contains('${t.uid}_0877123456'));
+  }, skip: skip);
+
+  test('hạn mức 10 báo cáo mỗi ngày, qua ngày thì đếm lại', () async {
+    final t = await verified();
+    for (var i = 0; i < 10; i++) {
+      final r = await reports.report('087712345$i', nguon: 'nhap_tay');
+      expect(r.ok, isTrue, reason: 'lần $i');
+    }
+    final r = await reports.report('0999999999', nguon: 'nhap_tay');
+    expect(r.error, ReportError.quaHanMuc);
+    const so = '0999999999';
+    for (final dem in [11, 1, 10]) {
+      final w = [countWrite(t.uid, dem, so), reportWrite(t.uid, so)];
+      expect((await commit(t.value, w)).statusCode, 403, reason: 'dem $dem');
+    }
+
+    // Lùi mốc về hôm trước bằng quyền chủ dự án.
+    final truoc = DateTime.now().toUtc().subtract(const Duration(hours: 25));
+    await commit('owner', [
+      {
+        'update': {
+          'name': '$root/accounts/${t.uid}',
+          'fields': {
+            'moc': {'timestampValue': truoc.toIso8601String()},
+          },
+        },
+        'updateMask': {
+          'fieldPaths': ['moc'],
+        },
+      },
+    ]);
+    expect((await reports.report(so, nguon: 'nhap_tay')).ok, isTrue);
+    expect((await docs('accounts'))[t.uid]['dem'], {'integerValue': '1'});
+  }, skip: skip);
+
+  test('rules chặn các kiểu ghi gian', () async {
+    final t = await verified();
+    expect((await reports.report('0877000001', nguon: 'cuoc_goi')).ok, isTrue);
+    const so = '0877000002';
+    final dem = countWrite(t.uid, 2, so);
+    final cases = <String, List<Object>>{
+      'không tăng bộ đếm': [reportWrite(t.uid, so)],
+      'hai báo cáo, một lần đếm': [
+        dem,
+        reportWrite(t.uid, so),
+        reportWrite(t.uid, '0877000003'),
+      ],
+      'id không khớp số': [dem, reportWrite(t.uid, so, id: 'x')],
+      'mạo danh người khác': [dem, reportWrite('nguoi_khac', so)],
+      'nhãn lạ': [
+        dem,
+        reportWrite(
+          t.uid,
+          so,
+          extra: {
+            'nhan': {'stringValue': 'bia'},
+          },
+        ),
+      ],
+      'thêm trường': [
+        dem,
+        reportWrite(
+          t.uid,
+          so,
+          extra: {
+            'tin_cay': {'doubleValue': 99},
+          },
+        ),
+      ],
+      'xoá bản ghi hạn mức': [
+        {'delete': '$root/accounts/${t.uid}'},
+      ],
+      'tự tăng độ tin cậy': [
+        {
+          'update': {
+            'name': '$root/accounts/${t.uid}',
+            'fields': {
+              'tin_cay': {'doubleValue': 99},
+            },
+          },
+          'updateMask': {
+            'fieldPaths': ['tin_cay'],
+          },
+        },
+      ],
+    };
+    for (final c in cases.entries) {
+      final r = await commit(t.value, c.value);
+      expect(r.statusCode, 403, reason: c.key);
+    }
+    // Bản đúng vẫn qua, nên các lần từ chối ở trên không phải do dữ liệu mẫu hỏng.
+    final r = await commit(t.value, [dem, reportWrite(t.uid, so)]);
+    expect(r.statusCode, 200, reason: r.body);
+  }, skip: skip);
+
+  test('không đọc hay xoá được báo cáo của người khác', () async {
+    final a = await verified();
+    expect((await reports.report('0877123456', nguon: 'cuoc_goi')).ok, isTrue);
+    final khac = newAuth();
+    await khac.signUp('khac$email', password);
+    final b = (await khac.token())!;
+    final id = '$root/reports/${a.uid}_0877123456';
+    expect(
+      (await commit(b.value, [
+        {'delete': id},
+      ])).statusCode,
+      403,
+    );
+    for (final path in [id, '$root/reports', '$root/accounts/${a.uid}']) {
+      final r = await http.get(
+        Uri.parse('$db$path'),
+        headers: {'Authorization': 'Bearer ${b.value}'},
+      );
+      expect(r.statusCode, 403, reason: path);
+    }
+  }, skip: skip);
+
+  test('xoá tài khoản thì mất báo cáo, số cuối và đăng nhập', () async {
+    final t = await verified();
+    await reports.report('0877123456', nguon: 'cuoc_goi');
+    await reports.report('0877123457', nguon: 'cuoc_goi');
+    expect((await reports.deleteReports()).ok, isTrue);
+    expect((await docs('reports')).keys.where((k) => k.startsWith(t.uid)), []);
+    expect((await docs('accounts'))[t.uid]['so_cuoi'], {'stringValue': ''});
+    await auth.delete();
+    expect(auth.email, isNull);
+    await expectLater(
+      auth.signIn(email, password),
+      throwsA(isA<AuthException>()),
+    );
+  }, skip: skip);
+}

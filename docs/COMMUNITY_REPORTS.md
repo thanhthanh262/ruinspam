@@ -1,28 +1,30 @@
 # Kho số bị báo spam (cộng đồng)
 
-Quyết định ngày 21/12/2026: **cảnh báo chứ không chặn**, **bắt đăng nhập Google**, **sẽ lên Google Play công khai**.
+Quyết định ngày 21/12/2026: **cảnh báo chứ không chặn**, **bắt đăng nhập**, **sẽ lên Google Play công khai**.
+
+Đổi ngày 22/12/2026: đăng nhập bằng **email và mật khẩu** thay cho Google, và **bỏ Cloud Function** vì gói Spark không chạy được. Cách bật: [ACCOUNTS.md](ACCOUNTS.md).
 
 ## Đã cài đặt tới đâu
 
 | Phần | Trạng thái |
 | --- | --- |
 | Đường đọc: tải `community.json`, bảng `community_numbers`, Kotlin cảnh báo | Xong |
-| Bộ chấm điểm `functions/scoring.py` | Xong, 23 test |
-| Cloud Function nhận báo cáo `functions/main.py` | Viết xong, **chưa triển khai và chưa chạy thử lần nào** |
-| Client gửi báo cáo `lib/services/report.dart` | Xong, 6 test |
-| Đăng nhập Google `lib/services/auth.dart` | Viết xong, **chưa chạy trên máy thật** |
+| Bộ chấm điểm `functions/scoring.py` | Xong, có test |
+| Kiểm báo cáo bằng `firestore.rules` | Xong, test với emulator, **chưa deploy** |
+| Client gửi báo cáo `lib/services/report.dart` | Xong, có test |
+| Tài khoản email và mật khẩu `lib/services/auth.dart` | Xong, test với emulator, **chưa chạy trên máy thật** |
 | Job xuất bản theo lịch `.github/workflows/community.yml` | Viết xong, chưa chạy |
-| Giao diện báo spam và màn hình cảnh báo | Chưa làm |
+| Giao diện báo spam và đăng nhập | Xong |
 | Hàng đợi kiểm duyệt, khiếu nại gỡ nhãn | Chưa làm |
 
-Còn phải làm bằng tay trước khi chạy được: tạo OAuth client id kiểu Web, đặt biến `GOOGLE_CLIENT_ID` cho function, triển khai function, và bật Firestore.
+Còn phải làm bằng tay trước khi chạy được: các bước trong [ACCOUNTS.md](ACCOUNTS.md).
 
 ## Vì sao không gọi mạng lúc có cuộc gọi
 
 Android cho service tối đa 5 giây, và máy không đổ chuông cho tới khi service trả lời. Gọi API lúc đó là mỗi cuộc gọi trễ chuông vài giây trên mạng kém, kể cả cuộc gọi sạch. Vì vậy đường đọc và đường ghi tách hẳn nhau.
 
 ```
-Báo spam:   App ──HTTPS──► Cloud Function ──► Firestore ──► hàm theo lịch (hằng ngày)
+Báo spam:   App ──HTTPS──► Firestore (rules kiểm) ──► job GitHub Actions (hằng ngày)
                                                                       │
                                                             community.json trên Pages
                                                                       │
@@ -52,7 +54,7 @@ Flutter tạo và nâng cấp schema, Kotlin chỉ đọc — giữ đúng quy �
 
 Chạy ở server, không chạy trên máy. App chỉ nhận kết quả.
 
-Mã nguồn: `functions/scoring.py`, test ở `tool/test_scoring.py`. Việc chấm điểm nằm ở job theo lịch chứ không nằm trong Cloud Function, để một báo cáo ác ý không đổi được trạng thái một số ngay lập tức.
+Mã nguồn: `functions/scoring.py`, test ở `tool/test_scoring.py`. Việc chấm điểm nằm ở job theo lịch chứ không nằm ở lúc nhận báo cáo, để một báo cáo ác ý không đổi được trạng thái một số ngay lập tức.
 
 **Trọng số**
 
@@ -94,7 +96,7 @@ Không chặn, theo quyết định ngày 21/12. Dữ liệu cộng đồng sai 
 ## Thay đổi kéo theo
 
 - **Nhật ký phải ghi cả cuộc gọi không bị chặn.** Hiện chỉ ghi cuộc bị chặn, nên không có gì để gắn báo cáo vào. Đây là dữ liệu nhạy cảm, chỉ lưu trên máy, tự xoá sau 7 ngày, đủ cho điều kiện trọng số 1,0.
-- **Đăng nhập Google.** Dùng `google_sign_in` rồi để Cloud Function tự xác minh ID token, thay vì thêm `firebase_auth`. App vẫn không có Firebase SDK.
+- **Đăng nhập email và mật khẩu.** Gọi REST API của Firebase Authentication, không thêm `firebase_auth`. App vẫn không có Firebase SDK.
 - **Xoá tài khoản trong app.** Google Play bắt buộc với app có đăng nhập. Xoá tài khoản phải xoá luôn báo cáo của người đó và tính lại điểm các số liên quan.
 
 ## Google Play và pháp lý

@@ -139,12 +139,18 @@ jobs:
           printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           npm install --no-fund --no-audit --global firebase-tools@16
-          firebase appdistribution:distribute \
-            build/app/outputs/flutter-apk/app-release.apk \
-            --app "$FIREBASE_APP_ID" \
-            --groups "${GROUPS:-testers}" \
-            --release-notes-file "$RUNNER_TEMP/notes.txt"
-          rm -f "$RUNNER_TEMP/sa.json"
+          set -o pipefail
+          if ! firebase appdistribution:distribute \
+              build/app/outputs/flutter-apk/app-release.apk \
+              --app "$FIREBASE_APP_ID" \
+              --groups "${GROUPS:-testers}" \
+              --release-notes-file "$RUNNER_TEMP/notes.txt" 2>&1 \
+              | tee "$RUNNER_TEMP/distribute.log"; then
+            tail -n 8 "$RUNNER_TEMP/distribute.log" | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
 
       - name: Xoá thông tin đăng nhập
         if: always()
