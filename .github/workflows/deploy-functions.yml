@@ -1,0 +1,33 @@
+# Deploy Cloud Function và quy tắc Firestore bằng service account trong secret.
+# Chạy tay: Actions > Deploy functions > Run workflow.
+name: Deploy functions
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Deploy
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::Thiếu secret FIREBASE_SERVICE_ACCOUNT"
+            exit 1
+          fi
+          printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm install --no-fund --no-audit --global firebase-tools@16
+          firebase deploy --project ruinspam --non-interactive \
+            --only firestore:rules,firestore:indexes
+          firebase deploy --project ruinspam --non-interactive --only functions
+          rm -f "$RUNNER_TEMP/sa.json"
