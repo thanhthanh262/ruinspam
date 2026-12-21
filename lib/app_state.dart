@@ -2,16 +2,25 @@ import 'package:flutter/foundation.dart';
 
 import 'data/app_db.dart';
 import 'data/backup.dart';
+import 'data/community.dart';
 import 'data/presets.dart';
+import 'models/community.dart';
 import 'models/phone.dart';
 import 'models/rule.dart';
 import 'services/native.dart';
+import 'services/report.dart';
 
 /// Người dùng bản Free vượt giới hạn; giao diện mở paywall.
 class ProRequired implements Exception {}
 
 class AppState extends ChangeNotifier {
-  AppState(this.db, this.native, this.presetRepo);
+  AppState(
+    this.db,
+    this.native,
+    this.presetRepo, {
+    this.communityRepo,
+    this.reportClient,
+  });
 
   static const freeRules = 3;
   static const freePresets = 1;
@@ -20,12 +29,18 @@ class AppState extends ChangeNotifier {
   final Native native;
   final PresetRepository presetRepo;
 
+  /// null trong test và khi chưa cấu hình: kho cộng đồng là thứ có cũng tốt,
+  /// không có thì app vẫn chặn theo quy tắc như thường.
+  final CommunityRepository? communityRepo;
+  final ReportClient? reportClient;
+
   List<Rule> _all = [];
   List<String> whitelist = [];
   List<BlockEntry> log = [];
   Map<String, String> _settings = {};
   PresetFile presets = const PresetFile(0, []);
   RoleStatus role = RoleStatus.missing;
+  int communityCount = 0;
 
   List<Rule> get rules =>
       _all.where((r) => r.nguon == Rule.manual).toList(growable: false);
@@ -35,6 +50,7 @@ class AppState extends ChangeNotifier {
   bool get onboarded => _settings['onboarded'] == '1';
   bool get pro => _settings['pro'] == '1';
   bool get canAddRule => pro || rules.length < freeRules;
+  bool get signedIn => _settings['signed_in'] == '1';
 
   bool presetOn(PresetSet s) => (_settings[_key(s)] ?? '0') != '0';
   String _key(PresetSet s) => 'preset_on:${s.id}';
@@ -53,6 +69,61 @@ class AppState extends ChangeNotifier {
     role = await native.roleStatus();
     log = await db.log();
     notifyListeners();
+    await updateCommunity();
+  }
+
+  /// Tải kho số cộng đồng, nhiều nhất một lần mỗi ngày trừ khi [force].
+  /// Trả true nếu có bản mới. Lỗi bị nuốt: hỏng kho cộng đồng không được
+  /// ảnh hưởng tới việc chặn.
+  Future<bool> updateCommunity({bool force = false}) async {
+    final repo = communityRepo;
+    if (repo == null) return false;
+    final truoc = int.tryParse(_settings['community_checked'] ?? '') ?? 0;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!force && now - truoc < const Duration(days: 1).inMilliseconds) {
+      return false;
+    }
+    try {
+      await db.setSetting('community_checked', '$now');
+      final cu = int.tryParse(_settings['community_version'] ?? '') ?? 0;
+      final f = await repo.update(cu);
+      if (f == null) return false;
+      await db.replaceCommunity(f.numbers);
+      await db.setSetting('community_version', '${f.version}');
+      await _reload();
+      return true;
+    } catch (e) {
+      debugPrint('$e');
+      return false;
+    }
+  }
+
+  /// Gửi báo cáo spam. Giao diện đọc [ReportResult.error] để báo lý do.
+  Future<ReportResult> report(
+    String number, {
+    required String nguon,
+    String nhan = CommunityNumber.nhanMacDinh,
+    bool phanBien = false,
+  }) async {
+    final c = reportClient;
+    if (c == null) return const ReportResult(false, ReportError.mang);
+    final r = await c.report(
+      number,
+      nguon: nguon,
+      nhan: nhan,
+      phanBien: phanBien,
+    );
+    if (r.ok && !signedIn) await _set('signed_in', true);
+    return r;
+  }
+
+  /// Google Play bắt buộc với app có đăng nhập.
+  Future<ReportResult> deleteAccount() async {
+    final c = reportClient;
+    if (c == null) return const ReportResult(false, ReportError.mang);
+    final r = await c.deleteAccount();
+    if (r.ok) await _set('signed_in', false);
+    return r;
   }
 
   Future<void> _importLegacy() async {
@@ -70,6 +141,7 @@ class AppState extends ChangeNotifier {
     whitelist = await db.whitelist();
     log = await db.log();
     _settings = await db.settings();
+    communityCount = await db.communityCount();
     role = await native.roleStatus();
     await native.reload();
     notifyListeners();

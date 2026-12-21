@@ -21,7 +21,8 @@ class CommunityNumber {
   /// Một người báo bao nhiêu lần cũng không đủ.
   static const toiThieuNguoiBao = 3;
 
-  static const nhanHopLe = {'quang_cao', 'lua_dao', 'doi_no', 'khac'};
+  static const nhanMacDinh = 'khac';
+  static const nhanHopLe = {'quang_cao', 'lua_dao', 'doi_no', nhanMacDinh};
 
   final String so;
 

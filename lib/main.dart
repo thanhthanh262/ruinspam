@@ -4,9 +4,12 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app_state.dart';
 import 'data/app_db.dart';
+import 'data/community.dart';
 import 'data/presets.dart';
 import 'l10n/app_localizations.dart';
+import 'services/auth.dart';
 import 'services/native.dart';
+import 'services/report.dart';
 import 'services/store.dart';
 import 'ui/home.dart';
 import 'ui/onboarding.dart';
@@ -22,6 +25,8 @@ Future<void> main() async {
     await AppDb.open(),
     Native(),
     PresetRepository(cacheDir: dir.path),
+    communityRepo: CommunityRepository(cacheDir: dir.path),
+    reportClient: ReportClient(GoogleIdTokenSource(googleServerClientId)),
   );
   await state.init();
   // App có thể được mở từ một liên kết trong tin nhắn thay vì từ biểu tượng.

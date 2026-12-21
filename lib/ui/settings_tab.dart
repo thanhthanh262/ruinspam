@@ -13,6 +13,7 @@ import '../services/store.dart';
 import 'common.dart';
 import 'diagnostics.dart';
 import 'paywall.dart';
+import 'report_screen.dart';
 import 'stats.dart';
 import 'url_warning.dart';
 import 'theme.dart';
@@ -49,6 +50,29 @@ class SettingsTab extends StatelessWidget {
       };
     }
     if (context.mounted) context.toast(message);
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final l = context.l;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(l.accountDeleteConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.delete),
+          ),
+        ],
+      ),
+    );
+    if (!(ok ?? false)) return;
+    final r = await state.deleteAccount();
+    if (context.mounted) context.toast(r.ok ? l.accountDeleted : l.errorGeneric);
   }
 
   void _push(BuildContext context, Widget page) =>
@@ -109,6 +133,32 @@ class SettingsTab extends StatelessWidget {
             l.urlCheckTitle,
             () => _push(context, UrlCheckScreen(native: state.native)),
           ),
+        ]),
+        SectionTitle(l.settingsCommunity),
+        TileGroup([
+          link(
+            Icons.flag_outlined,
+            l.reportTitle,
+            () => _push(context, ReportScreen(state: state)),
+          ),
+          ListTile(
+            leading: const IconBadge(Icons.groups_outlined),
+            title: Text(l.communityDb),
+            subtitle: Text(l.communityCount(state.communityCount)),
+            trailing: const Icon(Icons.refresh),
+            onTap: () => run(() async {
+              final moi = await state.updateCommunity(force: true);
+              if (context.mounted) {
+                context.toast(moi ? l.communityUpdated : l.communityUpToDate);
+              }
+            }),
+          ),
+          if (state.signedIn)
+            link(
+              Icons.person_remove_outlined,
+              l.accountDelete,
+              () => _deleteAccount(context),
+            ),
         ]),
         SectionTitle(l.settingsData),
         TileGroup([

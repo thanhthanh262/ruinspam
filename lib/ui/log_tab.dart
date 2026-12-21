@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../data/app_db.dart';
 import '../models/phone.dart';
 import 'common.dart';
+import 'report_screen.dart';
 import 'theme.dart';
 
 /// Gom nhật ký (đã sắp mới nhất trước) theo ngày.
@@ -112,6 +113,16 @@ class LogTab extends StatelessWidget {
                     title: Text(formatPhone(e.number)),
                     subtitle: Text(
                       l.logRule(hours.format(e.time), formatPhone(e.pattern)),
+                    ),
+                    onTap: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ReportScreen(
+                          state: state,
+                          number: e.number,
+                          fromLog: true,
+                        ),
+                      ),
                     ),
                     trailing: state.whitelist.contains(e.number)
                         ? null
