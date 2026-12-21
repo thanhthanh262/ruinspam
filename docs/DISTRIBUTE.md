@@ -17,7 +17,7 @@ chứa file APK và gửi thư mời.
    trùng `applicationId` trong `android/app/build.gradle.kts`).
 3. Bỏ qua bước tải `google-services.json` — cách này không cần.
 4. Vào **Release & Monitor → App Distribution** → Get started.
-5. Tab **Testers & Groups** → tạo nhóm, đặt alias là `testers` rồi thêm email
+5. Tab **Testers & Groups** → tạo nhóm, đặt alias là `tester` rồi thêm email
    người thử. Alias chính là giá trị dùng ở `FIREBASE_TESTER_GROUPS`.
 
 ## 2. Tạo service account (một lần)
@@ -41,7 +41,7 @@ Bốn secret keystore lấy theo [RELEASE.md](RELEASE.md), thêm hai cái mới:
 | `ANDROID_KEY_PASSWORD` | **Đúng bằng** `ANDROID_KEYSTORE_PASSWORD`. Keystore PKCS12 không có mật khẩu khoá riêng; đặt khác đi thì Gradle báo nhầm là "No key with alias" |
 | `FIREBASE_APP_ID` | Dạng `1:123456789:android:abc123`, lấy ở Project settings → Your apps |
 | `FIREBASE_SERVICE_ACCOUNT` | **Toàn bộ nội dung** file JSON ở bước 2, dán nguyên văn |
-| `FIREBASE_TESTER_GROUPS` | Alias nhóm, ví dụ `testers`. Bỏ trống thì mặc định `testers` |
+| `FIREBASE_TESTER_GROUPS` | Alias nhóm, ví dụ `tester`. Bỏ trống thì mặc định `tester` |
 
 Phải ký bằng **cùng một keystore** mỗi lần. Đổi keystore thì Android coi là
 app khác và người thử phải gỡ bản cũ đi mới cài được.
