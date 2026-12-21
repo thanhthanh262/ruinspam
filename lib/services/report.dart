@@ -5,6 +5,10 @@ import 'package:http/http.dart' as http;
 import '../models/phone.dart';
 import 'auth.dart';
 
+/// Project id của Firebase. Đổi cho khớp project thật, lấy ở Firebase
+/// Console > Project settings > Project ID. Đổi ở đây là đổi cả endpoint.
+const firebaseProjectId = 'ruinspam';
+
 /// Lý do báo cáo không gửi được, để giao diện nói cho người dùng.
 enum ReportError { chuaDangNhap, quaHanMuc, khongHopLe, mang }
 
@@ -22,7 +26,7 @@ class ReportClient {
       _client = client ?? http.Client();
 
   static final _macDinh = Uri.parse(
-    'https://asia-southeast1-ruinspam.cloudfunctions.net/',
+    'https://asia-southeast1-$firebaseProjectId.cloudfunctions.net/',
   );
 
   /// Báo gắn với cuộc gọi thật nặng gấp bốn lần số nhập tay khi chấm điểm.

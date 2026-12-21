@@ -8,12 +8,12 @@ Function chỉ nhận và cất báo cáo. Việc chấm điểm nằm ở tool/
 chạy theo lịch, để một báo cáo ác ý không đổi được trạng thái một số ngay.
 """
 
-import os
 import time
 
 import firebase_admin
 from firebase_admin import firestore
 from firebase_functions import https_fn
+from firebase_functions.params import StringParam
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 
@@ -21,7 +21,10 @@ import scoring
 
 firebase_admin.initialize_app()
 
-CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+# Tham số, không phải biến môi trường thường: thiếu giá trị thì deploy dừng
+# ngay, thay vì function chạy được nhưng từ chối mọi token với lỗi 401 khó hiểu.
+GOOGLE_CLIENT_ID = StringParam("GOOGLE_CLIENT_ID")
+
 MOT_NGAY_MS = scoring.MOT_NGAY_MS
 
 
@@ -38,7 +41,7 @@ def _uid(req):
         return None
     try:
         claims = id_token.verify_oauth2_token(
-            header[7:], google_requests.Request(), CLIENT_ID
+            header[7:], google_requests.Request(), GOOGLE_CLIENT_ID.value()
         )
     except ValueError:
         return None

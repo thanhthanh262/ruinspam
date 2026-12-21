@@ -55,3 +55,6 @@ app.*.map.json
 ruinspam-*.json
 *.jks
 *.keystore
+functions/.env
+functions/venv/
+functions/__pycache__/
