@@ -7,7 +7,7 @@ import 'auth.dart';
 
 /// Project id của Firebase. Đổi cho khớp project thật, lấy ở Firebase
 /// Console > Project settings > Project ID. Đổi ở đây là đổi cả endpoint.
-const firebaseProjectId = 'ruinspam';
+const firebaseProjectId = '450142084174-a1tuqt76nn8dk1vk1mutbe3kihar9gpq.apps.googleusercontent.com';
 
 /// Lý do báo cáo không gửi được, để giao diện nói cho người dùng.
 enum ReportError { chuaDangNhap, quaHanMuc, khongHopLe, mang }
