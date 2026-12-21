@@ -38,7 +38,7 @@ Bốn secret keystore lấy theo [RELEASE.md](RELEASE.md), thêm hai cái mới:
 | `ANDROID_KEYSTORE_BASE64` | Nội dung file .jks mã hoá base64 |
 | `ANDROID_KEYSTORE_PASSWORD` | Mật khẩu keystore |
 | `ANDROID_KEY_ALIAS` | `ruinspam` |
-| `ANDROID_KEY_PASSWORD` | Mật khẩu khoá |
+| `ANDROID_KEY_PASSWORD` | **Đúng bằng** `ANDROID_KEYSTORE_PASSWORD`. Keystore PKCS12 không có mật khẩu khoá riêng; đặt khác đi thì Gradle báo nhầm là "No key with alias" |
 | `FIREBASE_APP_ID` | Dạng `1:123456789:android:abc123`, lấy ở Project settings → Your apps |
 | `FIREBASE_SERVICE_ACCOUNT` | **Toàn bộ nội dung** file JSON ở bước 2, dán nguyên văn |
 | `FIREBASE_TESTER_GROUPS` | Alias nhóm, ví dụ `testers`. Bỏ trống thì mặc định `testers` |

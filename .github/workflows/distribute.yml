@@ -80,18 +80,15 @@ jobs:
             exit 1
           fi
 
-          # Thử đổi mật khẩu khoá thành chính nó, trên một bản sao, để biết
-          # ANDROID_KEY_PASSWORD có đúng không mà không đụng file thật.
-          cp "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/ks-test.jks"
-          if ! printf '%s\n' "$PASS" | keytool -keypasswd \
-              -keystore "$RUNNER_TEMP/ks-test.jks" -alias "$ALIAS" \
-              -keypass "$KEYPASS" -new "$KEYPASS" >/dev/null 2>&1; then
-            echo "::error::ANDROID_KEY_PASSWORD sai. Keystore PKCS12 dùng chung một mật khẩu với keystore."
-            rm -f "$RUNNER_TEMP/ks-test.jks"
-            exit 1
+          # PKCS12 không có mật khẩu khoá riêng: nó dùng luôn mật khẩu keystore.
+          # keytool lặng lẽ bỏ qua -keypass khác, nhưng Gradle thì truyền thẳng
+          # vào Java, giải mã hỏng, rồi báo nhầm thành "No key with alias".
+          if grep -q 'Keystore type: PKCS12' "$RUNNER_TEMP/ks.txt" \
+              && [ "$KEYPASS" != "$PASS" ]; then
+            echo "::warning::Keystore là PKCS12 nên mật khẩu khoá phải trùng mật khẩu keystore. Đang dùng ANDROID_KEYSTORE_PASSWORD thay cho ANDROID_KEY_PASSWORD; sửa lại secret cho khớp."
+            KEYPASS="$PASS"
           fi
-          rm -f "$RUNNER_TEMP/ks-test.jks"
-          echo "Keystore, alias và mật khẩu khoá: đều đúng."
+          echo "Keystore và alias: đúng."
 
           {
             echo "ANDROID_KEY_ALIAS=$ALIAS"
