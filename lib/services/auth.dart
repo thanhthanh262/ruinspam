@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 /// Công khai, không phải bí mật: nó chỉ cho biết gọi vào project nào, còn
 /// quyền đọc ghi do firestore.rules quyết định. Để trống thì app báo tính
 /// năng tài khoản chưa bật. Cách lấy: docs/ACCOUNTS.md.
-const firebaseApiKey = '';
+const firebaseApiKey = 'AIzaSyCaTG2mjAcfJZqKm4YiKg0awff0roYd158';
 
 /// Lý do đăng nhập không được, để giao diện nói cho người dùng.
 enum AuthError {
