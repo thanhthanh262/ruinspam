@@ -1,8 +1,8 @@
 import 'package:google_sign_in/google_sign_in.dart';
 
-/// OAuth client id kiểu Web của project, dạng `<số>-<chuỗi>.apps.
-/// googleusercontent.com`. Phải trùng tham số GOOGLE_CLIENT_ID của Cloud
-/// Function, lệch là mọi báo cáo bị từ chối 401.
+/// OAuth client id kiểu Web của project: một dãy số, dấu gạch ngang, rồi
+/// chuỗi ký tự, kết thúc bằng `.apps.googleusercontent.com`. Phải trùng tham
+/// số GOOGLE_CLIENT_ID của Cloud Function, lệch là mọi báo cáo bị từ chối 401.
 ///
 /// KHÔNG phải project id. Đừng nhầm với [firebaseProjectId] trong report.dart.
 /// Cách lấy: docs/DEPLOY_FUNCTIONS.md mục 3.2.
