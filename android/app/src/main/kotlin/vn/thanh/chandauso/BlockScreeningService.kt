@@ -39,13 +39,37 @@ class BlockScreeningService : CallScreeningService() {
         }
         respondToCall(details, response.build())
         if (verdict.suggest && !number.isNullOrBlank()) suggest(number)
+        verdict.warn?.let(::warn)
     }
+
+    /**
+     * Cảnh báo số đã bị cộng đồng báo spam. Cố ý không chặn: dữ liệu cộng đồng
+     * có thể sai, mà chặn nhầm thì người dùng mất một cuộc gọi thật.
+     */
+    private fun warn(w: Warn) {
+        if (!canNotify()) return
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(WARN_CHANNEL, getString(R.string.warn_channel), NotificationManager.IMPORTANCE_HIGH)
+        )
+        val title = if (w.spam) R.string.warn_title_spam else R.string.warn_title
+        nm.notify(
+            w.number.hashCode() + 1,
+            Notification.Builder(this, WARN_CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(getString(title))
+                .setContentText(getString(R.string.warn_text, w.number, w.reports))
+                .setAutoCancel(true)
+                .build()
+        )
+    }
+
+    private fun canNotify(): Boolean = Build.VERSION.SDK_INT < 33 ||
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     /** Thông báo im lặng "Chặn số tương tự?"; bấm vào thì mở màn hình thêm quy tắc. */
     private fun suggest(number: String) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
+        if (!canNotify()) return
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.suggest_channel), NotificationManager.IMPORTANCE_LOW)
@@ -72,5 +96,8 @@ class BlockScreeningService : CallScreeningService() {
         )
     }
 
-    private companion object { const val CHANNEL = "suggest" }
+    private companion object {
+        const val CHANNEL = "suggest"
+        const val WARN_CHANNEL = "warn"
+    }
 }

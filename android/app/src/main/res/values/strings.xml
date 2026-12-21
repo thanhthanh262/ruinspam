@@ -6,4 +6,8 @@
     <string name="suggest_channel">Gợi ý chặn số lạ</string>
     <string name="suggest_title">Chặn số tương tự?</string>
     <string name="suggest_text">%1$s vừa gọi đến. Bấm để chặn cả dải số này.</string>
+    <string name="warn_channel">Cảnh báo số bị báo spam</string>
+    <string name="warn_title">Số này đã bị báo là spam</string>
+    <string name="warn_title_spam">Số này bị nhiều người báo là spam</string>
+    <string name="warn_text">%1$s — %2$d người đã báo. App không chặn, bạn tự quyết định.</string>
 </resources>

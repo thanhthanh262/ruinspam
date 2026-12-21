@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/community.dart';
 import '../models/phone.dart';
 import '../models/rule.dart';
 
@@ -63,6 +64,15 @@ class AppDb {
       '''CREATE TABLE seen_log(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         so TEXT, thoi_gian INTEGER NOT NULL, quy_tac TEXT)''',
+    ],
+    [
+      '''CREATE TABLE community_numbers(
+        so TEXT PRIMARY KEY,
+        so_nguoi_bao INTEGER NOT NULL,
+        diem REAL NOT NULL,
+        trang_thai TEXT NOT NULL,
+        nhan TEXT NOT NULL,
+        cap_nhat INTEGER NOT NULL)''',
     ],
   ];
 
@@ -187,6 +197,39 @@ class AppDb {
             ),
           )
           .toList();
+
+  // ---- kho số cộng đồng ----
+
+  /// Thay toàn bộ kho trong một transaction: hoặc vào hết, hoặc giữ bản cũ.
+  Future<void> replaceCommunity(Iterable<CommunityNumber> numbers) =>
+      db.transaction((t) async {
+        await t.delete('community_numbers');
+        final b = t.batch();
+        for (final n in numbers) {
+          b.insert(
+            'community_numbers',
+            n.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        await b.commit(noResult: true);
+      });
+
+  /// Thông tin cộng đồng về [number], null nếu kho không có số này.
+  Future<CommunityNumber?> community(String number) async {
+    final rows = await db.query(
+      'community_numbers',
+      where: 'so = ?',
+      whereArgs: [normalizePhone(number)],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : CommunityNumber.fromMap(rows.first);
+  }
+
+  Future<int> communityCount() async {
+    final r = await db.rawQuery('SELECT COUNT(*) FROM community_numbers');
+    return Sqflite.firstIntValue(r) ?? 0;
+  }
 
   // ---- thống kê ----
 

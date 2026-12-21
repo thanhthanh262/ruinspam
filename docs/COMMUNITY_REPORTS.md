@@ -1,0 +1,99 @@
+# Kho số bị báo spam (cộng đồng)
+
+Thiết kế, chưa cài đặt. Quyết định ngày 21/12/2026: **cảnh báo chứ không chặn**, **bắt đăng nhập Google**, **sẽ lên Google Play công khai**.
+
+## Vì sao không gọi mạng lúc có cuộc gọi
+
+Android cho service tối đa 5 giây, và máy không đổ chuông cho tới khi service trả lời. Gọi API lúc đó là mỗi cuộc gọi trễ chuông vài giây trên mạng kém, kể cả cuộc gọi sạch. Vì vậy đường đọc và đường ghi tách hẳn nhau.
+
+```
+Báo spam:   App ──HTTPS──► Cloud Function ──► Firestore ──► hàm theo lịch (hằng ngày)
+                                                                      │
+                                                            community.json trên Pages
+                                                                      │
+Lúc có cuộc gọi:   BlockScreeningService ──► SQLite (đã đồng bộ sẵn) ─┘
+```
+
+Đường đọc dùng lại nguyên cơ chế `PresetRepository`: manifest có `version` và `sha256`, tải về, kiểm băm, ghi cache nguyên tử. Không thêm Firebase SDK vào app, chi phí Firestore không phụ thuộc số cuộc gọi.
+
+## Thực thể mới, không dùng bảng `rules`
+
+`Rule` là tiền tố cộng số chữ số, dùng để **chặn**. Số cộng đồng là một số cụ thể kèm số đếm, dùng để **cảnh báo**. Gộp chung sẽ phá `covers()` và `checkRule()`.
+
+Bảng mới `community_numbers`:
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `so` | TEXT PK | Đã chuẩn hoá bằng `normalizePhone` |
+| `so_nguoi_bao` | INTEGER | Số thiết bị khác nhau, không phải số lượt báo |
+| `diem` | REAL | Điểm đã tính sẵn ở server |
+| `trang_thai` | TEXT | `nghi_ngo` hoặc `spam` |
+| `nhan` | TEXT | Nhãn nhiều phiếu nhất: quảng cáo, lừa đảo, đòi nợ, khác |
+| `cap_nhat` | INTEGER | millisecondsSinceEpoch |
+
+Flutter tạo và nâng cấp schema, Kotlin chỉ đọc — giữ đúng quy ước trong ARCHITECTURE.md. Kotlin tra bảng này sau khi `PrefixMatcher` không khớp quy tắc nào.
+
+## Bộ rule đánh giá
+
+Chạy ở server, không chạy trên máy. App chỉ nhận kết quả.
+
+**Trọng số**
+
+| Nguồn | Trọng số | Lý do |
+| --- | --- | --- |
+| Báo kèm cuộc gọi thật app ghi nhận trong 7 ngày | 1,0 | Khó giả mạo |
+| Nhập tay số chưa từng gọi đến | 0,25 | Dễ bị lạm dụng nhất |
+| Tài khoản tạo dưới 3 ngày | nhân 0,3 | Chống tài khoản dùng một lần |
+| Báo "không phải spam" | −0,8 | Cơ chế phản biện |
+
+**Điều kiện cứng**
+
+- Một tài khoản chỉ tính một lần cho một số.
+- Tối đa 10 báo cáo mỗi tài khoản mỗi ngày.
+- Dưới 3 tài khoản khác nhau thì số không ra khỏi trạng thái chưa đủ dữ liệu, dù điểm bao nhiêu.
+- Allowlist không bao giờ bị gắn nhãn: 113, 114, 115, 111, tổng đài nhà mạng, hotline ngân hàng đã xác minh.
+- Tài khoản có trên 30% báo cáo bị phản biện thì hạ trọng số còn 0,2.
+
+**Điểm và trạng thái**
+
+```
+diem = Σ(trọng số × 0,5^(số ngày / 90)) − 0,8 × Σ(phản biện)
+```
+
+Suy giảm theo thời gian là bắt buộc: số bị thu hồi rồi cấp lại cho người khác.
+
+| Điểm | Trạng thái | App làm gì |
+| --- | --- | --- |
+| < 2, hoặc dưới 3 người báo | Chưa đủ dữ liệu | Không xuất ra `community.json` |
+| 2 đến dưới 6 | `nghi_ngo` | Hiện màn hình cảnh báo, vẫn đổ chuông |
+| Từ 6 | `spam` | Cảnh báo đậm, vẫn đổ chuông |
+
+## Hiển thị lúc có cuộc gọi
+
+Tài liệu Android khuyên app làm caller ID thì mở một activity từ `onScreenCall()`. Nội dung: số, số người đã báo, nhãn, và nút "Không phải spam" để phản biện ngay.
+
+Không chặn, theo quyết định ngày 21/12. Dữ liệu cộng đồng sai thì hậu quả là mất cuộc gọi thật, nặng hơn nhiều so với nghe nhầm một cuộc quảng cáo.
+
+## Thay đổi kéo theo
+
+- **Nhật ký phải ghi cả cuộc gọi không bị chặn.** Hiện chỉ ghi cuộc bị chặn, nên không có gì để gắn báo cáo vào. Đây là dữ liệu nhạy cảm, chỉ lưu trên máy, tự xoá sau 7 ngày, đủ cho điều kiện trọng số 1,0.
+- **Đăng nhập Google.** Dùng `google_sign_in` rồi để Cloud Function tự xác minh ID token, thay vì thêm `firebase_auth`. App vẫn không có Firebase SDK.
+- **Xoá tài khoản trong app.** Google Play bắt buộc với app có đăng nhập. Xoá tài khoản phải xoá luôn báo cáo của người đó và tính lại điểm các số liên quan.
+
+## Google Play và pháp lý
+
+Chọn công khai trên Play nên ba việc sau thành bắt buộc, không còn là tuỳ chọn:
+
+| Yêu cầu | Việc phải làm |
+| --- | --- |
+| Nội dung do người dùng tạo | Cần cơ chế báo cáo nội dung sai và kiểm duyệt. Hàng đợi review thủ công cho số bị tranh chấp |
+| App có đăng nhập | Xoá tài khoản ngay trong app, và một đường dẫn web để xoá |
+| Nghị định 13/2023 | Số điện thoại là dữ liệu cá nhân. Cần đường khiếu nại gỡ nhãn, và `site/privacy.html` phải nói rõ thu thập gì |
+
+Không công khai toàn bộ kho ra ngoài app. `community.json` chỉ chứa số đã qua ngưỡng, kèm số đếm, không kèm ai đã báo.
+
+## Chưa quyết
+
+- Ngưỡng 3 người và mốc điểm 2/6 là phỏng đoán cho lượng người dùng nhỏ. Phải chỉnh lại sau khi có dữ liệu thật.
+- Kho lớn tới cỡ nào thì `community.json` cần đổi sang Bloom filter.
+- Tín hiệu tự động chưa dùng: cuộc gọi dưới 10 giây, và một số gọi nhiều người dùng khác nhau trong 24 giờ. Cái thứ hai là vân tay rõ nhất của telesales nhưng cần gửi thêm dữ liệu lên server.

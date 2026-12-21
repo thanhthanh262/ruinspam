@@ -6,7 +6,15 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 
 /** Quyết định cho một cuộc gọi. [pattern] là quy tắc khớp, hoặc null nếu cho qua. */
-class Verdict(val pattern: String?, val skipCallLog: Boolean, val suggest: Boolean)
+class Verdict(
+    val pattern: String?,
+    val skipCallLog: Boolean,
+    val suggest: Boolean,
+    val warn: Warn? = null,
+)
+
+/** Số không bị chặn nhưng đã bị cộng đồng báo spam. Chỉ dùng để cảnh báo. */
+class Warn(val number: String, val reports: Int, val label: String, val spam: Boolean)
 
 /**
  * Đọc quy tắc từ SQLite do Flutter tạo (lib/data/app_db.dart) và ghi nhật ký vào đó.
@@ -33,12 +41,34 @@ class RuleStore(private val context: Context) {
             else -> rule
         }
         val blocked = rule.takeIf { s.enabled && n !in s.allowed }
+        val warn = if (blocked == null && s.enabled && n != null) community(n) else null
         write {
             insert("seen_log", null, row(n, state))
             execSQL("DELETE FROM seen_log WHERE id <= (SELECT MAX(id) FROM seen_log) - 50")
             if (blocked != null) insert("block_log", null, row(n, blocked))
         }
-        return Verdict(blocked, s.skipCallLog, s.enabled && s.suggest && state == null)
+        // Đã cảnh báo thì thôi gợi ý: một cuộc gọi không nên sinh hai thông báo.
+        val suggest = s.enabled && s.suggest && state == null && warn == null
+        return Verdict(blocked, s.skipCallLog, suggest, warn)
+    }
+
+    /**
+     * Tra kho số cộng đồng. Bảng có thể chưa tồn tại nếu người dùng nâng cấp app
+     * mà chưa mở lần nào, nên mọi lỗi đều coi như không có thông tin về số này.
+     */
+    private fun community(number: String): Warn? = try {
+        open()?.use { db ->
+            db.rawQuery(
+                "SELECT so_nguoi_bao, nhan, trang_thai FROM community_numbers WHERE so = ?",
+                arrayOf(number),
+            ).use {
+                if (!it.moveToNext()) null
+                else Warn(number, it.getInt(0), it.getString(1), it.getString(2) == "spam")
+            }
+        }
+    } catch (e: Exception) {
+        Log.w("RuleStore", "Không tra được kho cộng đồng", e)
+        null
     }
 
     private fun row(number: String?, rule: String?) = ContentValues().apply {
