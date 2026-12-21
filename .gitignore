@@ -49,3 +49,9 @@ app.*.map.json
 
 # Sinh bởi flutter gen-l10n
 /lib/l10n/app_localizations*.dart
+
+# Khoá bí mật: service account Firebase, keystore. Không bao giờ commit.
+*-firebase-adminsdk-*.json
+ruinspam-*.json
+*.jks
+*.keystore
