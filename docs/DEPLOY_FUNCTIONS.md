@@ -111,15 +111,19 @@ File đó **nên commit**: client id không phải bí mật, và commit rồi t
 Function cố ý để công khai: ai gọi cũng được, việc xác thực nằm trong code. Gọi không kèm token phải bị từ chối:
 
 ```bash
-curl -i -X POST https://asia-southeast1-<PROJECT_ID>.cloudfunctions.net/report
+curl -i -X POST -H 'Content-Type: application/json' -d '{}' \
+  https://asia-southeast1-<PROJECT_ID>.cloudfunctions.net/report
 ```
 
 Mong đợi `HTTP/2 401` và body `{"loi":"token khong hop le"}`.
 
+**Phải có `-d '{}'`.** Thiếu nó thì curl gửi POST không kèm `Content-Length`, và Google Front End trả `411 Length Required` trước khi chạm tới function. Gặp 411 nghĩa là địa chỉ có thật và có thứ gì đó đang phục vụ ở đó, chỉ là lệnh sai.
+
 Token bịa cũng phải 401:
 
 ```bash
-curl -i -X POST -H "Authorization: Bearer bia-dat" \
+curl -i -X POST -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer bia-dat' -d '{}' \
   https://asia-southeast1-<PROJECT_ID>.cloudfunctions.net/report
 ```
 
