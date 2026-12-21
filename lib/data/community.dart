@@ -13,10 +13,8 @@ import '../models/community.dart';
 /// Dùng chung khuôn với [PresetRepository] là có chủ ý: service Kotlin chỉ được
 /// đọc SQLite lúc có cuộc gọi, nên mọi thứ phải tải sẵn từ trước.
 class CommunityRepository {
-  CommunityRepository({
-    required this.cacheDir,
-    http.Client? client,
-  }) : _client = client ?? http.Client();
+  CommunityRepository({required this.cacheDir, http.Client? client})
+    : _client = client ?? http.Client();
 
   static final manifestUrl = Uri.parse(
     'https://thanhthanh262.github.io/ruinspam/community/manifest.json',
