@@ -230,3 +230,18 @@ bool _within1(String a, String b) {
   }
   return edits + (a.length - i) + (b.length - j) <= 1;
 }
+
+/// Tìm liên kết trong [text]: tin nhắn được chia sẻ sang, hoặc đoạn chữ người
+/// dùng bôi đen rồi chọn app này trong thanh công cụ.
+///
+/// Chỉ nhận địa chỉ có sẵn `http://` hay `https://`, để không nhầm phần đuôi
+/// email trong danh thiếp (`a@b.com`) là một liên kết.
+String? extractUrl(String text) {
+  final m = RegExp(
+    r'https?://[^\s<>"\u0027]+',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (m == null) return null;
+  // Dấu câu cuối câu không thuộc về địa chỉ.
+  return m.group(0)!.replaceAll(RegExp(r'[.,;:!?)\]}>]+$'), '');
+}

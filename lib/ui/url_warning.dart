@@ -189,3 +189,131 @@ class UrlWarningScreen extends StatelessWidget {
     UrlSignalKind.deepSubdomain => l.sigDeepSubdomain,
   };
 }
+
+/// Mở màn cảnh báo cho [url].
+Future<void> openUrlWarning(BuildContext context, Native native, String url) =>
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (c) => UrlWarningScreen(
+          url: url,
+          native: native,
+          onDone: () => Navigator.pop(c),
+        ),
+      ),
+    );
+
+/// Dán liên kết vào đây để kiểm tra. Đường vào này luôn dùng được, kể cả khi
+/// Android gửi thẳng link cho trình duyệt mặc định mà không hỏi "Mở bằng".
+class UrlCheckScreen extends StatefulWidget {
+  const UrlCheckScreen({super.key, required this.native});
+  final Native native;
+
+  @override
+  State<UrlCheckScreen> createState() => _UrlCheckScreenState();
+}
+
+class _UrlCheckScreenState extends State<UrlCheckScreen> {
+  final _text = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _paste();
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  /// Lấy sẵn liên kết người dùng vừa sao chép, đỡ phải dán tay.
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (text == null || !mounted) return;
+    final url = extractUrl(text) ?? text.trim();
+    if (url.isNotEmpty) _text.text = url;
+  }
+
+  Future<void> _check() async {
+    final url = _text.text.trim();
+    if (url.isEmpty) {
+      context.toast(context.l.urlEmpty);
+      return;
+    }
+    await openUrlWarning(context, widget.native, url);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final t = Theme.of(context);
+    return AppPage(
+      title: l.urlCheckTitle,
+      body: ListView(
+        padding: pagePadding(context),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _text,
+                    autocorrect: false,
+                    keyboardType: TextInputType.url,
+                    maxLines: 3,
+                    minLines: 1,
+                    decoration: InputDecoration(
+                      labelText: l.urlCheckHint,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onSubmitted: (_) => _check(),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _paste,
+                          icon: const Icon(Icons.content_paste),
+                          label: Text(l.urlPaste),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _check,
+                          icon: const Icon(Icons.search),
+                          label: Text(l.urlCheckAction),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(l.urlHowTitle, style: t.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                l.urlHowBody,
+                style: TextStyle(
+                  color: t.colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

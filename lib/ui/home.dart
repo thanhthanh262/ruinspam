@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../models/phone.dart';
+import '../services/url_check.dart';
 import '../services/store.dart';
 import 'common.dart';
 import 'log_tab.dart';
@@ -51,9 +52,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) _s.resume();
   }
 
+  /// Văn bản được chia sẻ tới, hoặc đoạn chữ người dùng bôi đen rồi chọn app
+  /// này. Có liên kết thì kiểm tra liên kết, không thì coi là số điện thoại.
   Future<void> _openShared() async {
     final text = await _s.native.takeSharedText();
-    final number = text == null ? null : extractPhone(text);
+    if (text == null || !mounted) return;
+    final url = extractUrl(text);
+    if (url != null) {
+      await openUrlWarning(context, _s.native, url);
+      return;
+    }
+    final number = extractPhone(text);
     if (number != null && mounted) {
       await openRuleEditor(context, _s, widget.store, number: number);
     }
@@ -63,16 +72,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openUrl() async {
     final url = await _s.native.takeUrl();
     if (url == null || !mounted) return;
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (c) => UrlWarningScreen(
-          url: url,
-          native: _s.native,
-          onDone: () => Navigator.pop(c),
-        ),
-      ),
-    );
+    await openUrlWarning(context, _s.native, url);
   }
 
   @override

@@ -140,6 +140,8 @@ class MainActivity : FlutterActivity() {
     private fun readShared(intent: Intent?): String? = when (intent?.action) {
         ACTION_BLOCK_SIMILAR -> intent.getStringExtra(EXTRA_NUMBER)
         Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT) ?: readStream(intent)
+        Intent.ACTION_PROCESS_TEXT ->
+            intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
         else -> null
     }?.take(MAX_SHARED)
 

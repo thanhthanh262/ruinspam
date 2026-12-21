@@ -145,5 +145,12 @@
   "@sigKeyword": { "placeholders": { "word": { "type": "String" } } },
   "sigNonHttps": "Không mã hoá (http), dữ liệu bạn nhập có thể bị đọc trộm.",
   "sigDeepSubdomain": "Tên miền có nhiều cấp con bất thường.",
-  "sigMalformed": "Không đọc được địa chỉ này."
+  "sigMalformed": "Không đọc được địa chỉ này.",
+  "settingsLink": "Liên kết",
+  "urlCheckHint": "Dán liên kết cần kiểm tra",
+  "urlPaste": "Dán lại",
+  "urlCheckAction": "Kiểm tra",
+  "urlEmpty": "Chưa có liên kết nào để kiểm tra.",
+  "urlHowTitle": "Cách kiểm tra nhanh hơn",
+  "urlHowBody": "Trong tin nhắn, nhấn giữ liên kết rồi chọn Chia sẻ → Chặn đầu số. Hoặc bôi đen liên kết rồi chọn Kiểm tra liên kết trong thanh công cụ hiện ra.\n\nAndroid thường mở thẳng liên kết bằng trình duyệt mặc định nên không hỏi Mở bằng. Hai cách trên luôn dùng được."
 }

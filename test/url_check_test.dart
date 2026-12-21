@@ -52,6 +52,27 @@ void main() {
     });
   });
 
+  group('tìm liên kết trong văn bản chia sẻ', () {
+    test('lấy đúng địa chỉ trong tin nhắn', () {
+      expect(
+        extractUrl(
+          'VCB: TK cua quy khach bi khoa, xac minh tai '
+          'http://msb.vn-cvs.top/login ngay',
+        ),
+        'http://msb.vn-cvs.top/login',
+      );
+    });
+    test('bỏ dấu câu cuối câu', () {
+      expect(extractUrl('Xem tai https://abc.vn/tin.'), 'https://abc.vn/tin');
+    });
+    test('không nhầm email trong danh thiếp là liên kết', () {
+      expect(extractUrl('TEL:0868123456\nEMAIL:a@vietcombank.com.vn'), isNull);
+    });
+    test('không có liên kết', () {
+      expect(extractUrl('0868 123 456'), isNull);
+    });
+  });
+
   group('dấu hiệu khác', () {
     test('địa chỉ IP trần', () {
       expect(verdict('http://103.1.2.3/login'), UrlVerdict.danger);

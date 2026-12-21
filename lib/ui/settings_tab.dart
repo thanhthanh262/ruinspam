@@ -14,6 +14,7 @@ import 'common.dart';
 import 'diagnostics.dart';
 import 'paywall.dart';
 import 'stats.dart';
+import 'url_warning.dart';
 import 'theme.dart';
 
 class SettingsTab extends StatelessWidget {
@@ -99,6 +100,14 @@ class SettingsTab extends StatelessWidget {
             Icons.check_circle_outline,
             l.whitelist,
             () => _push(context, WhitelistScreen(state: state)),
+          ),
+        ]),
+        SectionTitle(l.settingsLink),
+        TileGroup([
+          link(
+            Icons.link,
+            l.urlCheckTitle,
+            () => _push(context, UrlCheckScreen(native: state.native)),
           ),
         ]),
         SectionTitle(l.settingsData),
