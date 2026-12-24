@@ -23,8 +23,12 @@ Máy: ____________ Android: ____ Ngày: ________
 - [ ] Nhập sai độ dài hoặc quy tắc trùng: có cảnh báo, không lưu được.
 
 ## Tên người gọi
-- [ ] Nhật ký → Mọi cuộc gọi → bấm số vừa gọi, đặt tên, bấm "Lưu trên máy". Gọi lại khi màn hình đang mở: tên hiện ngay lúc đổ chuông.
-- [ ] Như trên khi máy khoá màn hình. Ghi lại: tên có thấy được lúc đổ chuông không, hay chỉ thấy sau khi cúp máy.
+- [ ] Nhật ký → Mọi cuộc gọi → bấm số vừa gọi, đặt tên, bấm "Lưu trên máy". Gọi lại khi màn hình đang mở: cửa sổ nổi hiện tên lúc đổ chuông, không che nút nghe và từ chối.
+- [ ] Như trên khi máy khoá màn hình. Ghi lại: cửa sổ nổi có hiện không.
+- [ ] Cửa sổ nổi tự mất khi nghe máy, khi từ chối và khi người gọi cúp. Bấm ✕ cũng mất.
+- [ ] Bật im lặng rồi gọi: cửa sổ nổi mất khi nghe máy, chậm nhất 40 giây.
+- [ ] Cài đặt → Tên trên màn hình cuộc gọi: ghi "Đang bật" ngay sau khi cấp quyền chặn cuộc gọi (Android 11 trở lên). Trên máy cập nhật từ bản cũ thì ghi lại có tự bật không.
+- [ ] Tắt quyền đó rồi gọi: tên hiện bằng thông báo nổi.
 - [ ] Bấm thông báo tên: mở đúng số đó.
 - [ ] Chỉ chọn loại, không đặt tên: tiêu đề là loại.
 - [ ] Xoá trong Cài đặt → Số đã đặt tên rồi gọi lại: không còn hiện tên.

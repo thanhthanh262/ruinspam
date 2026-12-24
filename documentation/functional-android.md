@@ -54,7 +54,8 @@ Bước 6 chỉ chạy khi **có Pro**; không có Pro thì bỏ qua 4 và 6.
 
 Khi cuộc gọi được cho qua, tên và loại người dùng tự ghi (`callers`) được hiện trước, rồi tới
 cảnh báo spam, rồi tới loại do cộng đồng báo (`community_kinds`). Nếu số có tên riêng mà cũng bị
-báo spam thì hiện cả hai. Hiện tại hiện bằng thông báo, chưa có cửa sổ nổi.
+báo spam thì hiện cả hai. Hiện bằng cửa sổ nổi (`CallerOverlay.kt`), không vẽ được
+thì bằng thông báo. Thẻ xanh và đỏ ở trên chưa làm: chưa có bộ số uy tín.
 
 ## Chống giả mạo tổng đài (BR-10)
 

@@ -50,6 +50,9 @@ class AppState extends ChangeNotifier {
   RoleStatus role = RoleStatus.missing;
   int communityCount = 0;
 
+  /// Được hiện tên đè lên màn hình cuộc gọi. Không được thì dùng thông báo.
+  bool overlay = false;
+
   List<Rule> get rules =>
       _all.where((r) => r.nguon == Rule.manual).toList(growable: false);
   bool get enabled => _settings['enabled'] != '0';
@@ -78,6 +81,7 @@ class AppState extends ChangeNotifier {
   /// Đọc lại những thứ có thể đổi lúc app ở nền: quyền và nhật ký.
   Future<void> resume() async {
     role = await native.roleStatus();
+    overlay = await native.canOverlay();
     log = await db.log();
     recent = await db.seen();
     notifyListeners();
@@ -128,12 +132,12 @@ class AppState extends ChangeNotifier {
     return callers.where((c) => c.so == so).firstOrNull;
   }
 
-  /// Lưu trên máy. Trả false nếu app không được hiện thông báo, khi đó tên
-  /// không hiện được lúc có cuộc gọi.
+  /// Lưu trên máy. Trả false nếu app không được hiện cả cửa sổ nổi lẫn thông
+  /// báo, khi đó tên không hiện được lúc có cuộc gọi.
   Future<bool> saveCaller(Caller c) async {
     await db.saveCaller(c);
     await _reload();
-    return c.isEmpty || await native.requestNotifications();
+    return c.isEmpty || await native.requestNotifications() || overlay;
   }
 
   /// Gửi báo cáo spam hoặc loại người gọi. Giao diện đọc [ReportResult.error] để báo lý do.
@@ -206,6 +210,7 @@ class AppState extends ChangeNotifier {
     _settings = await db.settings();
     communityCount = await db.communityCount();
     role = await native.roleStatus();
+    overlay = await native.canOverlay();
     await native.reload();
     notifyListeners();
   }
@@ -265,6 +270,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> requestRole() async {
     role = await native.requestRole();
+    overlay = await native.canOverlay();
     notifyListeners();
   }
 

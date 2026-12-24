@@ -49,33 +49,60 @@ class BlockScreeningService : CallScreeningService() {
     private fun show(c: CallerInfo) {
         val spam = c.warn?.let { getString(R.string.caller_spam, it.reports) }
         val own = CallerInfo.kindLabel(c.ownKind)?.let(::getString)
-        when (c.source) {
-            CallerInfo.Source.NAME ->
-                notifyCaller(c.number, c.name!!, listOfNotNull(c.number, own, spam))
+        val (title, lines) = when (c.source) {
+            CallerInfo.Source.NAME -> c.name!! to listOfNotNull(c.number, own, spam)
             CallerInfo.Source.OWN_KIND ->
-                notifyCaller(c.number, own!!, listOfNotNull(c.number, getString(R.string.caller_own), spam))
-            CallerInfo.Source.SPAM -> warn(c.warn!!)
-            CallerInfo.Source.COMMUNITY_KIND -> notifyCaller(
-                c.number,
-                getString(R.string.caller_maybe, getString(CallerInfo.kindLabel(c.communityKind)!!)),
-                listOf(c.number, getString(R.string.caller_unverified, c.kindReports)),
-            )
-            null -> Unit
+                own!! to listOfNotNull(c.number, getString(R.string.caller_own), spam)
+            CallerInfo.Source.SPAM -> c.warn!!.let {
+                getString(if (it.spam) R.string.warn_title_spam else R.string.warn_title) to
+                    listOf(getString(R.string.warn_text, it.number, it.reports))
+            }
+            CallerInfo.Source.COMMUNITY_KIND ->
+                getString(R.string.caller_maybe, getString(CallerInfo.kindLabel(c.communityKind)!!)) to
+                    listOf(c.number, getString(R.string.caller_unverified, c.kindReports))
+            null -> return
         }
+        val text = lines.joinToString(" · ")
+        val overlay = try {
+            CallerOverlay.show(this, title, text, spam = c.warn != null)
+        } catch (e: Exception) {
+            Log.e("BlockScreeningService", "Lỗi cửa sổ nổi", e)
+            false
+        }
+        // Có cửa sổ nổi thì thông báo chỉ nằm im trong khay, để bấm sau cuộc gọi.
+        notifyCaller(
+            when {
+                overlay -> quietChannel()
+                c.source == CallerInfo.Source.SPAM -> warnChannel()
+                else -> callerChannel()
+            },
+            c.number, title, text,
+        )
     }
 
-    private fun notifyCaller(number: String, title: String, lines: List<String>) {
+    private fun quietChannel() = NotificationChannel(
+        QUIET_CHANNEL, getString(R.string.quiet_channel), NotificationManager.IMPORTANCE_LOW,
+    )
+
+    private fun warnChannel() = NotificationChannel(
+        WARN_CHANNEL, getString(R.string.warn_channel), NotificationManager.IMPORTANCE_HIGH,
+    )
+
+    private fun callerChannel() = NotificationChannel(
+        CALLER_CHANNEL, getString(R.string.caller_channel), NotificationManager.IMPORTANCE_HIGH,
+    ).apply {
+        // Máy đang đổ chuông rồi, không kêu hay rung thêm.
+        setSound(null, null)
+        enableVibration(false)
+    }
+
+    private fun notifyCaller(channel: NotificationChannel, number: String, title: String, text: String) {
         if (!canNotify()) return
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(CALLER_CHANNEL, getString(R.string.caller_channel), NotificationManager.IMPORTANCE_HIGH)
-                // Máy đang đổ chuông rồi, không kêu hay rung thêm.
-                .apply { setSound(null, null); enableVibration(false) }
-        )
-        val text = lines.joinToString(" · ")
+        nm.createNotificationChannel(channel)
         nm.notify(
             number.hashCode() + 1,
-            Notification.Builder(this, CALLER_CHANNEL)
+            Notification.Builder(this, channel.id)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -94,25 +121,6 @@ class BlockScreeningService : CallScreeningService() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-
-    private fun warn(w: Warn) {
-        if (!canNotify()) return
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(WARN_CHANNEL, getString(R.string.warn_channel), NotificationManager.IMPORTANCE_HIGH)
-        )
-        val title = if (w.spam) R.string.warn_title_spam else R.string.warn_title
-        nm.notify(
-            w.number.hashCode() + 1,
-            Notification.Builder(this, WARN_CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(getString(title))
-                .setContentText(getString(R.string.warn_text, w.number, w.reports))
-                .setAutoCancel(true)
-                .setContentIntent(open(MainActivity.ACTION_SHOW_NUMBER, w.number))
-                .build()
-        )
-    }
 
     private fun canNotify(): Boolean = Build.VERSION.SDK_INT < 33 ||
         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -147,5 +155,6 @@ class BlockScreeningService : CallScreeningService() {
         const val CHANNEL = "suggest"
         const val WARN_CHANNEL = "warn"
         const val CALLER_CHANNEL = "caller"
+        const val QUIET_CHANNEL = "caller_quiet"
     }
 }

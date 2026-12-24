@@ -81,6 +81,7 @@ Firebase Authentication — kiểm bởi Firebase, không bởi rules:
 |---|---|---|
 | `INTERNET` | Tải bộ đầu số, kho cộng đồng; đăng nhập; gửi báo cáo; mua Pro | Không, nhưng phá khẩu hiệu "không mạng" — R3 |
 | `POST_NOTIFICATIONS` | Hiện tên và loại người gọi, cảnh báo số bị báo spam, gợi ý chặn số tương tự | Runtime, API 33+ |
+| `SYSTEM_ALERT_WINDOW` | Cửa sổ nổi hiện tên, loại, cảnh báo lúc đổ chuông | Có. Tự cấp từ Android 11 khi app giữ `ROLE_CALL_SCREENING`, mất khi mất vai trò |
 | `BIND_SCREENING_SERVICE` | Khai trên service để **chỉ hệ thống** bind được | Bảo vệ, không phải xin |
 | `ROLE_CALL_SCREENING` | Vai trò, không phải quyền. Người dùng cấp qua hộp thoại hệ thống | Có — là trọng tâm khi Play duyệt |
 

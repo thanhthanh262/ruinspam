@@ -122,6 +122,13 @@ class SettingsTab extends StatelessWidget {
             l.whitelist,
             () => _push(context, WhitelistScreen(state: state)),
           ),
+          ListTile(
+            leading: const IconBadge(Icons.picture_in_picture_alt_outlined),
+            title: Text(l.overlayTitle),
+            subtitle: Text(state.overlay ? l.overlayOn : l.overlayOff),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => run(state.native.openOverlaySettings),
+          ),
           link(
             Icons.badge_outlined,
             l.callers,

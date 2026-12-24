@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -55,6 +56,8 @@ class MainActivity : FlutterActivity() {
                     "roleStatus" -> result.success(roleStatus())
                     "requestRole" -> requestRole(result)
                     "requestNotifications" -> requestNotifications(result)
+                    "canOverlay" -> result.success(Settings.canDrawOverlays(this@MainActivity))
+                    "openOverlaySettings" -> result.success(openOverlaySettings())
                     "reload" -> { RuleStore.invalidate(); result.success(null) }
                     "takeSharedText" -> { result.success(sharedText); sharedText = null }
                     "takeUrl" -> { result.success(pendingUrl); pendingUrl = null }
@@ -105,6 +108,14 @@ class MainActivity : FlutterActivity() {
         if (canNotify() || pendingNotification != null) { result.success(canNotify()); return }
         pendingNotification = result
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
+    }
+
+    /** Từ Android 11 hệ thống bỏ qua tên app và mở danh sách, người dùng phải tự chọn app. */
+    private fun openOverlaySettings(): Boolean = try {
+        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        true
+    } catch (e: android.content.ActivityNotFoundException) {
+        false
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

@@ -12,6 +12,8 @@
     <string name="warn_text">%1$s — %2$d người đã báo. App không chặn, bạn tự quyết định.</string>
     <string name="suggest_name">Đặt tên, báo loại</string>
     <string name="caller_channel">Tên người gọi</string>
+    <string name="quiet_channel">Cuộc gọi đã hiện ở cửa sổ nổi</string>
+    <string name="overlay_close">Đóng</string>
     <string name="caller_own">bạn đã ghi</string>
     <string name="caller_maybe">Có thể là: %1$s</string>
     <string name="caller_unverified">%1$d người báo, chưa xác minh. Đừng đọc mã OTP hay mật khẩu.</string>

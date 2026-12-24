@@ -16,6 +16,7 @@ class FakeNative implements Native {
   String? url;
   String? opened;
   String? number;
+  bool overlay = false;
 
   @override
   void listen({
@@ -37,6 +38,11 @@ class FakeNative implements Native {
     notificationRequests++;
     return notifications;
   }
+
+  @override
+  Future<bool> canOverlay() async => overlay;
+  @override
+  Future<bool> openOverlaySettings() async => overlay = true;
 
   @override
   Future<void> reload() async => reloads++;

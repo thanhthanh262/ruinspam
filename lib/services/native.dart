@@ -32,6 +32,15 @@ class Native {
   Future<bool> requestNotifications() async =>
       await _ch.invokeMethod<bool>('requestNotifications') ?? false;
 
+  /// Có được hiện tên đè lên màn hình cuộc gọi không. Từ Android 11 hệ thống
+  /// tự cấp cho app giữ vai trò sàng lọc cuộc gọi.
+  Future<bool> canOverlay() async =>
+      await _ch.invokeMethod<bool>('canOverlay') ?? false;
+
+  /// False nếu máy không có màn hình cài đặt này.
+  Future<bool> openOverlaySettings() async =>
+      await _ch.invokeMethod<bool>('openOverlaySettings') ?? false;
+
   /// Báo service đọc lại quy tắc từ SQLite.
   Future<void> reload() => _ch.invokeMethod('reload');
 
