@@ -205,7 +205,7 @@
   "reportNeedSignIn": "Cần đăng nhập để gửi báo cáo.",
   "reportTooMany": "Hôm nay bạn đã báo quá nhiều số, thử lại ngày mai.",
   "reportNetwork": "Không gửi được, kiểm tra mạng rồi thử lại.",
-  "reportNote": "Gửi báo cáo chỉ gửi số điện thoại và loại, không gửi tên. Người khác chỉ thấy loại khi có ít nhất ba người báo giống nhau. App không tự chặn số nào vì báo cáo.",
+  "reportNote": "Gửi báo cáo chỉ gửi số điện thoại, loại và chi tiết nếu có, không gửi tên bạn đặt. Người khác chỉ thấy loại khi có ít nhất ba người báo giống nhau. App không tự chặn số nào vì báo cáo.",
   "communityDb": "Kho số cộng đồng",
   "communityCount": "{n} số có thông tin",
   "@communityCount": { "placeholders": { "n": { "type": "int" } } },
