@@ -1,0 +1,334 @@
+import 'package:flutter/foundation.dart';
+
+import 'data/app_db.dart';
+import 'data/backup.dart';
+import 'data/community.dart';
+import 'data/presets.dart';
+import 'models/caller.dart';
+import 'models/community.dart';
+import 'models/phone.dart';
+import 'models/rule.dart';
+import 'services/auth.dart';
+import 'services/native.dart';
+import 'services/report.dart';
+
+/// Người dùng bản Free vượt giới hạn; giao diện mở paywall.
+class ProRequired implements Exception {}
+
+class AppState extends ChangeNotifier {
+  AppState(
+    this.db,
+    this.native,
+    this.presetRepo, {
+    this.communityRepo,
+    this.reportClient,
+    this.auth,
+  });
+
+  static const freeRules = 3;
+  static const freePresets = 1;
+
+  final AppDb db;
+  final Native native;
+  final PresetRepository presetRepo;
+
+  /// null trong test và khi chưa cấu hình: kho cộng đồng là thứ có cũng tốt,
+  /// không có thì app vẫn chặn theo quy tắc như thường.
+  final CommunityRepository? communityRepo;
+  final ReportClient? reportClient;
+  final AuthClient? auth;
+
+  List<Rule> _all = [];
+  List<String> whitelist = [];
+  List<BlockEntry> log = [];
+
+  /// Mọi cuộc gọi đến gần đây mà hệ thống đưa cho app, kể cả không bị chặn.
+  List<SeenEntry> recent = [];
+  List<Caller> callers = [];
+  Map<String, String> _settings = {};
+  PresetFile presets = const PresetFile(0, []);
+  RoleStatus role = RoleStatus.missing;
+  int communityCount = 0;
+
+  /// Được hiện tên đè lên màn hình cuộc gọi. Không được thì dùng thông báo.
+  bool overlay = false;
+
+  List<Rule> get rules =>
+      _all.where((r) => r.nguon == Rule.manual).toList(growable: false);
+  bool get enabled => _settings['enabled'] != '0';
+  bool get skipCallLog => _settings['skip_call_log'] == '1';
+  bool get suggest => _settings['suggest'] == '1';
+  bool get onboarded => _settings['onboarded'] == '1';
+  bool get pro => _settings['pro'] == '1';
+  bool get canAddRule => pro || rules.length < freeRules;
+
+  /// Email đang đăng nhập, null nếu chưa.
+  String? get email => auth?.email;
+
+  bool presetOn(PresetSet s) => (_settings[_key(s)] ?? '0') != '0';
+  String _key(PresetSet s) => 'preset_on:${s.id}';
+
+  Future<void> init() async {
+    await auth?.restore();
+    _settings = await db.settings();
+    if (_settings['legacy_imported'] != '1') await _importLegacy();
+    await db.pruneLog(DateTime.now());
+    presets = await presetRepo.load();
+    await _applyPresets();
+    await _reload();
+  }
+
+  /// Đọc lại những thứ có thể đổi lúc app ở nền: quyền và nhật ký.
+  Future<void> resume() async {
+    role = await native.roleStatus();
+    overlay = await native.canOverlay();
+    log = await db.log();
+    recent = await db.seen();
+    notifyListeners();
+    await updateCommunity();
+    await _askNotifications();
+  }
+
+  /// Xin quyền thông báo một lần, khi kho cộng đồng bắt đầu có số để cảnh báo.
+  /// Thiếu quyền này thì từ Android 13 service không hiện được cảnh báo spam.
+  Future<void> _askNotifications() async {
+    if (communityCount == 0 || _settings['notif_asked'] == '1') return;
+    // Ghi trước khi hỏi: đóng hộp thoại quyền làm app resume thêm lần nữa.
+    _settings = {..._settings, 'notif_asked': '1'};
+    await db.setSetting('notif_asked', '1');
+    await native.requestNotifications();
+  }
+
+  /// Tải kho số cộng đồng, nhiều nhất một lần mỗi ngày trừ khi [force].
+  /// Trả true nếu có bản mới. Lỗi bị nuốt: hỏng kho cộng đồng không được
+  /// ảnh hưởng tới việc chặn.
+  Future<bool> updateCommunity({bool force = false}) async {
+    final repo = communityRepo;
+    if (repo == null) return false;
+    final truoc = int.tryParse(_settings['community_checked'] ?? '') ?? 0;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!force && now - truoc < const Duration(days: 1).inMilliseconds) {
+      return false;
+    }
+    try {
+      await db.setSetting('community_checked', '$now');
+      final cu = int.tryParse(_settings['community_version'] ?? '') ?? 0;
+      final f = await repo.update(cu);
+      if (f == null) return false;
+      await db.replaceCommunity(f.numbers, f.kinds);
+      await db.setSetting('community_version', '${f.version}');
+      await _reload();
+      await _askNotifications();
+      return true;
+    } catch (e) {
+      debugPrint('$e');
+      return false;
+    }
+  }
+
+  /// Tên và loại người dùng đã ghi cho [number], null nếu chưa ghi.
+  Caller? callerOf(String number) {
+    final so = normalizePhone(number);
+    return callers.where((c) => c.so == so).firstOrNull;
+  }
+
+  /// Lưu trên máy. Trả false nếu app không được hiện cả cửa sổ nổi lẫn thông
+  /// báo, khi đó tên không hiện được lúc có cuộc gọi.
+  Future<bool> saveCaller(Caller c) async {
+    await db.saveCaller(c);
+    await _reload();
+    return c.isEmpty || await native.requestNotifications() || overlay;
+  }
+
+  /// Gửi báo cáo spam hoặc loại người gọi. Giao diện đọc [ReportResult.error] để báo lý do.
+  Future<ReportResult> report(
+    String number, {
+    required String nguon,
+    String nhan = CommunityNumber.nhanMacDinh,
+    bool phanBien = false,
+  }) async {
+    final c = reportClient;
+    if (c == null) return const ReportResult(false, ReportError.mang);
+    final r = await c.report(
+      number,
+      nguon: nguon,
+      nhan: nhan,
+      phanBien: phanBien,
+    );
+    // Phiên hết hạn thì AuthClient đã tự đăng xuất; vẽ lại cho khớp.
+    if (r.error == ReportError.chuaDangNhap) notifyListeners();
+    return r;
+  }
+
+  /// Ném [AuthException] khi không được, giống [signIn].
+  Future<void> signUp(String email, String password) =>
+      _auth((a) => a.signUp(email, password));
+
+  Future<void> signIn(String email, String password) =>
+      _auth((a) => a.signIn(email, password));
+
+  Future<void> signOut() => _auth((a) => a.signOut());
+
+  /// Google Play bắt buộc với app có đăng nhập. Hỏi lại mật khẩu vì Firebase
+  /// chỉ cho xoá ngay sau khi đăng nhập. Báo cáo phải xoá trước: xoá tài khoản
+  /// rồi thì không còn quyền xoá báo cáo nữa.
+  Future<ReportResult> deleteAccount(String password) async {
+    final c = reportClient;
+    final e = email;
+    if (c == null || e == null) {
+      return const ReportResult(false, ReportError.chuaDangNhap);
+    }
+    await signIn(e, password);
+    final r = await c.deleteReports();
+    if (r.ok) await _auth((a) => a.delete());
+    return r;
+  }
+
+  Future<void> _auth(Future<void> Function(AuthClient) f) async {
+    final a = auth;
+    if (a == null) throw const AuthException(AuthError.chuaCauHinh);
+    await f(a);
+    notifyListeners();
+  }
+
+  Future<void> _importLegacy() async {
+    final (enabled, prefixes) = await native.legacy();
+    await db.merge([
+      for (final p in prefixes)
+        Rule(prefix: p, soChuSoX: Rule.anyLength, ngayTao: DateTime.now()),
+    ], const []);
+    if (!enabled) await db.setSetting('enabled', '0');
+    await db.setSetting('legacy_imported', '1');
+  }
+
+  Future<void> _reload() async {
+    _all = await db.rules();
+    whitelist = await db.whitelist();
+    log = await db.log();
+    recent = await db.seen();
+    callers = await db.callers();
+    _settings = await db.settings();
+    communityCount = await db.communityCount();
+    role = await native.roleStatus();
+    overlay = await native.canOverlay();
+    await native.reload();
+    notifyListeners();
+  }
+
+  Future<void> saveRule(Rule r) async {
+    if (r.id == null && !canAddRule) throw ProRequired();
+    await db.saveRule(r);
+    await _reload();
+  }
+
+  Future<void> deleteRule(Rule r) async {
+    // Bỏ khỏi danh sách ngay để Dismissible không còn trong cây widget.
+    _all = _all.where((e) => e.id != r.id).toList();
+    notifyListeners();
+    await db.deleteRule(r.id!);
+    await _reload();
+  }
+
+  /// Hoàn tác xoá. Không xét giới hạn Free: người nâng cấp từ bản cũ có thể
+  /// đang có nhiều quy tắc hơn mức đó.
+  Future<void> restoreRule(Rule r) async {
+    await db.saveRule(r.withoutId());
+    await _reload();
+  }
+
+  Future<void> allow(String number) async {
+    await db.allow(number);
+    await _reload();
+  }
+
+  Future<void> disallow(String number) async {
+    await db.disallow(number);
+    await _reload();
+  }
+
+  Future<void> clearLog() async {
+    await db.clearLog();
+    await _reload();
+  }
+
+  Future<void> _set(String key, bool v) async {
+    await db.setSetting(key, v ? '1' : '0');
+    await _reload();
+  }
+
+  Future<void> setEnabled(bool v) => _set('enabled', v);
+  Future<void> setSkipCallLog(bool v) => _set('skip_call_log', v);
+  Future<void> finishOnboarding() => _set('onboarded', true);
+  Future<void> unlockPro() => _set('pro', true);
+
+  /// false nếu người dùng từ chối quyền thông báo.
+  Future<bool> setSuggest(bool v) async {
+    if (v && !await native.requestNotifications()) return false;
+    await _set('suggest', v);
+    return true;
+  }
+
+  Future<void> requestRole() async {
+    role = await native.requestRole();
+    overlay = await native.canOverlay();
+    notifyListeners();
+  }
+
+  Future<void> setPreset(PresetSet s, bool on) async {
+    if (on && !pro && presets.sets.where(presetOn).length >= freePresets) {
+      throw ProRequired();
+    }
+    await db.replaceSource(s.source, on ? s.rules : const []);
+    await db.setSetting(_key(s), on ? '${presets.version}' : '0');
+    await _reload();
+  }
+
+  /// true nếu tải được bản mới.
+  Future<bool> updatePresets() async {
+    final f = await presetRepo.update(presets.version);
+    if (f == null) return false;
+    presets = f;
+    await _applyPresets();
+    await _reload();
+    return true;
+  }
+
+  /// Cập nhật quy tắc của các bộ đang bật; gỡ bộ đã bị xoá khỏi nguồn.
+  Future<void> _applyPresets() async {
+    final byId = {for (final s in presets.sets) s.id: s};
+    for (final e in (await db.settings()).entries) {
+      if (!e.key.startsWith('preset_on:') || e.value == '0') continue;
+      if (e.value == '${presets.version}') continue;
+      final id = e.key.substring('preset_on:'.length);
+      final s = byId[id];
+      await db.replaceSource('preset:$id', s?.rules ?? const []);
+      await db.setSetting(e.key, s == null ? '0' : '${presets.version}');
+    }
+  }
+
+  String exportBackup() => encodeBackup(rules, whitelist, callers);
+
+  /// Trả về số quy tắc mới được thêm.
+  Future<int> importBackup(String text) async {
+    final (incoming, allowed, named) = decodeBackup(text);
+    final have = {for (final r in rules) r.pattern};
+    final fresh = {
+      for (final r in incoming)
+        if (!have.contains(r.pattern)) r.pattern: r,
+    }.values.toList();
+    if (!pro && fresh.isNotEmpty && rules.length + fresh.length > freeRules) {
+      throw ProRequired();
+    }
+    await db.merge(fresh, allowed, named);
+    await _reload();
+    return fresh.length;
+  }
+
+  /// Quy tắc đang bật sẽ chặn số này, hoặc null. Dùng cho màn hình thử số.
+  Rule? ruleFor(String number) {
+    if (!enabled || whitelist.contains(normalizePhone(number))) return null;
+    final hits = _all.where((r) => r.batTat && r.matches(number)).toList()
+      ..sort((a, b) => b.prefix.length.compareTo(a.prefix.length));
+    return hits.firstOrNull;
+  }
+}

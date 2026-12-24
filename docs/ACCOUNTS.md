@@ -1,0 +1,60 @@
+# Tài khoản email và mật khẩu
+
+Đăng nhập bằng email và mật khẩu qua Firebase Authentication, không cần tài khoản Google. Báo cáo spam ghi thẳng vào Firestore. Cả hai chạy được trên **gói Spark miễn phí**, không cần Cloud Functions.
+
+```
+App ──► Firebase Auth (đăng ký, đăng nhập, xác minh email, quên mật khẩu)
+App ──► Firestore ◄── firestore.rules kiểm từng lần ghi
+              └──► job hằng ngày chấm điểm ──► community.json trên Pages
+```
+
+App gọi thẳng REST API, không có Firebase SDK. Mật khẩu không lưu trên máy, chỉ lưu refresh token trong SQLite riêng của app.
+
+## Bật lên (làm một lần)
+
+1. Firebase Console > **Authentication** > **Get started** > **Sign-in method** > bật **Email/Password**. Không bật "Email link".
+2. **Authentication** > **Settings** > **User actions**: giữ bật **Email enumeration protection**.
+3. **Authentication** > **Templates**: đổi ngôn ngữ và tên app trong email nếu muốn.
+4. **Firestore Database** > **Create database** > **Production mode**, vị trí `asia-southeast1`. Vị trí **không đổi được** sau khi tạo.
+5. **Project settings** > **General** > chép **Web API Key** vào `firebaseApiKey` trong `lib/services/auth.dart`. Khoá này công khai, commit được. Để trống thì app báo chưa bật tính năng tài khoản.
+6. Đẩy rules lên:
+
+```bash
+npx firebase-tools@latest login
+npx firebase-tools@latest deploy --project ruinspam --only firestore:rules
+```
+
+**Chưa làm bước 6 thì đừng phát hành**: rules là lớp bảo vệ duy nhất.
+
+7. Service account trong secret `FIREBASE_SERVICE_ACCOUNT` cần vai trò **Cloud Datastore Viewer** để job chấm điểm đọc được báo cáo.
+
+## Rules bảo đảm điều gì
+
+| Điều kiện | Cách làm |
+| --- | --- |
+| Chỉ email đã xác minh mới báo được | Đọc `email_verified` trong token |
+| Mỗi tài khoản một báo cáo cho mỗi số | Id là `<uid>_<số>` |
+| Tối đa 10 báo cáo trong 24 giờ | Bộ đếm `accounts/<uid>` phải tăng trong cùng commit với báo cáo |
+| Không khai gian ngày giờ | `ngay`, `moc`, `tao` phải bằng giờ server |
+| Không đọc được báo cáo của người khác | Chỉ chủ báo cáo mới đọc và xoá được |
+
+Hạn mức nằm ở hai nơi, sửa thì sửa cả hai: `firestore.rules` và `toiDaMoiNgay` trong `lib/services/report.dart`.
+
+## Test rules
+
+```bash
+npx firebase-tools@15 emulators:exec --project ruinspam \
+  --only auth,firestore "flutter test test/emulator_test.dart"
+```
+
+Dùng bản 15 vì bản 16 đòi Java 25. CI chạy sẵn việc này.
+
+Trên Windows, emulator Firestore tắt ngay khi thư mục dự án có dấu tiếng Việt. Khi đó chép `firebase.json` và `firestore.rules` sang thư mục không dấu, chạy `emulators:exec` ở đó, với lệnh test tự `cd` về dự án.
+
+## Giới hạn đã biết
+
+- **App không chứng minh được báo cáo gắn với cuộc gọi thật.** Người sửa app vẫn khai được `cuoc_goi`. Bản dùng Cloud Function cũng vậy.
+- **Email dùng một lần vẫn lọt.** Tạo ba tài khoản khó hơn không cần xác minh, nhưng không phải là không làm được. Đặt `tin_cay` nhỏ trong `accounts/<uid>` bằng tay để giảm trọng số người phá.
+- **Xoá tài khoản để lại bản ghi `accounts/<uid>`** gồm mã người dùng, ngày tạo và bộ đếm, không có email hay số điện thoại. Cho xoá nốt thì ai cũng tự đặt lại được hạn mức.
+- **Hạn mức miễn phí dùng chung cho cả project.** Hết thì người dùng thấy lỗi mạng tới ngày hôm sau, không phát sinh tiền.
+- Google Play còn đòi một **trang web để yêu cầu xoá tài khoản**. Chưa làm.

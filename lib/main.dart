@@ -1,0 +1,95 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'app_state.dart';
+import 'data/app_db.dart';
+import 'data/community.dart';
+import 'data/presets.dart';
+import 'l10n/app_localizations.dart';
+import 'services/auth.dart';
+import 'services/native.dart';
+import 'services/report.dart';
+import 'services/store.dart';
+import 'ui/home.dart';
+import 'ui/onboarding.dart';
+import 'ui/theme.dart';
+import 'ui/url_warning.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Android 15+ luôn tràn viền; bật cho cả bản cũ để giao diện giống nhau.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  final dir = await getApplicationSupportDirectory();
+  final db = await AppDb.open();
+  final auth = AuthClient(
+    load: () async => (await db.settings())['session'],
+    save: (s) => db.setSetting('session', s),
+  );
+  final state = AppState(
+    db,
+    Native(),
+    PresetRepository(cacheDir: dir.path),
+    communityRepo: CommunityRepository(cacheDir: dir.path),
+    reportClient: ReportClient(auth),
+    auth: auth,
+  );
+  await state.init();
+  // App có thể được mở từ một liên kết trong tin nhắn thay vì từ biểu tượng.
+  final url = await state.native.takeUrl();
+  runApp(RuinSpamApp(state: state, store: ProStore(), initialUrl: url));
+}
+
+class RuinSpamApp extends StatefulWidget {
+  const RuinSpamApp({
+    super.key,
+    required this.state,
+    this.store,
+    this.initialUrl,
+  });
+  final AppState state;
+
+  /// null trong test.
+  final ProStore? store;
+
+  /// Liên kết đã mở app này; hiện màn cảnh báo trước mọi thứ khác.
+  final String? initialUrl;
+
+  @override
+  State<RuinSpamApp> createState() => _RuinSpamAppState();
+}
+
+class _RuinSpamAppState extends State<RuinSpamApp> {
+  late String? _url = widget.initialUrl;
+  AppState get state => widget.state;
+
+  /// Đóng màn cảnh báo. App được mở riêng để kiểm tra liên kết nên thoát hẳn,
+  /// trả người dùng về đúng chỗ họ vừa bấm.
+  void _done() {
+    setState(() => _url = null);
+    SystemNavigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
+      theme: appTheme(Brightness.light),
+      darkTheme: appTheme(Brightness.dark),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: _url != null
+          ? UrlWarningScreen(url: _url!, native: state.native, onDone: _done)
+          : ListenableBuilder(
+              listenable: state,
+              builder: (_, _) => state.onboarded
+                  ? HomeScreen(state: state, store: widget.store)
+                  : OnboardingScreen(state: state, store: widget.store),
+            ),
+    );
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": 1,
+  "sets": [
+    {
+      "id": "nhay-may-quoc-te",
+      "name": "Nháy máy quốc tế (bản nháp)",
+      "description": "Một số mã quốc gia hay bị nhắc tới trong cảnh báo lừa đảo gọi nhỡ. Chặn toàn bộ cuộc gọi từ các nước này, đừng bật nếu bạn có người quen ở đó.",
+      "rules": [
+        { "prefix": "+224", "x": -1 },
+        { "prefix": "+231", "x": -1 },
+        { "prefix": "+232", "x": -1 },
+        { "prefix": "+247", "x": -1 },
+        { "prefix": "+252", "x": -1 }
+      ]
+    }
+  ]
+}

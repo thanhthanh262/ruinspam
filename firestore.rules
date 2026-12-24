@@ -1,0 +1,89 @@
+rules_version = '2';
+
+// Client ghi thẳng vào đây, không có server ở giữa, nên file này là lớp bảo vệ
+// duy nhất. Phía ghi: lib/services/report.dart. Test: test/emulator_test.dart.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function laChu(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Không đòi xác minh thì một người tạo hàng loạt email bịa là đủ ba "người
+    // báo" để gắn nhãn spam cho số của người khác.
+    function daXacMinh() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function soHopLe(so) {
+      return so is string && so.matches('^[+]?[0-9]{3,15}$');
+    }
+
+    // Hạn mức: tối đa 10 báo cáo trong 24 giờ kể từ `moc`. `so_cuoi` buộc mỗi
+    // lần tăng bộ đếm chỉ mở đường cho đúng một báo cáo.
+    // Không cho xoá: xoá rồi tạo lại là đặt lại được hạn mức.
+    match /accounts/{uid} {
+      function doi() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function conHan() {
+        return doi().hasOnly(['dem', 'so_cuoi'])
+          && request.resource.data.dem == resource.data.dem + 1
+          && request.resource.data.dem <= 10;
+      }
+      function ngayMoi() {
+        return doi().hasOnly(['dem', 'so_cuoi', 'moc'])
+          && request.time >= resource.data.moc + duration.value(1, 'd')
+          && request.resource.data.moc == request.time
+          && request.resource.data.dem == 1;
+      }
+      function xoaSoCuoi() {
+        return doi().hasOnly(['so_cuoi'])
+          && request.resource.data.so_cuoi == '';
+      }
+
+      allow get: if laChu(uid);
+      allow create: if laChu(uid) && daXacMinh()
+        && request.resource.data.keys().hasOnly(['tao', 'moc', 'dem', 'so_cuoi'])
+        && request.resource.data.tao == request.time
+        && request.resource.data.moc == request.time
+        && request.resource.data.dem == 1
+        && soHopLe(request.resource.data.so_cuoi);
+      allow update: if laChu(uid) && (
+        xoaSoCuoi()
+        || (daXacMinh() && soHopLe(request.resource.data.so_cuoi)
+            && (conHan() || ngayMoi()))
+      );
+    }
+
+    // Mỗi tài khoản một báo cáo cho mỗi số: id là <uid>_<số>.
+    match /reports/{id} {
+      function hopLe(d) {
+        return d.keys().hasOnly(
+            ['so', 'tai_khoan', 'nguon', 'nhan', 'phan_bien', 'ngay'])
+          && laChu(d.tai_khoan)
+          && soHopLe(d.so)
+          && id == d.tai_khoan + '_' + d.so
+          && d.nguon in ['cuoc_goi', 'nhap_tay']
+          && d.phan_bien is bool
+          && (d.nhan in ['quang_cao', 'lua_dao', 'doi_no', 'khac']
+              || laLoai(d.nhan) && d.phan_bien)
+          && d.ngay == request.time;
+      }
+      // Phải trùng callerKinds trong lib/models/caller.dart. Báo loại không
+      // phải báo spam nên bắt buộc phan_bien.
+      function laLoai(nhan) {
+        return nhan in ['ngan_hang', 'chung_khoan', 'bao_hiem', 'bat_dong_san',
+            'benh_vien', 'giao_hang', 'truong_hoc', 'nha_mang', 'tuyen_dung',
+            'cua_hang'];
+      }
+      function daDem(d) {
+        return getAfter(/databases/$(database)/documents/accounts/$(d.tai_khoan))
+          .data.so_cuoi == d.so;
+      }
+
+      allow get, list, delete: if laChu(resource.data.tai_khoan);
+      allow create, update: if hopLe(request.resource.data) && daXacMinh()
+        && daDem(request.resource.data);
+    }
+  }
+}

@@ -1,0 +1,290 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app_state.dart';
+import '../l10n/app_localizations.dart';
+import '../models/caller.dart';
+import '../models/community.dart';
+import '../models/phone.dart';
+import '../services/auth.dart';
+import '../services/report.dart';
+import 'account_screen.dart';
+import 'common.dart';
+import 'theme.dart';
+
+String kindLabel(AppLocalizations l, String kind) => switch (kind) {
+  'quang_cao' => l.reportAds,
+  'lua_dao' => l.reportScam,
+  'doi_no' => l.reportDebt,
+  'ngan_hang' => l.kindBank,
+  'chung_khoan' => l.kindSecurities,
+  'bao_hiem' => l.kindInsurance,
+  'bat_dong_san' => l.kindRealEstate,
+  'benh_vien' => l.kindHospital,
+  'giao_hang' => l.kindDelivery,
+  'truong_hoc' => l.kindSchool,
+  'nha_mang' => l.kindCarrier,
+  'tuyen_dung' => l.kindRecruit,
+  'cua_hang' => l.kindShop,
+  _ => l.reportOther,
+};
+
+/// Dòng chính của một số: tên đã đặt, không có thì loại, không có nữa thì số.
+String callerTitle(AppLocalizations l, Caller? c, String number) => switch (c) {
+  Caller(:final ten) when ten.isNotEmpty => ten,
+  Caller(:final loai?) => kindLabel(l, loai),
+  _ => formatPhone(number),
+};
+
+/// Phần còn lại sau [callerTitle].
+String callerSubtitle(AppLocalizations l, Caller c) => [
+  formatPhone(c.so),
+  if (c.ten.isNotEmpty)
+    if (c.loai case final loai?) kindLabel(l, loai),
+].join(' · ');
+
+Future<void> openReport(
+  BuildContext context,
+  AppState state, {
+  String? number,
+  bool fromLog = false,
+}) => Navigator.push<void>(
+  context,
+  MaterialPageRoute(
+    builder: (_) =>
+        ReportScreen(state: state, number: number, fromLog: fromLog),
+  ),
+);
+
+/// Đặt tên cho một số, chọn loại, và nếu muốn thì báo loại đó cho cộng đồng.
+/// Mở từ nhật ký thì số điền sẵn và gửi kèm dấu "có cuộc gọi thật"; mở từ Cài
+/// đặt thì người dùng tự nhập, và báo kiểu đó nhẹ hơn bốn lần khi chấm điểm vì
+/// dễ bị lạm dụng.
+class ReportScreen extends StatefulWidget {
+  const ReportScreen({
+    super.key,
+    required this.state,
+    this.number,
+    this.fromLog = false,
+  });
+
+  final AppState state;
+  final String? number;
+  final bool fromLog;
+
+  @override
+  State<ReportScreen> createState() => _ReportScreenState();
+}
+
+class _ReportScreenState extends State<ReportScreen> {
+  late final _number = TextEditingController(text: widget.number ?? '');
+  final _name = TextEditingController();
+  late final Future<(CommunityNumber?, CommunityKind?)>? _community =
+      widget.number == null ? null : _lookup(widget.number!);
+  String? _kind;
+  bool _sending = false;
+
+  Future<(CommunityNumber?, CommunityKind?)> _lookup(String n) async => (
+    await widget.state.db.community(n),
+    await widget.state.db.communityKind(n),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _fill();
+  }
+
+  @override
+  void dispose() {
+    _number.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  /// Số đã ghi từ trước thì điền lại, để lưu lần nữa không làm mất tên cũ.
+  void _fill() {
+    final c = widget.state.callerOf(_number.text);
+    if (c == null) return;
+    _name.text = c.ten;
+    _kind = c.loai;
+  }
+
+  /// Lưu trên máy. Trả null nếu số không hợp lệ.
+  Future<({Caller caller, bool canNotify})?> _save() async {
+    final so = normalizePhone(_number.text);
+    if (so.length < 3 || so.length > 15) {
+      context.toast(context.l.reportBadNumber);
+      return null;
+    }
+    final c = Caller(so: so, ten: _name.text, loai: _kind);
+    return (caller: c, canNotify: await widget.state.saveCaller(c));
+  }
+
+  Future<void> _saveLocal() async {
+    final r = await _save();
+    if (r == null || !mounted) return;
+    final l = context.l;
+    context.toast(
+      r.caller.isEmpty
+          ? l.reportRemoved
+          : r.canNotify
+          ? l.reportSavedLocal
+          : l.reportSavedNoNotif,
+    );
+    Navigator.pop(context);
+  }
+
+  Future<void> _send() async {
+    final kind = _kind;
+    // Lưu trước: gửi hỏng hay chưa đăng nhập thì lần sau vẫn nhận ra số này.
+    final saved = await _save();
+    if (kind == null || saved == null || !mounted) return;
+    if (widget.state.email == null) {
+      final ok = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => AccountScreen(state: widget.state)),
+      );
+      if (!mounted) return;
+      if (ok != true) return context.toast(context.l.reportNotSent);
+    }
+    setState(() => _sending = true);
+    final r = await widget.state.report(
+      saved.caller.so,
+      nguon: widget.fromLog ? ReportClient.tuCuocGoi : ReportClient.nhapTay,
+      nhan: kind,
+    );
+    if (!mounted) return;
+    setState(() => _sending = false);
+    final l = context.l;
+    if (r.error == ReportError.chuaXacMinh) return _askVerify();
+    context.toast(switch (r.error) {
+      null => l.reportSent,
+      ReportError.chuaDangNhap => l.reportNeedSignIn,
+      ReportError.quaHanMuc => l.reportTooMany,
+      ReportError.mang => l.reportNetwork,
+      ReportError.khongHopLe || ReportError.chuaXacMinh => l.errorGeneric,
+    });
+    if (r.ok) Navigator.pop(context);
+  }
+
+  Future<void> _askVerify() async {
+    final l = context.l;
+    final resend = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.verifyTitle),
+        content: Text(l.verifyBody(widget.state.email ?? '')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.verifyResend),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l.close),
+          ),
+        ],
+      ),
+    );
+    if (resend != true) return;
+    String message;
+    try {
+      await widget.state.auth?.sendVerification();
+      message = l.verifySent;
+    } on AuthException catch (e) {
+      message = authMessage(l, e.error);
+    }
+    if (mounted) context.toast(message);
+  }
+
+  Widget _chips(List<String> kinds) => Wrap(
+    spacing: 8,
+    children: [
+      for (final k in kinds)
+        ChoiceChip(
+          label: Text(kindLabel(context.l, k)),
+          selected: _kind == k,
+          onSelected: (on) => setState(() => _kind = on ? k : null),
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final small = Theme.of(context).textTheme.bodySmall;
+    return AppPage(
+      title: l.reportTitle,
+      body: ListView(
+        padding: pagePadding(context),
+        children: [
+          TextField(
+            controller: _number,
+            readOnly: widget.number != null,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(labelText: l.reportNumber),
+            onChanged: (_) => setState(_fill),
+          ),
+          FutureBuilder(
+            future: _community,
+            builder: (_, s) {
+              final text = switch (s.data) {
+                (final CommunityNumber n, _) => l.communitySpam(
+                  n.soNguoiBao,
+                  kindLabel(l, n.nhan),
+                ),
+                (_, final CommunityKind k) => l.communityKind(
+                  k.soNguoiBao,
+                  kindLabel(l, k.loai),
+                ),
+                _ => null,
+              };
+              return text == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                      child: Text(text),
+                    );
+            },
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _name,
+            maxLength: Caller.maxName,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: l.reportName,
+              counterText: '',
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(l.reportNameNote, style: small),
+          ),
+          SectionTitle(l.reportCallerKind),
+          _chips(callerKinds),
+          SectionTitle(l.reportSpamKind),
+          _chips(spamKinds),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: _sending ? null : _saveLocal,
+            child: Text(l.reportSaveLocal),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: _sending || _kind == null ? null : _send,
+            child: _sending
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l.reportSend),
+          ),
+          const SizedBox(height: 16),
+          Text(l.reportNote, style: small),
+        ],
+      ),
+    );
+  }
+}
