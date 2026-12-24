@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app_state.dart';
 import 'data/app_db.dart';
 import 'data/community.dart';
+import 'data/org.dart';
 import 'data/presets.dart';
 import 'l10n/app_localizations.dart';
 import 'services/auth.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
     Native(),
     PresetRepository(cacheDir: dir.path),
     communityRepo: CommunityRepository(cacheDir: dir.path),
+    orgRepo: OrgRepository(cacheDir: dir.path),
     reportClient: ReportClient(auth),
     auth: auth,
   );

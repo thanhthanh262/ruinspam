@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
 import '../models/phone.dart';
 import '../models/rule.dart';
+import 'pages.dart';
 
 class PresetSet {
   const PresetSet(this.id, this.name, this.description, this.rules);
@@ -65,10 +65,6 @@ class PresetRepository {
     this.loadAsset,
   }) : _client = client ?? http.Client();
 
-  static final manifestUrl = Uri.parse(
-    'https://thanhthanh262.github.io/ruinspam/presets/manifest.json',
-  );
-
   final String cacheDir;
   final http.Client _client;
   final Future<String> Function()? loadAsset;
@@ -91,29 +87,12 @@ class PresetRepository {
   }
 
   /// Trả về bản mới nếu server có version cao hơn [current], ngược lại null.
-  /// Chỉ ghi cache khi SHA-256 khớp manifest và nội dung đúng schema.
-  Future<PresetFile?> update(int current) async {
-    final m = jsonDecode(utf8.decode(await _get(manifestUrl)));
-    if (m is! Map || m['version'] is! int || m['sha256'] is! String) {
-      throw const FormatException('manifest');
-    }
-    if ((m['version'] as int) <= current) return null;
-    final bytes = await _get(manifestUrl.resolve('presets.json'));
-    if (sha256.convert(bytes).toString() != m['sha256']) {
-      throw const FormatException('sha256');
-    }
-    final text = utf8.decode(bytes);
-    final file = PresetFile.parse(text);
-    if (file.version != m['version']) throw const FormatException('version');
-    final tmp = File('${_cache.path}.tmp');
-    await tmp.writeAsString(text, flush: true);
-    await tmp.rename(_cache.path);
-    return file;
-  }
-
-  Future<List<int>> _get(Uri url) async {
-    final r = await _client.get(url).timeout(const Duration(seconds: 15));
-    if (r.statusCode != 200) throw HttpException('${r.statusCode}', uri: url);
-    return r.bodyBytes;
-  }
+  Future<PresetFile?> update(int current) => updateFromPages(
+    client: _client,
+    path: 'presets/presets.json',
+    cache: _cache,
+    current: current,
+    parse: PresetFile.parse,
+    versionOf: (f) => f.version,
+  );
 }
