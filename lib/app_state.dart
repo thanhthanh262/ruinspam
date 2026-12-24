@@ -146,6 +146,7 @@ class AppState extends ChangeNotifier {
     required String nguon,
     String nhan = CommunityNumber.nhanMacDinh,
     bool phanBien = false,
+    String chiTiet = '',
   }) async {
     final c = reportClient;
     if (c == null) return const ReportResult(false, ReportError.mang);
@@ -154,6 +155,7 @@ class AppState extends ChangeNotifier {
       nguon: nguon,
       nhan: nhan,
       phanBien: phanBien,
+      chiTiet: chiTiet,
     );
     // Phiên hết hạn thì AuthClient đã tự đăng xuất; vẽ lại cho khớp.
     if (r.error == ReportError.chuaDangNhap) notifyListeners();

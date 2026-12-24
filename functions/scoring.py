@@ -28,6 +28,8 @@ LOAI_HOP_LE = (
     "ngan_hang", "chung_khoan", "bao_hiem", "bat_dong_san", "benh_vien",
     "giao_hang", "truong_hoc", "nha_mang", "tuyen_dung", "cua_hang",
 )
+# Báo "Khác": không công bố, nhưng là phiếu chống với mọi loại ở trên.
+LOAI_KHAC = "loai_khac"
 # Một loại phải chiếm chừng này trọng số, tính cả báo spam, mới được công bố.
 TI_LE_DONG_THUAN = 0.75
 
@@ -88,7 +90,7 @@ def tong_hop(so, bao_caos, now_ms):
     for b in bao_caos:
         # Loại không cộng mà cũng không trừ điểm spam: telesales chứng khoán
         # vừa đúng là chứng khoán vừa làm phiền.
-        if b.get("nhan") in LOAI_HOP_LE:
+        if b.get("nhan") in LOAI_HOP_LE or b.get("nhan") == LOAI_KHAC:
             continue
         w = trong_so(b, now_ms)
         if w <= 0.0:
@@ -130,8 +132,9 @@ def tong_hop_loai(so, bao_caos, now_ms):
         return None
     phieu = {}
     for b in bao_caos:
-        loai = b.get("nhan") if b.get("nhan") in LOAI_HOP_LE else None
-        if loai is None and b.get("phan_bien"):
+        nhan = b.get("nhan")
+        loai = nhan if nhan in LOAI_HOP_LE else None
+        if loai is None and nhan != LOAI_KHAC and b.get("phan_bien"):
             continue
         w = trong_so(b, now_ms)
         if w > phieu.get(b["tai_khoan"], (0.0, None))[0]:

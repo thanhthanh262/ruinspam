@@ -74,6 +74,26 @@ void main() {
     expect((doc['fields'] as Map)['phan_bien'], {'booleanValue': true});
   });
 
+  test('chi tiết chỉ gửi khi có chữ', () async {
+    final c = ReportClient(FakeTokens(), client: serve());
+    Future<Map> fields(String s) async {
+      await c.report(
+        '0877123456',
+        nguon: 'cuoc_goi',
+        nhan: 'loai_khac',
+        chiTiet: s,
+      );
+      return ((writes().last as Map)['update'] as Map)['fields'] as Map;
+    }
+
+    expect((await fields(' Mời mua khoá học '))['chi_tiet'], {
+      'stringValue': 'Mời mua khoá học',
+    });
+    final trong = await fields('  ');
+    expect(trong.containsKey('chi_tiet'), isFalse);
+    expect(trong['phan_bien'], {'booleanValue': true});
+  });
+
   test('trong ngày thì tăng bộ đếm, sang ngày thì đếm lại', () async {
     await report(FakeTokens(), serve(account: (4, '2026-01-02T00:00:00Z')));
     expect(counter()['dem'], {'integerValue': '5'});
