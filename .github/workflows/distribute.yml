@@ -150,6 +150,16 @@ jobs:
             grep "Error:" "$RUNNER_TEMP/distribute.log" | while IFS= read -r line; do
               echo "::error::$line"
             done
+            # 404 ở bước này nghĩa là không có nhóm nào mang alias đã khai.
+            # In các alias có thật để đối chiếu với FIREBASE_TESTER_GROUPS.
+            gcloud auth activate-service-account --quiet \
+              --key-file "$GOOGLE_APPLICATION_CREDENTIALS" 2> /dev/null || true
+            curl -sS -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+              "https://firebaseappdistribution.googleapis.com/v1/projects/$(cut -d: -f2 <<< "$FIREBASE_APP_ID")/groups" \
+              | jq -r 'if .error then "Không đọc được danh sách nhóm: \(.error.message)"
+                  elif (.groups // []) == [] then "Project chưa có nhóm người thử nào."
+                  else .groups[] | "Alias: \(.name | split("/") | last), tên hiển thị: \(.displayName), số người: \(.testerCount // 0)" end' \
+              | sed 's/^/::notice::/' || true
             exit 1
           fi
 
