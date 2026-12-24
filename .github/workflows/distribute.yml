@@ -134,7 +134,8 @@ jobs:
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
-          GROUPS: ${{ secrets.FIREBASE_TESTER_GROUPS }}
+          # Đừng đặt tên GROUPS: bash dành riêng tên này và bỏ qua giá trị khai ở đây.
+          TESTER_GROUPS: ${{ secrets.FIREBASE_TESTER_GROUPS }}
         run: |
           printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
@@ -143,7 +144,7 @@ jobs:
           if ! firebase appdistribution:distribute \
               build/app/outputs/flutter-apk/app-release.apk \
               --app "$FIREBASE_APP_ID" \
-              --groups "${GROUPS:-tester}" \
+              --groups "${TESTER_GROUPS:-tester}" \
               --release-notes-file "$RUNNER_TEMP/notes.txt" 2>&1 \
               | tee "$RUNNER_TEMP/distribute.log"; then
             grep "Error:" "$RUNNER_TEMP/distribute.log" | while IFS= read -r line; do
