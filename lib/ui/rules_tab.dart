@@ -9,6 +9,7 @@ import '../services/native.dart';
 import '../services/store.dart';
 import 'common.dart';
 import 'log_tab.dart';
+import 'lookup.dart';
 import 'rule_edit.dart';
 import 'theme.dart';
 
@@ -48,6 +49,15 @@ class RulesTab extends StatelessWidget {
                   value: state.enabled,
                   onChanged: (v) =>
                       guarded(context, state, store, () => state.setEnabled(v)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const IconBadge(Icons.search),
+                  title: Text(l.lookupEntry),
+                  subtitle: Text(l.lookupEntryBody),
+                  onTap: () => openLookup(context, state, store),
                 ),
               ),
               if (state.log.isNotEmpty) ...[

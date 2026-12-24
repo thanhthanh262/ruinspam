@@ -1,0 +1,340 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ruinspam/app_state.dart';
+import 'package:ruinspam/data/org.dart';
+import 'package:ruinspam/main.dart';
+import 'package:ruinspam/models/caller.dart';
+import 'package:ruinspam/models/community.dart';
+import 'package:ruinspam/models/org.dart';
+import 'package:ruinspam/models/rule.dart';
+import 'package:ruinspam/models/trang_trang.dart';
+
+import 'helpers.dart';
+
+Map<String, Object?> _org(
+  String so,
+  String ten,
+  String chieu, {
+  String nguon = 'to_chuc',
+  String ngay = '2025-07-14',
+}) => {
+  'so': so,
+  'ten': ten,
+  'nganh': 'Ngân hàng',
+  'chieu': chieu,
+  'muc_dich': 'Chăm sóc khách hàng',
+  'nguon': nguon,
+  'ngay_nguon': ngay,
+  'ngay_xem': '2026-12-24',
+  'link': 'https://example.vn/$so',
+  'ghi_chu': '',
+};
+
+Map<String, Object?> _fake(String so, String kieu) => {
+  'so': so,
+  'kieu': kieu,
+  'mao_danh': 'Ngân hàng X',
+  'nguon': 'Báo Y',
+  'ngay_nguon': '',
+  'link': 'https://example.vn/gia',
+};
+
+String _file({int version = 1, List<Object?>? giaDanh}) => jsonEncode({
+  'schema': 1,
+  'version': version,
+  'nhom': [
+    {
+      'id': 'ngan-hang',
+      'ten': 'Ngân hàng',
+      'so': [
+        _org('02473000001', 'Ngân hàng A', 'goi_ra'),
+        _org('19001234', 'Ngân hàng B', 'goi_vao', nguon: 'x', ngay: '2018'),
+      ],
+    },
+  ],
+  'gia_danh': giaDanh ?? [_fake('19005555', 'so'), _fake('028777', 'dau_so')],
+});
+
+http.Client _serve(String body, {String? sha}) => MockClient(
+  (r) async => r.url.path.endsWith('/to-chuc/manifest.json')
+      ? http.Response(
+          jsonEncode({
+            'version': (jsonDecode(body) as Map)['version'],
+            'sha256': sha ?? sha256.convert(utf8.encode(body)).toString(),
+          }),
+          200,
+        )
+      : http.Response.bytes(utf8.encode(body), 200),
+);
+
+void main() {
+  late Directory dir;
+  setUp(() => dir = Directory.systemTemp.createTempSync('ruinspam'));
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  group('kho đầu số tổ chức', () {
+    test('đọc được đúng file đang phát hành', () {
+      final text = File('site/to-chuc/to-chuc.json').readAsStringSync();
+      final f = OrgFile.parse(text);
+      final groups = (jsonDecode(text) as Map)['nhom'] as List;
+      expect(
+        f.count,
+        groups.fold<int>(0, (s, g) => s + ((g as Map)['so'] as List).length),
+      );
+      expect(f.fakes, isNotEmpty);
+    });
+
+    test('tìm theo mọi cách viết số', () {
+      final f = OrgFile.parse(_file());
+      expect(f.find('+84 24 7300 0001')!.ten, 'Ngân hàng A');
+      expect(f.find('02473000002'), isNull);
+    });
+
+    test('số giả danh: khớp cả số hoặc khớp đầu số', () {
+      final f = OrgFile.parse(_file());
+      expect(f.findFake('19005555'), isNotNull);
+      expect(f.findFake('190055551'), isNull);
+      expect(f.findFake('02877712345'), isNotNull);
+    });
+
+    test('từ chối file sai schema và đầu số giả danh rỗng', () {
+      expect(() => OrgFile.parse('{"schema":2}'), throwsFormatException);
+      expect(() => OrgFile.parse('{"schema":1}'), throwsFormatException);
+      expect(
+        () => OrgFile.parse(_file(giaDanh: [_fake('', 'dau_so')])),
+        throwsFormatException,
+      );
+    });
+
+    test('tải, cache, và không nhận bản lệch sha256', () async {
+      final bad = OrgRepository(
+        cacheDir: dir.path,
+        client: _serve(_file(), sha: 'sai'),
+      );
+      await expectLater(bad.update(0), throwsFormatException);
+      expect((await bad.load()).version, 0);
+
+      final repo = OrgRepository(cacheDir: dir.path, client: _serve(_file()));
+      expect((await repo.update(0))!.count, 2);
+      expect((await repo.load()).count, 2);
+      expect(await repo.update(1), isNull);
+    });
+
+    test(
+      'tải hỏng thì lần sau thử lại ngay, tải được thì đợi một ngày',
+      () async {
+        final db = await memoryDb();
+        addTearDown(db.db.close);
+        var calls = 0;
+        var online = false;
+        final ok = _serve(_file());
+        final state = AppState(
+          db,
+          FakeNative(),
+          presetRepo(),
+          orgRepo: OrgRepository(
+            cacheDir: dir.path,
+            client: MockClient((r) async {
+              calls++;
+              if (!online) throw const SocketException('mất mạng');
+              return ok.get(r.url);
+            }),
+          ),
+        );
+        await state.init();
+        expect(await state.updateOrgs(), isFalse);
+        online = true;
+        expect(await state.updateOrgs(), isTrue);
+        expect(state.orgs.count, 2);
+        final before = calls;
+        expect(await state.updateOrgs(), isTrue);
+        expect(calls, before);
+      },
+    );
+  });
+
+  // Repo công khai: dữ liệu thật chỉ được chèn lúc build bản thử.
+  test('bộ Trang Trắng trong repo phải rỗng', () {
+    final text = File('assets/trang-trang.json').readAsStringSync();
+    expect(TrangTrangFile.parse(text).count, 0);
+  });
+
+  group('màn hình tra cứu', () {
+    late AppState state;
+    late FakeNative native;
+
+    Future<void> settle(WidgetTester t) async {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+    }
+
+    Future<void> open(WidgetTester t, {bool orgs = true}) async {
+      final db = (await t.runAsync(memoryDb))!;
+      addTearDown(db.db.close);
+      native = FakeNative();
+      state = AppState(
+        db,
+        native,
+        presetRepo(),
+        loadTrangTrang: () async =>
+            '{"schema":1,"ngay_quet":"2026-12-24","loai":["làm phiền"],'
+            '"so":{"0935000001":[7,0]}}',
+      );
+      await t.runAsync(() async {
+        await state.init();
+        await state.finishOnboarding();
+        if (orgs) state.orgs = OrgFile.parse(_file());
+        await db.replaceCommunity([
+          CommunityNumber(
+            so: '0868123456',
+            soNguoiBao: 5,
+            diem: 7,
+            trangThai: CommunityNumber.spam,
+            nhan: 'lua_dao',
+            capNhat: DateTime(2026),
+          ),
+        ]);
+      });
+      await t.pumpWidget(RuinSpamApp(state: state));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Tra cứu số điện thoại'));
+      await t.pumpAndSettle();
+    }
+
+    Future<void> search(WidgetTester t, String number) async {
+      await t.enterText(find.byType(TextField), number);
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await settle(t);
+    }
+
+    testWidgets('số gọi ra của tổ chức: tên, nguồn, nhắc giả mạo', (t) async {
+      await open(t);
+      await search(t, '+84 24 7300 0001');
+      expect(find.text('Ngân hàng A'), findsOneWidget);
+      expect(find.textContaining('có thể bị làm giả'), findsOneWidget);
+      expect(
+        find.text('Nguồn: tổ chức tự công bố, ngày 14/07/2025'),
+        findsOneWidget,
+      );
+      expect(find.text('Chưa có thông tin'), findsNothing);
+      await t.tap(find.byTooltip('Mở trang nguồn'));
+      await t.pump();
+      expect(native.opened, 'https://example.vn/02473000001');
+    });
+
+    testWidgets('số chỉ để gọi vào thì cảnh báo nếu nó gọi đến', (t) async {
+      await open(t);
+      await search(t, '19001234');
+      expect(find.textContaining('có thể là giả mạo'), findsOneWidget);
+      expect(find.textContaining('bên thứ ba'), findsOneWidget);
+      expect(find.textContaining('năm 2018'), findsOneWidget);
+    });
+
+    testWidgets('số giả danh và số bị báo spam', (t) async {
+      await open(t);
+      await search(t, '02877712345');
+      expect(find.textContaining('giả danh Ngân hàng X'), findsOneWidget);
+      await search(t, '0868123456');
+      expect(find.text('5 người báo spam: Lừa đảo'), findsOneWidget);
+      expect(find.textContaining('giả danh Ngân hàng X'), findsNothing);
+    });
+
+    testWidgets('không có dữ liệu thì không nói là an toàn', (t) async {
+      await open(t);
+      await search(t, '0912345678');
+      expect(find.text('Chưa có thông tin'), findsOneWidget);
+      expect(find.textContaining('không có nghĩa'), findsOneWidget);
+      expect(find.textContaining('VinaPhone'), findsOneWidget);
+      // Sửa số thì kết quả cũ phải biến mất.
+      await t.enterText(find.byType(TextField), '09123');
+      await t.pump();
+      expect(find.text('Chưa có thông tin'), findsNothing);
+      await search(t, '091234567');
+      expect(find.textContaining('Không đúng dạng số'), findsOneWidget);
+    });
+
+    testWidgets('số có trên Trang Trắng: ghi rõ chưa kiểm chứng', (t) async {
+      await open(t);
+      await search(t, '0935000001');
+      expect(
+        find.text('7 nhận xét trên Trang Trắng, nhiều nhất: làm phiền'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Chưa ai kiểm chứng'), findsOneWidget);
+      expect(find.textContaining('24/12/2026'), findsOneWidget);
+      expect(find.text('Chưa có thông tin'), findsNothing);
+    });
+
+    testWidgets('chưa tải được kho thì nói rõ kết quả có thể thiếu', (t) async {
+      await open(t, orgs: false);
+      await search(t, '02473000001');
+      expect(find.textContaining('kết quả có thể thiếu'), findsOneWidget);
+    });
+
+    testWidgets('tên đã đặt, quy tắc chặn, danh sách cho phép', (t) async {
+      await open(t);
+      await t.runAsync(() async {
+        await state.saveCaller(Caller(so: '0912345678', ten: 'Chú Ba'));
+        await state.saveRule(
+          Rule(prefix: '0912', soChuSoX: 6, ngayTao: DateTime(2026)),
+        );
+      });
+      await search(t, '0912345678');
+      expect(find.text('Chú Ba'), findsOneWidget);
+      expect(find.textContaining('Đang bị chặn theo quy tắc'), findsOneWidget);
+      expect(find.text('Chặn số này'), findsNothing);
+      await t.runAsync(() => state.allow('0912345678'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('danh sách cho phép'), findsOneWidget);
+    });
+
+    testWidgets('nút báo cáo và chặn mang theo số', (t) async {
+      await open(t);
+      await search(t, '0912345678');
+      Future<void> go(String label) async {
+        await t.scrollUntilVisible(
+          find.text(label),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.tap(find.text(label));
+        await t.pumpAndSettle();
+      }
+
+      await go('Đặt tên hoặc báo cáo');
+      expect(find.text('0912345678'), findsOneWidget);
+      await t.tap(find.byIcon(Icons.arrow_back));
+      await t.pumpAndSettle();
+      await go('Chặn số này');
+      expect(find.text('0912 345 xxx'), findsOneWidget);
+    });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('a11y ${brightness.name}, chữ gấp đôi', (t) async {
+        t.view.physicalSize = const Size(360, 640);
+        t.view.devicePixelRatio = 1;
+        t.platformDispatcher.textScaleFactorTestValue = 2;
+        t.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(t.view.reset);
+        addTearDown(t.platformDispatcher.clearAllTestValues);
+        final semantics = t.ensureSemantics();
+        await open(t);
+        for (final n in ['02473000001', '0868123456', '02877712345']) {
+          await search(t, n);
+          await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(t, meetsGuideline(textContrastGuideline));
+        }
+        semantics.dispose();
+      });
+    }
+  });
+}

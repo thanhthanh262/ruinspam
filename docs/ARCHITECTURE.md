@@ -20,6 +20,9 @@ Service phải chạy được khi app không mở, và Android cho tối đa 5 
 | Chọn thứ để hiện khi có cuộc gọi | `CallerInfo.kt` |
 | Cửa sổ nổi lúc đổ chuông | `CallerOverlay.kt` |
 | Kho số cộng đồng (tải, kiểm băm) | `lib/data/community.dart` |
+| Kho đầu số tổ chức, xem [TO_CHUC.md](TO_CHUC.md) | `lib/data/org.dart`, `lib/models/org.dart` |
+| Tải và kiểm băm dùng chung cho các kho | `lib/data/pages.dart` |
+| Tra cứu số, chỉ đọc dữ liệu trên máy | `lib/ui/lookup.dart` |
 
 ## Quy ước phải giữ giống nhau ở Dart và Kotlin
 - **Chuẩn hoá số:** `normalizePhone` (Dart), `PrefixMatcher.normalize` (Kotlin) và `scoring.chuan_hoa` (Python, phía server). Lệch một trong ba là server và máy hiểu khác nhau về cùng một số.

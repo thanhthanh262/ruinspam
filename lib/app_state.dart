@@ -3,11 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'data/app_db.dart';
 import 'data/backup.dart';
 import 'data/community.dart';
+import 'data/org.dart';
 import 'data/presets.dart';
 import 'models/caller.dart';
 import 'models/community.dart';
+import 'models/org.dart';
 import 'models/phone.dart';
 import 'models/rule.dart';
+import 'models/trang_trang.dart';
 import 'services/auth.dart';
 import 'services/native.dart';
 import 'services/report.dart';
@@ -21,6 +24,8 @@ class AppState extends ChangeNotifier {
     this.native,
     this.presetRepo, {
     this.communityRepo,
+    this.orgRepo,
+    this.loadTrangTrang,
     this.reportClient,
     this.auth,
   });
@@ -35,6 +40,8 @@ class AppState extends ChangeNotifier {
   /// null trong test và khi chưa cấu hình: kho cộng đồng là thứ có cũng tốt,
   /// không có thì app vẫn chặn theo quy tắc như thường.
   final CommunityRepository? communityRepo;
+  final OrgRepository? orgRepo;
+  final Future<String> Function()? loadTrangTrang;
   final ReportClient? reportClient;
   final AuthClient? auth;
 
@@ -49,6 +56,9 @@ class AppState extends ChangeNotifier {
   PresetFile presets = const PresetFile(0, []);
   RoleStatus role = RoleStatus.missing;
   int communityCount = 0;
+
+  /// Đầu số tổ chức đã công bố. Rỗng (version 0) khi máy chưa tải được lần nào.
+  OrgFile orgs = OrgFile.empty();
 
   /// Được hiện tên đè lên màn hình cuộc gọi. Không được thì dùng thông báo.
   bool overlay = false;
@@ -74,6 +84,7 @@ class AppState extends ChangeNotifier {
     if (_settings['legacy_imported'] != '1') await _importLegacy();
     await db.pruneLog(DateTime.now());
     presets = await presetRepo.load();
+    orgs = await orgRepo?.load() ?? orgs;
     await _applyPresets();
     await _reload();
   }
@@ -86,6 +97,7 @@ class AppState extends ChangeNotifier {
     recent = await db.seen();
     notifyListeners();
     await updateCommunity();
+    await updateOrgs();
     await _askNotifications();
   }
 
@@ -119,6 +131,42 @@ class AppState extends ChangeNotifier {
       await db.setSetting('community_version', '${f.version}');
       await _reload();
       await _askNotifications();
+      return true;
+    } catch (e) {
+      debugPrint('$e');
+      return false;
+    }
+  }
+
+  Future<TrangTrangFile>? _trangTrang;
+
+  /// Đọc một lần, lúc tra số đầu tiên: file khá lớn mà màn hình khác không cần.
+  Future<TrangTrangFile> trangTrang() => _trangTrang ??= () async {
+    try {
+      final text = await loadTrangTrang?.call();
+      return text == null ? TrangTrangFile.empty : TrangTrangFile.parse(text);
+    } on FormatException catch (e) {
+      debugPrint('$e');
+      return TrangTrangFile.empty;
+    }
+  }();
+
+  /// Tải kho đầu số tổ chức, nhiều nhất một lần mỗi ngày. Trả false nếu lỗi;
+  /// lỗi thì lần mở app sau thử lại ngay, không đợi hết ngày.
+  Future<bool> updateOrgs() async {
+    final repo = orgRepo;
+    if (repo == null) return false;
+    final truoc = int.tryParse(_settings['org_checked'] ?? '') ?? 0;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (orgs.version > 0 &&
+        now - truoc < const Duration(days: 1).inMilliseconds) {
+      return true;
+    }
+    try {
+      orgs = await repo.update(orgs.version) ?? orgs;
+      await db.setSetting('org_checked', '$now');
+      _settings = {..._settings, 'org_checked': '$now'};
+      notifyListeners();
       return true;
     } catch (e) {
       debugPrint('$e');

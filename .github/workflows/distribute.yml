@@ -96,6 +96,28 @@ jobs:
             echo "ANDROID_KEY_PASSWORD=$KEYPASS"
           } >> "$GITHUB_ENV"
 
+      # Dữ liệu tạm, chỉ có trong bản thử: docs/TRANG_TRANG.md. Thiếu khoá thì
+      # vẫn build, chỉ là tra cứu không có phần này.
+      - name: Chèn bộ số Trang Trắng
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          KEY: ${{ secrets.TRANG_TRANG_KEY }}
+        run: |
+          KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"
+          if [ -z "$KEY" ]; then
+            echo "::warning::Thiếu secret TRANG_TRANG_KEY, bản này không có số Trang Trắng."
+            exit 0
+          fi
+          export KEY
+          if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY \
+              -in data/trang-trang.bin -out "$RUNNER_TEMP/tt.gz" 2>/dev/null \
+              || ! gzip -dc "$RUNNER_TEMP/tt.gz" > "$RUNNER_TEMP/tt.json"; then
+            echo "::error::Không giải mã được, kiểm tra lại secret TRANG_TRANG_KEY."
+            exit 1
+          fi
+          mv "$RUNNER_TEMP/tt.json" assets/trang-trang.json
+          echo "::notice::Số Trang Trắng trong bản này: $(jq '.so | length' assets/trang-trang.json)"
+
       # App Distribution chỉ nhận AAB khi dự án đã nối với Play, nên dùng APK.
       - name: Build APK đã ký
         if: steps.guard.outputs.skip != 'true'
