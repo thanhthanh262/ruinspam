@@ -76,6 +76,17 @@ class AppState extends ChangeNotifier {
     log = await db.log();
     notifyListeners();
     await updateCommunity();
+    await _askNotifications();
+  }
+
+  /// Xin quyền thông báo một lần, khi kho cộng đồng bắt đầu có số để cảnh báo.
+  /// Thiếu quyền này thì từ Android 13 service không hiện được cảnh báo spam.
+  Future<void> _askNotifications() async {
+    if (communityCount == 0 || _settings['notif_asked'] == '1') return;
+    // Ghi trước khi hỏi: đóng hộp thoại quyền làm app resume thêm lần nữa.
+    _settings = {..._settings, 'notif_asked': '1'};
+    await db.setSetting('notif_asked', '1');
+    await native.requestNotifications();
   }
 
   /// Tải kho số cộng đồng, nhiều nhất một lần mỗi ngày trừ khi [force].
@@ -97,6 +108,7 @@ class AppState extends ChangeNotifier {
       await db.replaceCommunity(f.numbers);
       await db.setSetting('community_version', '${f.version}');
       await _reload();
+      await _askNotifications();
       return true;
     } catch (e) {
       debugPrint('$e');

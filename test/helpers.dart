@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 class FakeNative implements Native {
   RoleStatus role = RoleStatus.held;
   bool notifications = true;
+  int notificationRequests = 0;
   String? shared;
   (bool, List<String>) old = (true, const []);
   int reloads = 0;
@@ -28,7 +29,11 @@ class FakeNative implements Native {
   @override
   Future<RoleStatus> requestRole() async => role = RoleStatus.held;
   @override
-  Future<bool> requestNotifications() async => notifications;
+  Future<bool> requestNotifications() async {
+    notificationRequests++;
+    return notifications;
+  }
+
   @override
   Future<void> reload() async => reloads++;
   @override

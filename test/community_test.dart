@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:ruinspam/app_state.dart';
 import 'package:ruinspam/data/app_db.dart';
 import 'package:ruinspam/data/community.dart';
 import 'package:ruinspam/models/community.dart';
@@ -153,6 +154,34 @@ void main() {
       File('${dir.path}/community.json').writeAsStringSync('khong-phai-json');
       final repo = CommunityRepository(cacheDir: dir.path);
       expect((await repo.load()).numbers, isEmpty);
+    });
+
+    test('xin quyền thông báo một lần khi kho bắt đầu có số', () async {
+      final db = await memoryDb();
+      addTearDown(db.db.close);
+      final native = FakeNative()..notifications = false;
+      Future<AppState> start(CommunityRepository? repo) async {
+        final s = AppState(db, native, presetRepo(), communityRepo: repo);
+        await s.init();
+        return s;
+      }
+
+      // Kho rỗng: chưa có gì để cảnh báo nên chưa hỏi.
+      final trong = await start(null);
+      await trong.resume();
+      expect(native.notificationRequests, 0);
+
+      final s = await start(
+        CommunityRepository(cacheDir: dir.path, client: serve(body())),
+      );
+      await s.resume();
+      expect(s.communityCount, 1);
+      expect(native.notificationRequests, 1);
+
+      // Bị từ chối thì không hỏi lại, kể cả sau khi mở lại app.
+      await s.resume();
+      await (await start(null)).resume();
+      expect(native.notificationRequests, 1);
     });
   });
 }

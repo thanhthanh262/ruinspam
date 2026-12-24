@@ -17,7 +17,7 @@ quyền riêng tư hoặc an toàn vận hành. Các luồng giao diện thuần
 | 2 | `onScreenCall(details)` lấy `details.handle` | Kotlin | Không | — |
 | 3 | `RuleStore.check(number)` mở `ruinspam.db` | Kotlin, cùng UID | Không — cùng tiến trình app | Ghi `seen_log` (giữ 50 dòng gần nhất), ghi `block_log` nếu chặn |
 | 4 | Trả `CallResponse` | Kotlin → Android | Không | **Từ chối cuộc gọi**, có thể ẩn khỏi nhật ký nếu bật `skip_call_log` |
-| 5 | Nếu số nằm trong `community_numbers` mà không bị chặn → thông báo cảnh báo | Kotlin | `POST_NOTIFICATIONS` (API 33+), kiểm bằng `canNotify()` | Hiện thông báo |
+| 5 | Nếu số nằm trong `community_numbers` mà không bị chặn → thông báo cảnh báo | Kotlin | `POST_NOTIFICATIONS` (API 33+), kiểm bằng `canNotify()`. App xin quyền một lần khi kho cộng đồng bắt đầu có số (`AppState._askNotifications`) | Hiện thông báo |
 
 **Ca từ chối cần kiểm:** số nằm trong `whitelist` phải **không** bị chặn dù khớp quy tắc
 (`RuleStore.check`: `blocked = rule.takeIf { s.enabled && n !in s.allowed }`). Khi
