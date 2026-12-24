@@ -66,6 +66,14 @@ void main() {
     expect((doc['fields'] as Map)['phan_bien'], {'booleanValue': false});
   });
 
+  test('báo loại người gọi thì không tính là báo spam', () async {
+    final c = ReportClient(FakeTokens(), client: serve());
+    await c.report('0877123456', nguon: 'cuoc_goi', nhan: 'giao_hang');
+    final doc = (writes().last as Map)['update'] as Map;
+    expect((doc['fields'] as Map)['nhan'], {'stringValue': 'giao_hang'});
+    expect((doc['fields'] as Map)['phan_bien'], {'booleanValue': true});
+  });
+
   test('trong ngày thì tăng bộ đếm, sang ngày thì đếm lại', () async {
     await report(FakeTokens(), serve(account: (4, '2026-01-02T00:00:00Z')));
     expect(counter()['dem'], {'integerValue': '5'});

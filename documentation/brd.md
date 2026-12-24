@@ -142,6 +142,9 @@ quan trọng nhất của cả tài liệu, và nó phải được chấp nhậ
 - **BR-14** Chấm điểm chạy tập trung theo lịch, **không** chạy lúc nhận báo cáo.
 - **BR-15** Số bị cộng đồng báo chỉ được **cảnh báo**, không chặn.
 - **BR-16** Số cấp cứu và tổng đài thiết yếu không bao giờ bị gắn nhãn.
+- **BR-16a** Người dùng báo được loại người gọi (ngân hàng, giao hàng...). Loại chỉ hiện dưới
+  dạng "có thể là", chưa xác minh.
+- **BR-16b** Tên người dùng tự đặt chỉ nằm trên máy, không gửi lên cộng đồng.
 - **BR-17** Người dùng xoá được toàn bộ báo cáo và tài khoản của mình.
 
 ### Liên kết

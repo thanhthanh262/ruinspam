@@ -9,6 +9,7 @@ import 'package:ruinspam/app_state.dart';
 import 'package:ruinspam/data/app_db.dart';
 import 'package:ruinspam/data/backup.dart';
 import 'package:ruinspam/data/presets.dart';
+import 'package:ruinspam/models/caller.dart';
 import 'package:ruinspam/models/rule.dart';
 
 import 'helpers.dart';
@@ -177,19 +178,68 @@ void main() {
     });
   });
 
+  group('Tên tự đặt', () {
+    late AppState s;
+    setUp(() async {
+      s = AppState(db, native, presetRepo());
+      await s.init();
+    });
+
+    test('lưu, tra bằng dạng +84, bỏ trống thì xoá', () async {
+      await s.saveCaller(Caller(so: '+84 877 123 456', ten: ' Chị Lan '));
+      expect(s.callerOf('0877123456')!.ten, 'Chị Lan');
+      expect(s.callerOf('+84877123456')!.ten, 'Chị Lan');
+      await s.saveCaller(Caller(so: '0877123456', ten: '  '));
+      expect(s.callers, isEmpty);
+    });
+
+    test('báo lại khi không được phép hiện thông báo', () async {
+      native.notifications = false;
+      expect(await s.saveCaller(Caller(so: '0877123456', ten: 'A')), isFalse);
+      expect(s.callers, hasLength(1));
+    });
+
+    test('nhập bản sao lưu không đè tên đang có', () async {
+      await s.saveCaller(Caller(so: '0877123456', ten: 'Mới'));
+      await s.importBackup(
+        encodeBackup(const [], const [], [
+          Caller(so: '0877123456', ten: 'Cũ'),
+          Caller(so: '0877123457', loai: 'benh_vien'),
+        ]),
+      );
+      expect(s.callerOf('0877123456')!.ten, 'Mới');
+      expect(s.callerOf('0877123457')!.loai, 'benh_vien');
+    });
+  });
+
   group('Sao lưu', () {
     test('xuất rồi nhập giữ nguyên', () {
-      final (rules, allowed) = decodeBackup(
+      final (rules, allowed, callers) = decodeBackup(
         encodeBackup(
           [rule('0868', 6), rule('+224', Rule.anyLength)],
           ['0912345678'],
+          [Caller(so: '0877123456', ten: 'Chị Lan', loai: 'giao_hang')],
         ),
       );
       expect(rules.map((r) => r.pattern), ['0868xxxxxx', '+224*']);
       expect(allowed, ['0912345678']);
+      expect(callers.single.ten, 'Chị Lan');
+      expect(callers.single.loai, 'giao_hang');
+    });
+
+    test('bản sao lưu cũ chưa có tên vẫn nhập được', () {
+      final (_, _, callers) = decodeBackup(
+        '{"app":"ruinspam","schema":1,"whitelist":[],"rules":[]}',
+      );
+      expect(callers, isEmpty);
     });
 
     const bad = {
+      'loại lạ': (
+        '{"app":"ruinspam","schema":1,"whitelist":[],"rules":[],'
+            '"callers":[{"so":"0877123456","ten":"","loai":"bia"}]}',
+        BackupError.corrupt,
+      ),
       'không phải JSON': ('xyz', BackupError.notBackup),
       'JSON của app khác': ('{"app":"khac"}', BackupError.notBackup),
       'version mới hơn': (

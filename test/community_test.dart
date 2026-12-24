@@ -89,6 +89,36 @@ void main() {
     });
   });
 
+  group('loại người gọi', () {
+    String withKinds(String kinds) =>
+        '{"schema":1,"version":2,"numbers":[],"loai":[$kinds]}';
+
+    test('đọc, bỏ qua loại chưa biết, ghi và tra được', () async {
+      final f = CommunityFile.parse(
+        withKinds(
+          '{"so":"+84877123456","nguoi_bao":4,"loai":"giao_hang"},'
+          '{"so":"0877123457","nguoi_bao":4,"loai":"loai_moi"}',
+        ),
+      );
+      expect(f.kinds.single.so, '0877123456');
+      final db = await memoryDb();
+      addTearDown(db.db.close);
+      await db.replaceCommunity(f.numbers, f.kinds);
+      expect((await db.communityKind('0877123456'))!.loai, 'giao_hang');
+      expect(await db.communityKind('0877123457'), isNull);
+      expect(await db.communityCount(), 1);
+    });
+
+    test('từ chối loại chưa đủ người báo', () {
+      expect(
+        () => CommunityFile.parse(
+          withKinds('{"so":"0877123456","nguoi_bao":2,"loai":"giao_hang"}'),
+        ),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('SQLite', () {
     late AppDb db;
     setUp(() async => db = await memoryDb());

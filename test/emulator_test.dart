@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:ruinspam/models/caller.dart';
 import 'package:ruinspam/services/auth.dart';
 import 'package:ruinspam/services/report.dart';
 
@@ -193,6 +194,16 @@ void main() {
           },
         ),
       ],
+      'loại người gọi mà ghi như báo spam': [
+        dem,
+        reportWrite(
+          t.uid,
+          so,
+          extra: {
+            'nhan': {'stringValue': 'ngan_hang'},
+          },
+        ),
+      ],
       'thêm trường': [
         dem,
         reportWrite(
@@ -227,6 +238,18 @@ void main() {
     // Bản đúng vẫn qua, nên các lần từ chối ở trên không phải do dữ liệu mẫu hỏng.
     final r = await commit(t.value, [dem, reportWrite(t.uid, so)]);
     expect(r.statusCode, 200, reason: r.body);
+  }, skip: skip);
+
+  test('gửi được mọi loại người gọi', () async {
+    final t = await verified();
+    // Quá 10 loại thì vướng hạn mức mỗi ngày, phải chia hai tài khoản.
+    expect(callerKinds.length, lessThanOrEqualTo(ReportClient.toiDaMoiNgay));
+    for (final (i, k) in callerKinds.indexed) {
+      final r = await reports.report('087700010$i', nguon: 'cuoc_goi', nhan: k);
+      expect(r.ok, isTrue, reason: k);
+    }
+    final d = (await docs('reports'))['${t.uid}_0877000100'];
+    expect(d['nhan'], {'stringValue': callerKinds.first});
   }, skip: skip);
 
   test('không đọc hay xoá được báo cáo của người khác', () async {

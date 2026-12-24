@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/caller.dart';
 import '../models/phone.dart';
 import 'auth.dart';
 
@@ -40,7 +41,9 @@ class ReportClient {
   final Uri base;
   final http.Client _client;
 
-  /// Báo [number] là spam. [phanBien] để nói ngược lại: không phải spam.
+  /// Báo [number] là spam, hoặc thuộc một loại trong [callerKinds]. [phanBien]
+  /// để nói ngược lại: không phải spam. Báo loại luôn đi kèm phản biện, nên dù
+  /// bộ chấm điểm chưa biết loại thì cũng không tính nó thành báo spam.
   Future<ReportResult> report(
     String number, {
     required String nguon,
@@ -65,7 +68,9 @@ class ReportClient {
               'tai_khoan': {'stringValue': t.uid},
               'nguon': {'stringValue': nguon},
               'nhan': {'stringValue': nhan},
-              'phan_bien': {'booleanValue': phanBien},
+              'phan_bien': {
+                'booleanValue': phanBien || callerKinds.contains(nhan),
+              },
             },
           },
           'updateTransforms': [_gioServer('ngay')],

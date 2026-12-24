@@ -116,6 +116,65 @@ class TestTongHop(unittest.TestCase):
         self.assertIsNone(scoring.tong_hop("0877123456", rs, NOW))
 
 
+class TestLoai(unittest.TestCase):
+    SO = "0877123456"
+
+    def loai(self, rs, so=SO):
+        return scoring.tong_hop_loai(so, rs, NOW)
+
+    def phieu(self, tks, nhan="giao_hang", **kw):
+        return [bao(c, nhan=nhan, phan_bien=True, **kw) for c in tks]
+
+    def test_ba_nguoi_cung_loai(self):
+        self.assertEqual(self.loai(self.phieu("abc")),
+                         {"so": self.SO, "nguoi_bao": 3, "loai": "giao_hang"})
+
+    def test_hai_nguoi_hoac_nhap_tay_thi_chua_du(self):
+        self.assertIsNone(self.loai(self.phieu("ab")))
+        self.assertIsNone(self.loai(self.phieu("abc", nguon="nhap_tay")))
+
+    def test_mot_nguoi_bao_nhieu_lan_chi_tinh_mot(self):
+        self.assertIsNone(self.loai(self.phieu("aaaaaa")))
+
+    def test_khong_qua_ban_thi_khong_gan(self):
+        self.assertIsNone(
+            self.loai(self.phieu("abc") + self.phieu("def", "ngan_hang")))
+
+    def test_so_spam_khong_duoc_mang_ten_ngan_hang(self):
+        rs = [bao(c, nhan="lua_dao") for c in "abc"]
+        self.assertIsNone(self.loai(rs + self.phieu("defghijk", "ngan_hang")))
+
+    def test_bao_spam_la_phieu_chong(self):
+        """Hai người báo lừa đảo chưa đủ gắn nhãn spam, nhưng đủ để không
+        hiện số đó là ngân hàng."""
+        rs = [bao(c, nhan="lua_dao") for c in "ab"]
+        self.assertIsNone(scoring.tong_hop(self.SO, rs, NOW))
+        self.assertIsNone(self.loai(rs + self.phieu("cde", "ngan_hang")))
+
+    def test_loai_khong_dung_vao_diem_spam(self):
+        rs = [bao(c) for c in "abcdef"]
+        self.assertEqual(
+            scoring.tong_hop(self.SO, rs, NOW),
+            scoring.tong_hop(self.SO, rs + self.phieu("ghij"), NOW))
+
+    def test_dung_kho_tach_spam_va_loai(self):
+        rs = [bao(c, so="0877000001") for c in "abc"]
+        rs += [{**b, "so": "0877000002"} for b in self.phieu("abc")]
+        numbers, loai = community.dung_kho(rs, NOW)
+        self.assertEqual([n["so"] for n in numbers], ["0877000001"])
+        self.assertEqual([n["so"] for n in loai], ["0877000002"])
+
+
+class TestDanhSachLoai(unittest.TestCase):
+    def test_moi_noi_giong_nhau(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        for f in ("lib/models/caller.dart", "firestore.rules",
+                  "android/app/src/main/kotlin/vn/thanh/chandauso/CallerInfo.kt"):
+            text = (root / f).read_text("utf-8")
+            for n in scoring.LOAI_HOP_LE + scoring.NHAN_HOP_LE:
+                self.assertRegex(text, f"['\"]{n}['\"]", f"{f}: {n}")
+
+
 class TestChuanHoa(unittest.TestCase):
     """Phải khớp normalizePhone (Dart) và PrefixMatcher.normalize (Kotlin)."""
 

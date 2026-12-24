@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'caller.dart';
 import 'phone.dart';
 
 /// Một số bị cộng đồng báo là spam. Chỉ dùng để cảnh báo, không dùng để chặn:
@@ -22,7 +23,6 @@ class CommunityNumber {
   static const toiThieuNguoiBao = 3;
 
   static const nhanMacDinh = 'khac';
-  static const nhanHopLe = {'quang_cao', 'lua_dao', 'doi_no', nhanMacDinh};
 
   final String so;
 
@@ -60,21 +60,44 @@ class CommunityNumber {
 /// kiểm lại: một file hỏng hoặc bị sửa không được phép gắn nhãn spam bừa lên
 /// số của người khác.
 class CommunityFile {
-  const CommunityFile(this.version, this.numbers);
+  const CommunityFile(this.version, this.numbers, [this.kinds = const []]);
   final int version;
   final List<CommunityNumber> numbers;
+
+  /// Khoá riêng `loai`, không trộn vào `numbers`: bản app cũ gặp nhãn lạ trong
+  /// `numbers` thì bỏ cả file, còn khoá lạ thì nó lờ đi.
+  final List<CommunityKind> kinds;
 
   /// Ném [FormatException] nếu nội dung không đúng schema.
   factory CommunityFile.parse(String text) {
     try {
       final j = jsonDecode(text) as Map;
       if (j['schema'] != 1) throw const FormatException('schema');
-      return CommunityFile(j['version'] as int, [
-        for (final n in j['numbers'] as List) _number(n as Map),
-      ]);
+      return CommunityFile(
+        j['version'] as int,
+        [for (final n in j['numbers'] as List) _number(n as Map)],
+        [
+          for (final n in j['loai'] as List? ?? const [])
+            // Loại lạ là do server có loại mới hơn app: bỏ qua riêng số đó.
+            if (callerKinds.contains((n as Map)['loai'])) _kind(n),
+        ],
+      );
     } on TypeError {
       throw const FormatException('community');
     }
+  }
+
+  static CommunityKind _kind(Map n) {
+    final item = CommunityKind(
+      so: normalizePhone(n['so'] as String),
+      soNguoiBao: n['nguoi_bao'] as int,
+      loai: n['loai'] as String,
+    );
+    final hopLe =
+        item.so.length >= 3 &&
+        item.soNguoiBao >= CommunityNumber.toiThieuNguoiBao;
+    if (!hopLe) throw FormatException('so ${n['so']}');
+    return item;
   }
 
   static CommunityNumber _number(Map n) {
@@ -89,7 +112,7 @@ class CommunityFile {
     final hopLe =
         item.so.length >= 3 &&
         item.soNguoiBao >= CommunityNumber.toiThieuNguoiBao &&
-        CommunityNumber.nhanHopLe.contains(item.nhan) &&
+        spamKinds.contains(item.nhan) &&
         (item.laSpam || item.trangThai == CommunityNumber.nghiNgo);
     if (!hopLe) throw FormatException('so ${n['so']}');
     return item;

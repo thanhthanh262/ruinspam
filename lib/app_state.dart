@@ -4,6 +4,7 @@ import 'data/app_db.dart';
 import 'data/backup.dart';
 import 'data/community.dart';
 import 'data/presets.dart';
+import 'models/caller.dart';
 import 'models/community.dart';
 import 'models/phone.dart';
 import 'models/rule.dart';
@@ -40,10 +41,17 @@ class AppState extends ChangeNotifier {
   List<Rule> _all = [];
   List<String> whitelist = [];
   List<BlockEntry> log = [];
+
+  /// Mọi cuộc gọi đến gần đây mà hệ thống đưa cho app, kể cả không bị chặn.
+  List<SeenEntry> recent = [];
+  List<Caller> callers = [];
   Map<String, String> _settings = {};
   PresetFile presets = const PresetFile(0, []);
   RoleStatus role = RoleStatus.missing;
   int communityCount = 0;
+
+  /// Được hiện tên đè lên màn hình cuộc gọi. Không được thì dùng thông báo.
+  bool overlay = false;
 
   List<Rule> get rules =>
       _all.where((r) => r.nguon == Rule.manual).toList(growable: false);
@@ -73,7 +81,9 @@ class AppState extends ChangeNotifier {
   /// Đọc lại những thứ có thể đổi lúc app ở nền: quyền và nhật ký.
   Future<void> resume() async {
     role = await native.roleStatus();
+    overlay = await native.canOverlay();
     log = await db.log();
+    recent = await db.seen();
     notifyListeners();
     await updateCommunity();
     await _askNotifications();
@@ -105,7 +115,7 @@ class AppState extends ChangeNotifier {
       final cu = int.tryParse(_settings['community_version'] ?? '') ?? 0;
       final f = await repo.update(cu);
       if (f == null) return false;
-      await db.replaceCommunity(f.numbers);
+      await db.replaceCommunity(f.numbers, f.kinds);
       await db.setSetting('community_version', '${f.version}');
       await _reload();
       await _askNotifications();
@@ -116,7 +126,21 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Gửi báo cáo spam. Giao diện đọc [ReportResult.error] để báo lý do.
+  /// Tên và loại người dùng đã ghi cho [number], null nếu chưa ghi.
+  Caller? callerOf(String number) {
+    final so = normalizePhone(number);
+    return callers.where((c) => c.so == so).firstOrNull;
+  }
+
+  /// Lưu trên máy. Trả false nếu app không được hiện cả cửa sổ nổi lẫn thông
+  /// báo, khi đó tên không hiện được lúc có cuộc gọi.
+  Future<bool> saveCaller(Caller c) async {
+    await db.saveCaller(c);
+    await _reload();
+    return c.isEmpty || await native.requestNotifications() || overlay;
+  }
+
+  /// Gửi báo cáo spam hoặc loại người gọi. Giao diện đọc [ReportResult.error] để báo lý do.
   Future<ReportResult> report(
     String number, {
     required String nguon,
@@ -181,9 +205,12 @@ class AppState extends ChangeNotifier {
     _all = await db.rules();
     whitelist = await db.whitelist();
     log = await db.log();
+    recent = await db.seen();
+    callers = await db.callers();
     _settings = await db.settings();
     communityCount = await db.communityCount();
     role = await native.roleStatus();
+    overlay = await native.canOverlay();
     await native.reload();
     notifyListeners();
   }
@@ -243,6 +270,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> requestRole() async {
     role = await native.requestRole();
+    overlay = await native.canOverlay();
     notifyListeners();
   }
 
@@ -278,11 +306,11 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  String exportBackup() => encodeBackup(rules, whitelist);
+  String exportBackup() => encodeBackup(rules, whitelist, callers);
 
   /// Trả về số quy tắc mới được thêm.
   Future<int> importBackup(String text) async {
-    final (incoming, allowed) = decodeBackup(text);
+    final (incoming, allowed, named) = decodeBackup(text);
     final have = {for (final r in rules) r.pattern};
     final fresh = {
       for (final r in incoming)
@@ -291,7 +319,7 @@ class AppState extends ChangeNotifier {
     if (!pro && fresh.isNotEmpty && rules.length + fresh.length > freeRules) {
       throw ProRequired();
     }
-    await db.merge(fresh, allowed);
+    await db.merge(fresh, allowed, named);
     await _reload();
     return fresh.length;
   }
