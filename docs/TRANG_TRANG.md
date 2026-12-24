@@ -6,9 +6,21 @@ cuộc gọi đến: nhận xét chưa ai kiểm chứng, và có cả số th�
 **File trong repo phải luôn rỗng** (`test/lookup_test.dart` kiểm tra). Repo công khai, bộ số có
 cả số cá nhân, và chưa xin phép trangtrang.com.
 
-Tạo file từ CSV: `python3 tool/trang_trang.py <file.csv> <ngày quét> <file ra.json>`.
+Bộ số thật nằm trong `data/trang-trang.bin`, đã mã hoá. `distribute.yml` giải mã bằng secret
+`TRANG_TRANG_KEY` lúc build bản thử. Bản phát hành (`release.yml`) không có bộ này.
+Ai có file APK bản thử vẫn lấy được dữ liệu ra, nên chỉ gửi bản thử cho người quen.
+
+## Cập nhật
+
+```
+python3 tool/trang_trang.py <file.csv> <ngày quét> /tmp/tt.json
+gzip -9nc /tmp/tt.json | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+  -pass file:<file khoá> -out data/trang-trang.bin
+```
 
 ## Gỡ bỏ
 
-Xoá `assets/trang-trang.json`, `lib/models/trang_trang.dart`, `tool/trang_trang.py`, file này, và
-những chỗ gọi `trangTrang`, `loadTrangTrang`, `lookupTrangTrang`.
+Xoá `data/trang-trang.bin`, `assets/trang-trang.json` (cả dòng trong `pubspec.yaml`),
+`lib/models/trang_trang.dart`, `tool/trang_trang.py`, file này, bước "Chèn bộ số Trang Trắng"
+trong `distribute.yml`, và những chỗ gọi `trangTrang`, `loadTrangTrang`, `lookupTrangTrang`.
+Xoá thêm secret `TRANG_TRANG_KEY`.
