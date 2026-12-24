@@ -270,11 +270,11 @@ void main() {
         await expectLater(t, meetsGuideline(textContrastGuideline));
       }
       for (final (page, delta) in [
-        ('Thống kê', 80.0),
-        ('Chẩn đoán', 80.0),
-        ('Đăng nhập', -80.0),
-        ('Số luôn cho phép', -80.0),
-        ('Đặt tên hoặc báo số', 80.0),
+        ('Thống kê', 150.0),
+        ('Chẩn đoán', 150.0),
+        ('Đăng nhập', -150.0),
+        ('Số luôn cho phép', -150.0),
+        ('Đặt tên hoặc báo số', 150.0),
       ]) {
         await t.scrollUntilVisible(
           find.text(page),

@@ -187,7 +187,7 @@
   "@communityKind": { "placeholders": { "n": { "type": "int" }, "kind": { "type": "String" } } },
   "overlayTitle": "Tên trên màn hình cuộc gọi",
   "overlayOn": "Đang bật",
-  "overlayOff": "Chưa được cấp quyền, app đang dùng thông báo thay thế. Bấm để mở cài đặt rồi chọn Chặn đầu số.",
+  "overlayOff": "Đang dùng thông báo. Bấm rồi chọn Chặn đầu số để cấp quyền.",
   "callers": "Số đã đặt tên",
   "callersEmptyTitle": "Chưa đặt tên số nào",
   "callersEmpty": "Mở Nhật ký, bấm vào một số để đặt tên hoặc chọn loại người gọi.",
