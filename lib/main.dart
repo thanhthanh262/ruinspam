@@ -33,6 +33,7 @@ Future<void> main() async {
     PresetRepository(cacheDir: dir.path),
     communityRepo: CommunityRepository(cacheDir: dir.path),
     orgRepo: OrgRepository(cacheDir: dir.path),
+    loadTrangTrang: () => rootBundle.loadString('assets/trang-trang.json'),
     reportClient: ReportClient(auth),
     auth: auth,
   );

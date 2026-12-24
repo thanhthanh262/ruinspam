@@ -10,6 +10,7 @@ import 'models/community.dart';
 import 'models/org.dart';
 import 'models/phone.dart';
 import 'models/rule.dart';
+import 'models/trang_trang.dart';
 import 'services/auth.dart';
 import 'services/native.dart';
 import 'services/report.dart';
@@ -24,6 +25,7 @@ class AppState extends ChangeNotifier {
     this.presetRepo, {
     this.communityRepo,
     this.orgRepo,
+    this.loadTrangTrang,
     this.reportClient,
     this.auth,
   });
@@ -39,6 +41,7 @@ class AppState extends ChangeNotifier {
   /// không có thì app vẫn chặn theo quy tắc như thường.
   final CommunityRepository? communityRepo;
   final OrgRepository? orgRepo;
+  final Future<String> Function()? loadTrangTrang;
   final ReportClient? reportClient;
   final AuthClient? auth;
 
@@ -134,6 +137,19 @@ class AppState extends ChangeNotifier {
       return false;
     }
   }
+
+  Future<TrangTrangFile>? _trangTrang;
+
+  /// Đọc một lần, lúc tra số đầu tiên: file khá lớn mà màn hình khác không cần.
+  Future<TrangTrangFile> trangTrang() => _trangTrang ??= () async {
+    try {
+      final text = await loadTrangTrang?.call();
+      return text == null ? TrangTrangFile.empty : TrangTrangFile.parse(text);
+    } on FormatException catch (e) {
+      debugPrint('$e');
+      return TrangTrangFile.empty;
+    }
+  }();
 
   /// Tải kho đầu số tổ chức, nhiều nhất một lần mỗi ngày. Trả false nếu lỗi;
   /// lỗi thì lần mở app sau thử lại ngay, không đợi hết ngày.

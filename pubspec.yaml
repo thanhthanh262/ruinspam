@@ -32,6 +32,7 @@ flutter:
   generate: true
   assets:
     - assets/presets.json
+    - assets/trang-trang.json
     - assets/fonts/OFL.txt
   fonts:
     - family: BeVietnamPro

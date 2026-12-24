@@ -13,6 +13,7 @@ import 'package:ruinspam/models/caller.dart';
 import 'package:ruinspam/models/community.dart';
 import 'package:ruinspam/models/org.dart';
 import 'package:ruinspam/models/rule.dart';
+import 'package:ruinspam/models/trang_trang.dart';
 
 import 'helpers.dart';
 
@@ -158,6 +159,12 @@ void main() {
     );
   });
 
+  // Repo công khai: dữ liệu thật chỉ được chèn lúc build bản thử.
+  test('bộ Trang Trắng trong repo phải rỗng', () {
+    final text = File('assets/trang-trang.json').readAsStringSync();
+    expect(TrangTrangFile.parse(text).count, 0);
+  });
+
   group('màn hình tra cứu', () {
     late AppState state;
     late FakeNative native;
@@ -173,7 +180,14 @@ void main() {
       final db = (await t.runAsync(memoryDb))!;
       addTearDown(db.db.close);
       native = FakeNative();
-      state = AppState(db, native, presetRepo());
+      state = AppState(
+        db,
+        native,
+        presetRepo(),
+        loadTrangTrang: () async =>
+            '{"schema":1,"ngay_quet":"2026-12-24","loai":["làm phiền"],'
+            '"so":{"0935000001":[7,0]}}',
+      );
       await t.runAsync(() async {
         await state.init();
         await state.finishOnboarding();
@@ -245,6 +259,18 @@ void main() {
       expect(find.text('Chưa có thông tin'), findsNothing);
       await search(t, '091234567');
       expect(find.textContaining('Không đúng dạng số'), findsOneWidget);
+    });
+
+    testWidgets('số có trên Trang Trắng: ghi rõ chưa kiểm chứng', (t) async {
+      await open(t);
+      await search(t, '0935000001');
+      expect(
+        find.text('7 nhận xét trên Trang Trắng, nhiều nhất: làm phiền'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Chưa ai kiểm chứng'), findsOneWidget);
+      expect(find.textContaining('24/12/2026'), findsOneWidget);
+      expect(find.text('Chưa có thông tin'), findsNothing);
     });
 
     testWidgets('chưa tải được kho thì nói rõ kết quả có thể thiếu', (t) async {

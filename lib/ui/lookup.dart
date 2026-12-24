@@ -7,6 +7,7 @@ import '../models/community.dart';
 import '../models/caller.dart';
 import '../models/org.dart';
 import '../models/phone.dart';
+import '../models/trang_trang.dart';
 import '../services/store.dart';
 import 'common.dart';
 import 'report_screen.dart';
@@ -24,16 +25,29 @@ Future<void> openLookup(
   ),
 );
 
+/// "2025-07-14" -> "14/07/2025", null nếu không phải ngày đầy đủ.
+String? _day(String iso) {
+  final d = DateTime.tryParse(iso);
+  return d == null ? null : DateFormat('dd/MM/yyyy').format(d);
+}
+
 /// "Nguồn: ..., ngày 14/07/2025".
 String sourceLine(AppLocalizations l, String source, String date) {
-  final day = DateTime.tryParse(date);
+  final day = _day(date);
   final when = date.isEmpty
       ? l.lookupNoDate
       : day == null
       ? l.lookupYear(date)
-      : l.lookupDate(DateFormat('dd/MM/yyyy').format(day));
+      : l.lookupDate(day);
   return '$source, $when';
 }
+
+typedef _Result = ({
+  String so,
+  CommunityNumber? spam,
+  CommunityKind? kind,
+  TrangTrangFile trangTrang,
+});
 
 /// Tra một số trong mọi dữ liệu đã có trên máy. Không gửi số đi đâu.
 class LookupScreen extends StatefulWidget {
@@ -49,7 +63,7 @@ class _LookupScreenState extends State<LookupScreen> {
   final _text = TextEditingController();
 
   /// Kết quả đang hiện, null khi chưa tra hoặc đang sửa số.
-  ({String so, CommunityNumber? spam, CommunityKind? kind})? _result;
+  _Result? _result;
 
   AppState get state => widget.state;
 
@@ -74,9 +88,12 @@ class _LookupScreenState extends State<LookupScreen> {
     FocusScope.of(context).unfocus();
     final spam = await state.db.community(so);
     final kind = await state.db.communityKind(so);
+    final trangTrang = await state.trangTrang();
     // Người dùng có thể đã sửa số trong lúc chờ.
     if (!mounted || normalizePhone(_text.text) != so) return;
-    setState(() => _result = (so: so, spam: spam, kind: kind));
+    setState(
+      () => _result = (so: so, spam: spam, kind: kind, trangTrang: trangTrang),
+    );
   }
 
   Future<void> _open(String link) async {
@@ -142,10 +159,7 @@ class _LookupScreenState extends State<LookupScreen> {
     );
   }
 
-  List<Widget> _show(
-    BuildContext context,
-    ({String so, CommunityNumber? spam, CommunityKind? kind}) r,
-  ) {
+  List<Widget> _show(BuildContext context, _Result r) {
     final l = context.l;
     final so = r.so;
     final fake = state.orgs.findFake(so);
@@ -154,8 +168,13 @@ class _LookupScreenState extends State<LookupScreen> {
     final rule = state.ruleFor(so);
     final allowed = state.whitelist.contains(so);
     final carrier = carrierOf(so);
+    final tt = r.trangTrang.find(so);
     final known =
-        fake != null || org != null || r.spam != null || r.kind != null;
+        fake != null ||
+        org != null ||
+        r.spam != null ||
+        r.kind != null ||
+        tt != null;
     final other = [
       if (mine != null)
         ListTile(
@@ -218,6 +237,18 @@ class _LookupScreenState extends State<LookupScreen> {
           child: ListTile(
             leading: const IconBadge(Icons.groups_outlined),
             title: Text(l.communityKind(k.soNguoiBao, kindLabel(l, k.loai))),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (tt != null) ...[
+        Card(
+          child: ListTile(
+            leading: const IconBadge(Icons.forum_outlined),
+            title: Text(l.lookupTrangTrang(tt.nhanXet, tt.loai)),
+            subtitle: Text(
+              l.lookupTrangTrangNote(_day(r.trangTrang.ngayQuet) ?? ''),
+            ),
           ),
         ),
         const SizedBox(height: 12),
