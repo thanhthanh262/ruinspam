@@ -7,7 +7,7 @@ import pathlib
 import re
 import sys
 
-QUYEN_DUOC_PHEP = {"INTERNET", "POST_NOTIFICATIONS"}
+QUYEN_DUOC_PHEP = {"INTERNET", "POST_NOTIFICATIONS", "SYSTEM_ALERT_WINDOW"}
 
 
 def kiem(root):
