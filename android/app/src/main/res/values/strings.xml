@@ -10,4 +10,24 @@
     <string name="warn_title">Số này đã bị báo là spam</string>
     <string name="warn_title_spam">Số này bị nhiều người báo là spam</string>
     <string name="warn_text">%1$s — %2$d người đã báo. App không chặn, bạn tự quyết định.</string>
+    <string name="suggest_name">Đặt tên, báo loại</string>
+    <string name="caller_channel">Tên người gọi</string>
+    <string name="caller_own">bạn đã ghi</string>
+    <string name="caller_maybe">Có thể là: %1$s</string>
+    <string name="caller_unverified">%1$d người báo, chưa xác minh. Đừng đọc mã OTP hay mật khẩu.</string>
+    <string name="caller_spam">%1$d người báo spam</string>
+    <string name="kind_quang_cao">Quảng cáo</string>
+    <string name="kind_lua_dao">Lừa đảo</string>
+    <string name="kind_doi_no">Đòi nợ</string>
+    <string name="kind_khac">Làm phiền khác</string>
+    <string name="kind_ngan_hang">Ngân hàng</string>
+    <string name="kind_chung_khoan">Chứng khoán</string>
+    <string name="kind_bao_hiem">Bảo hiểm</string>
+    <string name="kind_bat_dong_san">Bất động sản</string>
+    <string name="kind_benh_vien">Bệnh viện, phòng khám</string>
+    <string name="kind_giao_hang">Giao hàng</string>
+    <string name="kind_truong_hoc">Trường học</string>
+    <string name="kind_nha_mang">Nhà mạng</string>
+    <string name="kind_tuyen_dung">Tuyển dụng</string>
+    <string name="kind_cua_hang">Cửa hàng, dịch vụ</string>
 </resources>

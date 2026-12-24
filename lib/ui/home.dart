@@ -7,6 +7,7 @@ import '../services/store.dart';
 import 'common.dart';
 import 'log_tab.dart';
 import 'presets_tab.dart';
+import 'report_screen.dart';
 import 'rule_edit.dart';
 import 'rules_tab.dart';
 import 'settings_tab.dart';
@@ -36,8 +37,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (mounted) context.toast(context.l.proFailed);
       },
     );
-    _s.native.listen(onShared: _openShared, onUrl: _openUrl);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openShared());
+    _s.native.listen(
+      onShared: _openShared,
+      onUrl: _openUrl,
+      onNumber: _openNumber,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openShared();
+      _openNumber();
+    });
   }
 
   @override
@@ -66,6 +74,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (number != null && mounted) {
       await openRuleEditor(context, _s, widget.store, number: number);
     }
+  }
+
+  /// Người dùng bấm thông báo tên người gọi.
+  Future<void> _openNumber() async {
+    final number = await _s.native.takeNumber();
+    if (number == null || !mounted) return;
+    await openReport(context, _s, number: number, fromLog: true);
   }
 
   /// Người dùng bấm một liên kết lúc app đang mở.

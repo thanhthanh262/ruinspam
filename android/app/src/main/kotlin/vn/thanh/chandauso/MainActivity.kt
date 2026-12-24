@@ -19,12 +19,14 @@ class MainActivity : FlutterActivity() {
     private var pendingNotification: MethodChannel.Result? = null
     private var sharedText: String? = null
     private var pendingUrl: String? = null
+    private var pendingNumber: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Khi Activity được tạo lại thì intent cũ đã xử lý rồi.
         if (savedInstanceState == null) {
             sharedText = readShared(intent)
             pendingUrl = readUrl(intent)
+            pendingNumber = readNumber(intent)
         }
         super.onCreate(savedInstanceState)
     }
@@ -34,6 +36,11 @@ class MainActivity : FlutterActivity() {
         readUrl(intent)?.let {
             pendingUrl = it
             channel?.invokeMethod("urlReady", null)
+            return
+        }
+        readNumber(intent)?.let {
+            pendingNumber = it
+            channel?.invokeMethod("numberReady", null)
             return
         }
         sharedText = readShared(intent) ?: return
@@ -51,6 +58,7 @@ class MainActivity : FlutterActivity() {
                     "reload" -> { RuleStore.invalidate(); result.success(null) }
                     "takeSharedText" -> { result.success(sharedText); sharedText = null }
                     "takeUrl" -> { result.success(pendingUrl); pendingUrl = null }
+                    "takeNumber" -> { result.success(pendingNumber); pendingNumber = null }
                     "openUrl" -> result.success(openUrl(call.arguments as? String))
                     "legacy" -> result.success(
                         mapOf(
@@ -136,6 +144,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** Số vừa gọi, khi người dùng bấm thông báo tên người gọi. */
+    private fun readNumber(intent: Intent?): String? =
+        if (intent?.action == ACTION_SHOW_NUMBER) intent.getStringExtra(EXTRA_NUMBER)?.take(32) else null
+
     /** Văn bản hoặc vCard chứa số điện thoại, từ thông báo gợi ý hoặc nút Chia sẻ. */
     private fun readShared(intent: Intent?): String? = when (intent?.action) {
         ACTION_BLOCK_SIMILAR -> intent.getStringExtra(EXTRA_NUMBER)
@@ -164,6 +176,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val ACTION_BLOCK_SIMILAR = "vn.thanh.chandauso.BLOCK_SIMILAR"
+        const val ACTION_SHOW_NUMBER = "vn.thanh.chandauso.SHOW_NUMBER"
         const val EXTRA_NUMBER = "number"
         private const val REQ_ROLE = 4101
         private const val REQ_NOTIFY = 4102

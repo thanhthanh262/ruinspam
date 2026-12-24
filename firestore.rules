@@ -64,9 +64,17 @@ service cloud.firestore {
           && soHopLe(d.so)
           && id == d.tai_khoan + '_' + d.so
           && d.nguon in ['cuoc_goi', 'nhap_tay']
-          && d.nhan in ['quang_cao', 'lua_dao', 'doi_no', 'khac']
           && d.phan_bien is bool
+          && (d.nhan in ['quang_cao', 'lua_dao', 'doi_no', 'khac']
+              || laLoai(d.nhan) && d.phan_bien)
           && d.ngay == request.time;
+      }
+      // Phải trùng callerKinds trong lib/models/caller.dart. Báo loại không
+      // phải báo spam nên bắt buộc phan_bien.
+      function laLoai(nhan) {
+        return nhan in ['ngan_hang', 'chung_khoan', 'bao_hiem', 'bat_dong_san',
+            'benh_vien', 'giao_hang', 'truong_hoc', 'nha_mang', 'tuyen_dung',
+            'cua_hang'];
       }
       function daDem(d) {
         return getAfter(/databases/$(database)/documents/accounts/$(d.tai_khoan))

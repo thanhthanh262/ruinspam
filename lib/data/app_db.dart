@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/caller.dart';
 import '../models/community.dart';
 import '../models/phone.dart';
 import '../models/rule.dart';
@@ -74,6 +75,16 @@ class AppDb {
         nhan TEXT NOT NULL,
         cap_nhat INTEGER NOT NULL)''',
     ],
+    [
+      '''CREATE TABLE callers(
+        so TEXT PRIMARY KEY,
+        ten TEXT NOT NULL,
+        loai TEXT)''',
+      '''CREATE TABLE community_kinds(
+        so TEXT PRIMARY KEY,
+        so_nguoi_bao INTEGER NOT NULL,
+        loai TEXT NOT NULL)''',
+    ],
   ];
 
   static Future<void> _migrate(Database db, int from, int to) async {
@@ -117,24 +128,30 @@ class AppDb {
       });
 
   /// Nhập bản sao lưu: bỏ qua mục đã có. Hoặc vào hết, hoặc không vào gì.
-  Future<void> merge(Iterable<Rule> rules, Iterable<String> allowed) =>
-      db.transaction((t) async {
-        final b = t.batch();
-        for (final r in rules) {
-          b.insert(
-            'rules',
-            r.toMap(),
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
-        }
-        for (final n in allowed) {
-          b.insert('whitelist', {
-            'so': normalizePhone(n),
-            'ngay_them': _now(),
-          }, conflictAlgorithm: ConflictAlgorithm.ignore);
-        }
-        await b.commit(noResult: true);
-      });
+  Future<void> merge(
+    Iterable<Rule> rules,
+    Iterable<String> allowed, [
+    Iterable<Caller> callers = const [],
+  ]) => db.transaction((t) async {
+    final b = t.batch();
+    for (final r in rules) {
+      b.insert('rules', r.toMap(), conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
+    for (final n in allowed) {
+      b.insert('whitelist', {
+        'so': normalizePhone(n),
+        'ngay_them': _now(),
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
+    for (final c in callers) {
+      b.insert(
+        'callers',
+        c.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await b.commit(noResult: true);
+  });
 
   // ---- whitelist ----
 
@@ -153,6 +170,22 @@ class AppDb {
     where: 'so = ?',
     whereArgs: [normalizePhone(number)],
   );
+
+  // ---- tên và loại người dùng tự ghi ----
+
+  Future<List<Caller>> callers() async => (await db.query(
+    'callers',
+    orderBy: 'ten COLLATE NOCASE, so',
+  )).map(Caller.fromMap).toList();
+
+  /// Bỏ trống cả tên lẫn loại thì xoá.
+  Future<void> saveCaller(Caller c) => c.isEmpty
+      ? db.delete('callers', where: 'so = ?', whereArgs: [c.so])
+      : db.insert(
+          'callers',
+          c.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
 
   // ---- nhật ký ----
 
@@ -201,19 +234,29 @@ class AppDb {
   // ---- kho số cộng đồng ----
 
   /// Thay toàn bộ kho trong một transaction: hoặc vào hết, hoặc giữ bản cũ.
-  Future<void> replaceCommunity(Iterable<CommunityNumber> numbers) =>
-      db.transaction((t) async {
-        await t.delete('community_numbers');
-        final b = t.batch();
-        for (final n in numbers) {
-          b.insert(
-            'community_numbers',
-            n.toMap(),
-            conflictAlgorithm: ConflictAlgorithm.replace,
-          );
-        }
-        await b.commit(noResult: true);
-      });
+  Future<void> replaceCommunity(
+    Iterable<CommunityNumber> numbers, [
+    Iterable<CommunityKind> kinds = const [],
+  ]) => db.transaction((t) async {
+    await t.delete('community_numbers');
+    await t.delete('community_kinds');
+    final b = t.batch();
+    for (final n in numbers) {
+      b.insert(
+        'community_numbers',
+        n.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    for (final k in kinds) {
+      b.insert(
+        'community_kinds',
+        k.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await b.commit(noResult: true);
+  });
 
   /// Thông tin cộng đồng về [number], null nếu kho không có số này.
   Future<CommunityNumber?> community(String number) async {
@@ -226,8 +269,21 @@ class AppDb {
     return rows.isEmpty ? null : CommunityNumber.fromMap(rows.first);
   }
 
+  Future<CommunityKind?> communityKind(String number) async {
+    final rows = await db.query(
+      'community_kinds',
+      where: 'so = ?',
+      whereArgs: [normalizePhone(number)],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : CommunityKind.fromMap(rows.first);
+  }
+
   Future<int> communityCount() async {
-    final r = await db.rawQuery('SELECT COUNT(*) FROM community_numbers');
+    final r = await db.rawQuery(
+      'SELECT (SELECT COUNT(*) FROM community_numbers)'
+      ' + (SELECT COUNT(*) FROM community_kinds)',
+    );
     return Sqflite.firstIntValue(r) ?? 0;
   }
 

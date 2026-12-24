@@ -87,6 +87,20 @@ Suy giảm theo thời gian là bắt buộc: số bị thu hồi rồi cấp l�
 | 2 đến dưới 6 | `nghi_ngo` | Hiện màn hình cảnh báo, vẫn đổ chuông |
 | Từ 6 | `spam` | Cảnh báo đậm, vẫn đổ chuông |
 
+## Loại người gọi
+
+Ngoài báo spam, người dùng báo được một số là ngân hàng, chứng khoán, bệnh viện, giao hàng... Danh sách mã nằm ở `callerKinds` (`lib/models/caller.dart`) và phải trùng `firestore.rules`, `functions/scoring.py`, `CallerInfo.kt`; `tool/test_scoring.py` kiểm điều này.
+
+- **Ghi:** dùng chung collection `reports`, vẫn một báo cáo cho mỗi số và chung hạn mức. `nhan` là loại, `phan_bien` bắt buộc `true` để không bộ chấm điểm nào tính nhầm thành báo spam.
+- **Chấm:** `tong_hop_loai`. Cần 3 tài khoản cùng loại, trọng số từ 2, và chiếm ít nhất 75% trọng số tính cả báo spam. Số đã có nhãn spam thì không có loại.
+- **Xuất:** khoá `loai` trong `community.json`, tách khỏi `numbers` để bản app cũ vẫn đọc được. Trên máy là bảng `community_kinds`.
+- **Hiện:** luôn là "Có thể là", kèm số người báo và "chưa xác minh". Ba tài khoản giả vẫn đủ để gắn loại sai cho một số, nên không được trình bày như xác nhận an toàn.
+- Không có loại công an hay cơ quan nhà nước, vì đó là vai kẻ lừa đảo hay đóng nhất.
+
+Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy và trong file sao lưu, không có đường gửi lên server.
+
+**Thứ tự phát hành:** bộ chấm điểm mới phải lên `main` và `firestore.rules` mới phải được deploy trước khi app gửi được loại. Chưa deploy thì app báo lỗi khi gửi, còn tên và loại vẫn lưu trên máy.
+
 ## Hiển thị lúc có cuộc gọi
 
 Tài liệu Android khuyên app làm caller ID thì mở một activity từ `onScreenCall()`. Nội dung: số, số người đã báo, nhãn, và nút "Không phải spam" để phản biện ngay.

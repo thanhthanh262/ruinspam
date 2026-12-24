@@ -64,19 +64,20 @@ def _ms(t):
 
 
 def dung_kho(bao_caos, now_ms):
-    """Gộp báo cáo theo số, bỏ số chưa đủ điều kiện gắn nhãn."""
+    """Gộp báo cáo theo số, bỏ số chưa đủ điều kiện. Trả (số spam, loại)."""
     theo_so = {}
     for b in bao_caos:
         theo_so.setdefault(scoring.chuan_hoa(b["so"]), []).append(b)
-    ket_qua = []
+    numbers, loai = [], []
     for so in sorted(theo_so):
-        r = scoring.tong_hop(so, theo_so[so], now_ms)
-        if r:
-            ket_qua.append(r)
-    return ket_qua
+        if r := scoring.tong_hop(so, theo_so[so], now_ms):
+            numbers.append(r)
+        elif r := scoring.tong_hop_loai(so, theo_so[so], now_ms):
+            loai.append(r)
+    return numbers, loai
 
 
-def version_moi(numbers):
+def version_moi(numbers, loai):
     cu = out / "community.json"
     if not cu.exists():
         return 1
@@ -84,7 +85,7 @@ def version_moi(numbers):
         truoc = json.loads(cu.read_text("utf-8"))
     except ValueError:
         return 1
-    if truoc.get("numbers") == numbers:
+    if truoc.get("numbers") == numbers and truoc.get("loai", []) == loai:
         return truoc.get("version", 1)
     return truoc.get("version", 0) + 1
 
@@ -99,8 +100,10 @@ def main():
         sys.exit("cần --reports hoặc --firestore")
 
     now = args.now or int(time.time() * 1000)
-    numbers = dung_kho(doc_bao_cao(args), now)
-    kho = {"schema": 1, "version": version_moi(numbers), "numbers": numbers}
+    numbers, loai = dung_kho(doc_bao_cao(args), now)
+    # `loai` là khoá riêng để bản app cũ, vốn chỉ đọc `numbers`, vẫn chạy.
+    kho = {"schema": 1, "version": version_moi(numbers, loai),
+           "numbers": numbers, "loai": loai}
     data = (
         json.dumps(kho, ensure_ascii=False, separators=(",", ":")) + "\n"
     ).encode()
@@ -111,7 +114,7 @@ def main():
     (out / "manifest.json").write_bytes(
         (json.dumps(manifest, indent=2) + "\n").encode()
     )
-    print(f"{len(numbers)} số, version {kho['version']}")
+    print(f"{len(numbers)} số spam, {len(loai)} số có loại, version {kho['version']}")
 
 
 if __name__ == "__main__":

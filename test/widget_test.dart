@@ -172,6 +172,13 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    await tap(t, find.text('Quảng cáo'));
+    await t.scrollUntilVisible(
+      find.text('Gửi báo cáo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
     await tap(t, find.text('Gửi báo cáo'));
     await t.enterText(find.widgetWithText(TextField, 'Email'), 'a@b.vn');
     final password = find.widgetWithText(TextField, 'Mật khẩu');
@@ -200,6 +207,36 @@ void main() {
     expect(find.text('0868 123 456'), findsOneWidget);
     await tap(t, find.byTooltip('Luôn cho phép số này'));
     expect(state.whitelist, ['0868123456']);
+  });
+
+  testWidgets('đặt tên từ nhật ký, tên hiện thay cho số', (t) async {
+    await pump(t);
+    await t.runAsync(() async {
+      await state.db.db.insert('seen_log', {
+        'so': '0877123456',
+        'thoi_gian': DateTime.now().millisecondsSinceEpoch,
+      });
+      await state.resume();
+    });
+    await tap(t, find.text('Nhật ký'));
+    expect(find.text('Chưa chặn cuộc gọi nào'), findsOneWidget);
+    await tap(t, find.text('Mọi cuộc gọi'));
+    await tap(t, find.text('0877 123 456'));
+    await t.enterText(find.widgetWithText(TextField, 'Tên bạn đặt'), 'Anh Ba');
+    await tap(t, find.text('Giao hàng'));
+    await t.ensureVisible(find.text('Lưu trên máy'));
+    await t.pumpAndSettle();
+    await tap(t, find.text('Lưu trên máy'));
+    expect(find.text('Anh Ba'), findsOneWidget);
+    expect(find.textContaining('0877 123 456 · Giao hàng'), findsOneWidget);
+    expect(native.notificationRequests, 1);
+  });
+
+  testWidgets('bấm thông báo người gọi thì mở đúng số', (t) async {
+    native.number = '0877123456';
+    await pump(t);
+    expect(find.text('Đặt tên hoặc báo số'), findsOneWidget);
+    expect(find.text('0877123456'), findsOneWidget);
   });
 
   for (final (name, brightness) in [
@@ -237,6 +274,7 @@ void main() {
         ('Chẩn đoán', 80.0),
         ('Đăng nhập', -80.0),
         ('Số luôn cho phép', -80.0),
+        ('Đặt tên hoặc báo số', 80.0),
       ]) {
         await t.scrollUntilVisible(
           find.text(page),

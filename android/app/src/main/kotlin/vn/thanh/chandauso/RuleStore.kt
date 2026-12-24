@@ -2,6 +2,7 @@ package vn.thanh.chandauso
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 
@@ -10,7 +11,7 @@ class Verdict(
     val pattern: String?,
     val skipCallLog: Boolean,
     val suggest: Boolean,
-    val warn: Warn? = null,
+    val caller: CallerInfo? = null,
 )
 
 /** Số không bị chặn nhưng đã bị cộng đồng báo spam. Chỉ dùng để cảnh báo. */
@@ -41,33 +42,42 @@ class RuleStore(private val context: Context) {
             else -> rule
         }
         val blocked = rule.takeIf { s.enabled && n !in s.allowed }
-        val warn = if (blocked == null && s.enabled && n != null) community(n) else null
+        val caller = if (blocked == null && s.enabled && !n.isNullOrEmpty()) identify(n) else null
         write {
             insert("seen_log", null, row(n, state))
             execSQL("DELETE FROM seen_log WHERE id <= (SELECT MAX(id) FROM seen_log) - 50")
             if (blocked != null) insert("block_log", null, row(n, blocked))
         }
-        // Đã cảnh báo thì thôi gợi ý: một cuộc gọi không nên sinh hai thông báo.
-        val suggest = s.enabled && s.suggest && state == null && warn == null
-        return Verdict(blocked, s.skipCallLog, suggest, warn)
+        // Đã hiện tên hoặc cảnh báo thì thôi gợi ý: một cuộc gọi không nên sinh hai thông báo.
+        val suggest = s.enabled && s.suggest && state == null && caller == null
+        return Verdict(blocked, s.skipCallLog, suggest, caller)
+    }
+
+    /** Điều app biết về [number], null nếu không biết gì. */
+    private fun identify(number: String): CallerInfo? {
+        val own = lookup("SELECT ten, loai FROM callers WHERE so = ?", number) {
+            it.getString(0) to it.getString(1)
+        }
+        val warn = lookup(
+            "SELECT so_nguoi_bao, nhan, trang_thai FROM community_numbers WHERE so = ?", number,
+        ) { Warn(number, it.getInt(0), it.getString(1), it.getString(2) == "spam") }
+        val kind = lookup("SELECT loai, so_nguoi_bao FROM community_kinds WHERE so = ?", number) {
+            it.getString(0) to it.getInt(1)
+        }
+        return CallerInfo(number, own?.first, own?.second, warn, kind?.first, kind?.second ?: 0)
+            .takeIf { it.source != null }
     }
 
     /**
-     * Tra kho số cộng đồng. Bảng có thể chưa tồn tại nếu người dùng nâng cấp app
+     * Đọc một dòng theo số. Bảng có thể chưa tồn tại nếu người dùng nâng cấp app
      * mà chưa mở lần nào, nên mọi lỗi đều coi như không có thông tin về số này.
      */
-    private fun community(number: String): Warn? = try {
+    private fun <T> lookup(sql: String, number: String, read: (Cursor) -> T): T? = try {
         open()?.use { db ->
-            db.rawQuery(
-                "SELECT so_nguoi_bao, nhan, trang_thai FROM community_numbers WHERE so = ?",
-                arrayOf(number),
-            ).use {
-                if (!it.moveToNext()) null
-                else Warn(number, it.getInt(0), it.getString(1), it.getString(2) == "spam")
-            }
+            db.rawQuery(sql, arrayOf(number)).use { if (it.moveToNext()) read(it) else null }
         }
     } catch (e: Exception) {
-        Log.w("RuleStore", "Không tra được kho cộng đồng", e)
+        Log.w("RuleStore", "Không tra được thông tin số", e)
         null
     }
 

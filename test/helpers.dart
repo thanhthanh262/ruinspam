@@ -12,16 +12,20 @@ class FakeNative implements Native {
   int reloads = 0;
   void Function()? onShared;
   void Function()? onUrl;
+  void Function()? onNumber;
   String? url;
   String? opened;
+  String? number;
 
   @override
   void listen({
     required void Function() onShared,
     required void Function() onUrl,
+    required void Function() onNumber,
   }) {
     this.onShared = onShared;
     this.onUrl = onUrl;
+    this.onNumber = onNumber;
   }
 
   @override
@@ -48,6 +52,13 @@ class FakeNative implements Native {
     final u = url;
     url = null;
     return u;
+  }
+
+  @override
+  Future<String?> takeNumber() async {
+    final n = number;
+    number = null;
+    return n;
   }
 
   @override

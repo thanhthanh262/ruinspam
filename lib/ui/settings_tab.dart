@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
 import '../data/backup.dart';
+import '../models/caller.dart';
 import '../models/phone.dart';
 import '../services/auth.dart';
 import '../services/store.dart';
@@ -121,6 +122,11 @@ class SettingsTab extends StatelessWidget {
             l.whitelist,
             () => _push(context, WhitelistScreen(state: state)),
           ),
+          link(
+            Icons.badge_outlined,
+            l.callers,
+            () => _push(context, CallersScreen(state: state)),
+          ),
         ]),
         SectionTitle(l.settingsLink),
         TileGroup([
@@ -135,7 +141,7 @@ class SettingsTab extends StatelessWidget {
           link(
             Icons.flag_outlined,
             l.reportTitle,
-            () => _push(context, ReportScreen(state: state)),
+            () => openReport(context, state),
           ),
           ListTile(
             leading: const IconBadge(Icons.groups_outlined),
@@ -238,6 +244,46 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           child: Text(l.delete),
         ),
       ],
+    );
+  }
+}
+
+class CallersScreen extends StatelessWidget {
+  const CallersScreen({super.key, required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return AppPage(
+      title: l.callers,
+      body: ListenableBuilder(
+        listenable: state,
+        builder: (_, _) => state.callers.isEmpty
+            ? EmptyState(
+                icon: Icons.badge_outlined,
+                title: l.callersEmptyTitle,
+                body: l.callersEmpty,
+              )
+            : ListView(
+                padding: pagePadding(context),
+                children: [
+                  TileGroup([
+                    for (final c in state.callers)
+                      ListTile(
+                        title: Text(callerTitle(l, c, c.so)),
+                        subtitle: Text(callerSubtitle(l, c)),
+                        onTap: () => openReport(context, state, number: c.so),
+                        trailing: IconButton(
+                          tooltip: l.delete,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => state.saveCaller(Caller(so: c.so)),
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
+      ),
     );
   }
 }

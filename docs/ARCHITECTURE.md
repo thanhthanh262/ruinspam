@@ -15,7 +15,9 @@ Service phải chạy được khi app không mở, và Android cho tối đa 5 
 | Trạng thái, giới hạn Free | `lib/app_state.dart` |
 | So khớp bằng trie | `PrefixMatcher.kt` |
 | Đọc DB, quyết định, ghi nhật ký | `RuleStore.kt` |
-| Trả lời hệ thống, thông báo gợi ý và cảnh báo | `BlockScreeningService.kt` |
+| Trả lời hệ thống, thông báo tên người gọi, gợi ý và cảnh báo | `BlockScreeningService.kt` |
+| Tên và loại tự ghi, danh sách loại | `lib/models/caller.dart` |
+| Chọn thứ để hiện khi có cuộc gọi | `CallerInfo.kt` |
 | Kho số cộng đồng (tải, kiểm băm) | `lib/data/community.dart` |
 
 ## Quy ước phải giữ giống nhau ở Dart và Kotlin

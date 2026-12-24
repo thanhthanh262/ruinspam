@@ -46,7 +46,8 @@ Keystore và service account JSON nằm ngoài repo, tại `C:\Users\thanh.ptt\K
 | `settings.pro` | `'1'` nếu đã mua | Không | Không — xem R1 |
 | `block_log`, `seen_log` | Số điện thoại + thời điểm. `seen_log` giữ 50 dòng gần nhất | **Có** | Không rời máy. Nằm trong sao lưu thủ công của người dùng (`lib/data/backup.dart`) |
 | `whitelist` | Số người dùng tự thêm | **Có** | Như trên |
-| `community_numbers` | Kho công khai đã tải về | Không | — |
+| `callers` | Tên và loại người dùng tự ghi cho một số | **Có** | Như trên. Tên không có đường gửi đi |
+| `community_numbers`, `community_kinds` | Kho công khai đã tải về | Không | — |
 
 Không có gì trong nhóm này được gửi đi, trừ khi người dùng chủ động gửi báo cáo (F2) hoặc
 tự xuất file sao lưu rồi chia sẻ.

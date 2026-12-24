@@ -39,13 +39,62 @@ class BlockScreeningService : CallScreeningService() {
         }
         respondToCall(details, response.build())
         if (verdict.suggest && !number.isNullOrBlank()) suggest(number)
-        verdict.warn?.let(::warn)
+        verdict.caller?.let(::show)
     }
 
     /**
-     * Cảnh báo số đã bị cộng đồng báo spam. Cố ý không chặn: dữ liệu cộng đồng
-     * có thể sai, mà chặn nhầm thì người dùng mất một cuộc gọi thật.
+     * Hiện tên, loại hoặc cảnh báo spam của số đang gọi. Cố ý không chặn: dữ liệu
+     * cộng đồng có thể sai, mà chặn nhầm thì người dùng mất một cuộc gọi thật.
      */
+    private fun show(c: CallerInfo) {
+        val spam = c.warn?.let { getString(R.string.caller_spam, it.reports) }
+        val own = CallerInfo.kindLabel(c.ownKind)?.let(::getString)
+        when (c.source) {
+            CallerInfo.Source.NAME ->
+                notifyCaller(c.number, c.name!!, listOfNotNull(c.number, own, spam))
+            CallerInfo.Source.OWN_KIND ->
+                notifyCaller(c.number, own!!, listOfNotNull(c.number, getString(R.string.caller_own), spam))
+            CallerInfo.Source.SPAM -> warn(c.warn!!)
+            CallerInfo.Source.COMMUNITY_KIND -> notifyCaller(
+                c.number,
+                getString(R.string.caller_maybe, getString(CallerInfo.kindLabel(c.communityKind)!!)),
+                listOf(c.number, getString(R.string.caller_unverified, c.kindReports)),
+            )
+            null -> Unit
+        }
+    }
+
+    private fun notifyCaller(number: String, title: String, lines: List<String>) {
+        if (!canNotify()) return
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CALLER_CHANNEL, getString(R.string.caller_channel), NotificationManager.IMPORTANCE_HIGH)
+                // Máy đang đổ chuông rồi, không kêu hay rung thêm.
+                .apply { setSound(null, null); enableVibration(false) }
+        )
+        val text = lines.joinToString(" · ")
+        nm.notify(
+            number.hashCode() + 1,
+            Notification.Builder(this, CALLER_CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .setContentIntent(open(MainActivity.ACTION_SHOW_NUMBER, number))
+                .build()
+        )
+    }
+
+    private fun open(action: String, number: String): PendingIntent = PendingIntent.getActivity(
+        this, number.hashCode(),
+        Intent(this, MainActivity::class.java)
+            .setAction(action)
+            .putExtra(MainActivity.EXTRA_NUMBER, number)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     private fun warn(w: Warn) {
         if (!canNotify()) return
         val nm = getSystemService(NotificationManager::class.java)
@@ -60,6 +109,7 @@ class BlockScreeningService : CallScreeningService() {
                 .setContentTitle(getString(title))
                 .setContentText(getString(R.string.warn_text, w.number, w.reports))
                 .setAutoCancel(true)
+                .setContentIntent(open(MainActivity.ACTION_SHOW_NUMBER, w.number))
                 .build()
         )
     }
@@ -74,23 +124,20 @@ class BlockScreeningService : CallScreeningService() {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.suggest_channel), NotificationManager.IMPORTANCE_LOW)
         )
-        val open = Intent(this, MainActivity::class.java)
-            .setAction(MainActivity.ACTION_BLOCK_SIMILAR)
-            .putExtra(MainActivity.EXTRA_NUMBER, number)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val id = number.hashCode()
         nm.notify(
-            id,
+            number.hashCode(),
             Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(getString(R.string.suggest_title))
                 .setContentText(getString(R.string.suggest_text, number))
                 .setAutoCancel(true)
-                .setContentIntent(
-                    PendingIntent.getActivity(
-                        this, id, open,
-                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                    )
+                .setContentIntent(open(MainActivity.ACTION_BLOCK_SIMILAR, number))
+                .addAction(
+                    Notification.Action.Builder(
+                        null,
+                        getString(R.string.suggest_name),
+                        open(MainActivity.ACTION_SHOW_NUMBER, number),
+                    ).build()
                 )
                 .build()
         )
@@ -99,5 +146,6 @@ class BlockScreeningService : CallScreeningService() {
     private companion object {
         const val CHANNEL = "suggest"
         const val WARN_CHANNEL = "warn"
+        const val CALLER_CHANNEL = "caller"
     }
 }

@@ -23,6 +23,14 @@ HE_SO_TAI_KHOAN_MOI = 0.3
 NHAN_HOP_LE = ("quang_cao", "lua_dao", "doi_no", "khac")
 NHAN_MAC_DINH = "khac"
 
+# Loại người gọi. Phải trùng callerKinds trong lib/models/caller.dart.
+LOAI_HOP_LE = (
+    "ngan_hang", "chung_khoan", "bao_hiem", "bat_dong_san", "benh_vien",
+    "giao_hang", "truong_hoc", "nha_mang", "tuyen_dung", "cua_hang",
+)
+# Một loại phải chiếm chừng này trọng số, tính cả báo spam, mới được công bố.
+TI_LE_DONG_THUAN = 0.75
+
 # Không bao giờ gắn nhãn, dù bao nhiêu người báo: gọi gấp mà bị cảnh báo thì
 # nguy hiểm. Danh sách này phải mở rộng thêm tổng đài nhà mạng và ngân hàng.
 ALLOWLIST = frozenset({"113", "114", "115", "111"})
@@ -78,6 +86,10 @@ def tong_hop(so, bao_caos, now_ms):
     bao, phan = {}, {}
     phieu_nhan = {}
     for b in bao_caos:
+        # Loại không cộng mà cũng không trừ điểm spam: telesales chứng khoán
+        # vừa đúng là chứng khoán vừa làm phiền.
+        if b.get("nhan") in LOAI_HOP_LE:
+            continue
         w = trong_so(b, now_ms)
         if w <= 0.0:
             continue
@@ -105,6 +117,37 @@ def tong_hop(so, bao_caos, now_ms):
         "nhan": _nhan_nhieu_phieu(phieu_nhan.values()),
         "cap_nhat": max(b["ngay"] for b in bao_caos),
     }
+
+
+def tong_hop_loai(so, bao_caos, now_ms):
+    """Loại người gọi được hầu hết người báo chọn, None nếu chưa đủ căn cứ.
+
+    Ngặt hơn báo spam vì sai ở đây nguy hiểm hơn: kẻ lừa đảo muốn số của mình
+    hiện là "Ngân hàng". Số đã bị gắn nhãn spam thì không có loại, và báo spam
+    được tính là phiếu chống.
+    """
+    if so in ALLOWLIST or tong_hop(so, bao_caos, now_ms):
+        return None
+    phieu = {}
+    for b in bao_caos:
+        loai = b.get("nhan") if b.get("nhan") in LOAI_HOP_LE else None
+        if loai is None and b.get("phan_bien"):
+            continue
+        w = trong_so(b, now_ms)
+        if w > phieu.get(b["tai_khoan"], (0.0, None))[0]:
+            phieu[b["tai_khoan"]] = (w, loai)
+    diem, dem = {}, {}
+    for w, loai in phieu.values():
+        diem[loai] = diem.get(loai, 0.0) + w
+        dem[loai] = dem.get(loai, 0) + 1
+    for loai in LOAI_HOP_LE:
+        if (
+            dem.get(loai, 0) >= TOI_THIEU_NGUOI_BAO
+            and round(diem[loai], 3) >= MOC_NGHI_NGO
+            and diem[loai] >= TI_LE_DONG_THUAN * sum(diem.values())
+        ):
+            return {"so": so, "nguoi_bao": dem[loai], "loai": loai}
+    return None
 
 
 def _nhan_nhieu_phieu(nhans):

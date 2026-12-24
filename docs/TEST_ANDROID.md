@@ -22,6 +22,13 @@ Máy: ____________ Android: ____ Ngày: ________
 - [ ] Danh bạ → Chia sẻ liên hệ → "Chặn số tương tự": mở đúng số.
 - [ ] Nhập sai độ dài hoặc quy tắc trùng: có cảnh báo, không lưu được.
 
+## Tên người gọi
+- [ ] Nhật ký → Mọi cuộc gọi → bấm số vừa gọi, đặt tên, bấm "Lưu trên máy". Gọi lại khi màn hình đang mở: tên hiện ngay lúc đổ chuông.
+- [ ] Như trên khi máy khoá màn hình. Ghi lại: tên có thấy được lúc đổ chuông không, hay chỉ thấy sau khi cúp máy.
+- [ ] Bấm thông báo tên: mở đúng số đó.
+- [ ] Chỉ chọn loại, không đặt tên: tiêu đề là loại.
+- [ ] Xoá trong Cài đặt → Số đã đặt tên rồi gọi lại: không còn hiện tên.
+
 ## Nâng cấp và quyền
 - [ ] Cài đè lên bản Kotlin 1.0 (cùng khoá ký): danh sách đầu số cũ còn đủ.
 - [ ] Đổi ứng dụng sàng lọc cuộc gọi trong Cài đặt máy, quay lại app: cảnh báo đỏ xuất hiện.
