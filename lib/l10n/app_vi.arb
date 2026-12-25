@@ -262,6 +262,8 @@
   "overlayTitle": "Tên trên màn hình cuộc gọi",
   "overlayOn": "Đang bật",
   "overlayOff": "Đang dùng thông báo. Bấm rồi chọn Chặn đầu số để cấp quyền.",
+  "callerMaybe": "Có thể là: {kind}",
+  "@callerMaybe": { "placeholders": { "kind": { "type": "String" } } },
   "callers": "Số đã đặt tên",
   "callersEmptyTitle": "Chưa đặt tên số nào",
   "callersEmpty": "Mở Nhật ký, bấm vào một số để đặt tên hoặc chọn loại người gọi.",

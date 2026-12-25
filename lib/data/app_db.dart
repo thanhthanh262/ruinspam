@@ -299,6 +299,15 @@ class AppDb {
     return rows.isEmpty ? null : CommunityKind.fromMap(rows.first);
   }
 
+  /// Toàn bộ kho, để nạp sẵn vào iPhone.
+  Future<List<CommunityNumber>> communityNumbers() async =>
+      (await db.query('community_numbers'))
+          .map(CommunityNumber.fromMap)
+          .toList();
+
+  Future<List<CommunityKind>> communityKinds() async =>
+      (await db.query('community_kinds')).map(CommunityKind.fromMap).toList();
+
   Future<int> communityCount() async {
     final r = await db.rawQuery(
       'SELECT (SELECT COUNT(*) FROM community_numbers)'

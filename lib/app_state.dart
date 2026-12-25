@@ -5,6 +5,7 @@ import 'data/backup.dart';
 import 'data/community.dart';
 import 'data/org.dart';
 import 'data/presets.dart';
+import 'models/call_plan.dart';
 import 'models/caller.dart';
 import 'models/community.dart';
 import 'models/org.dart';
@@ -12,6 +13,7 @@ import 'models/phone.dart';
 import 'models/rule.dart';
 import 'models/trang_trang.dart';
 import 'services/auth.dart';
+import 'services/call_directory.dart';
 import 'services/native.dart';
 import 'services/report.dart';
 
@@ -29,6 +31,8 @@ class AppState extends ChangeNotifier {
     this.reportClient,
     this.auth,
     this.communityOn = true,
+    this.directory,
+    this.callerNames,
   });
 
   static const freeRules = 3;
@@ -51,6 +55,20 @@ class AppState extends ChangeNotifier {
 
   /// Tắt thì app không có tài khoản, báo cáo hay kho cộng đồng.
   final bool communityOn;
+
+  /// Chỉ có trên iPhone: danh sách số nạp sẵn thay cho service của Android.
+  final CallDirectory? directory;
+
+  /// Chữ hiện khi có cuộc gọi, theo số. Chỉ cần khi có [directory].
+  final Map<String, String> Function(
+    Iterable<Caller>,
+    Iterable<CommunityNumber>,
+    Iterable<CommunityKind>,
+  )?
+  callerNames;
+
+  /// iOS không cho app biết cuộc gọi nào đã tới hay đã bị chặn.
+  bool get hasCallLog => directory == null;
 
   List<Rule> _all = [];
   List<String> whitelist = [];
@@ -106,6 +124,7 @@ class AppState extends ChangeNotifier {
 
   /// Đọc lại những thứ có thể đổi lúc app ở nền: quyền và nhật ký.
   Future<void> resume() async {
+    await directory?.resume();
     role = await native.roleStatus();
     overlay = await native.canOverlay();
     log = await db.log();
@@ -316,10 +335,29 @@ class AppState extends ChangeNotifier {
     callers = await db.callers();
     _settings = await db.settings();
     communityCount = await db.communityCount();
+    await _syncDirectory();
     role = await native.roleStatus();
     overlay = await native.canOverlay();
     await native.reload();
     notifyListeners();
+  }
+
+  Future<void> _syncDirectory() async {
+    final d = directory;
+    if (d == null) return;
+    final active = _all.where((r) => r.batTat && r.chanGoi);
+    await d.sync(
+      CallPlan.of(enabled ? active : const [], [
+        ...whitelist,
+        ..._trusted.where(trusts),
+      ]),
+      callerNames?.call(
+            callers,
+            await db.communityNumbers(),
+            await db.communityKinds(),
+          ) ??
+          const {},
+    );
   }
 
   Future<void> saveRule(Rule r) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -9,9 +10,11 @@ import 'data/org.dart';
 import 'data/presets.dart';
 import 'l10n/app_localizations.dart';
 import 'services/auth.dart';
+import 'services/call_directory.dart';
 import 'services/native.dart';
 import 'services/report.dart';
 import 'services/store.dart';
+import 'ui/caller_names.dart';
 import 'ui/home.dart';
 import 'ui/onboarding.dart';
 import 'ui/theme.dart';
@@ -27,9 +30,12 @@ Future<void> main() async {
     load: () async => (await db.settings())['session'],
     save: (s) => db.setSetting('session', s),
   );
+  final directory = defaultTargetPlatform == TargetPlatform.iOS
+      ? CallDirectory()
+      : null;
   final state = AppState(
     db,
-    Native(),
+    directory == null ? Native() : IosNative(directory),
     PresetRepository(cacheDir: dir.path),
     communityRepo: communityEnabled ? CommunityRepository(auth) : null,
     communityOn: communityEnabled,
@@ -37,6 +43,13 @@ Future<void> main() async {
     loadTrangTrang: () => rootBundle.loadString('assets/trang-trang.json'),
     reportClient: ReportClient(auth),
     auth: auth,
+    directory: directory,
+    callerNames: (own, spam, kinds) => callerNames(
+      lookupAppLocalizations(const Locale('vi')),
+      own,
+      spam,
+      kinds,
+    ),
   );
   await state.init();
   // App có thể được mở từ một liên kết trong tin nhắn thay vì từ biểu tượng.
