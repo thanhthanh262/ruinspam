@@ -326,7 +326,6 @@ void main() {
       for (final (reason, called, nguon) in [
         ('Tôi đã nghe máy, không phải cuộc gọi rác', false, 'nhap_tay'),
         ('Tôi đã nghe máy, không phải cuộc gọi rác', true, 'cuoc_goi'),
-        ('Đây là số của tôi', true, 'nhap_tay'),
       ]) {
         if (called) {
           await t.runAsync(() async {
@@ -364,12 +363,27 @@ void main() {
       await open(t, reports: FakeReports(ReportError.mang));
       await search(t, '0868123456');
       await tapText(t, 'Số này bị báo sai?');
-      await tapText(t, 'Số này đã đổi chủ');
+      await tapText(t, 'Tôi đã nghe máy, không phải cuộc gọi rác');
       await t.enterText(find.byType(TextField), 'mua sim tháng trước');
       await tapText(t, 'Gửi khiếu nại');
       expect(find.textContaining('kiểm tra mạng'), findsOneWidget);
       expect(find.text('mua sim tháng trước'), findsOneWidget);
       expect(find.text('Đã nhận khiếu nại'), findsNothing);
+    });
+
+    testWidgets('chủ số được chuyển sang email, không gửi phiếu trong app', (
+      t,
+    ) async {
+      await open(t, reports: FakeReports());
+      await search(t, '0868123456');
+      await tapText(t, 'Số này bị báo sai?');
+      for (final reason in ['Đây là số của tôi', 'Số này đã đổi chủ']) {
+        await tapText(t, reason);
+        expect(find.text('Gửi khiếu nại'), findsNothing);
+        native.opened = null;
+        await tapText(t, 'Gửi bằng chứng qua email');
+        expect(native.opened, startsWith('mailto:'));
+      }
     });
 
     testWidgets('chủ số gửi email, không có app email thì hiện địa chỉ', (
