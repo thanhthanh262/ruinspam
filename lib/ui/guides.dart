@@ -204,8 +204,8 @@ const validComplaint = Guide(
     (
       'Bạn là chủ số',
       [
-        'Khiếu nại trong app chỉ được tính rất nhẹ. Hãy gửi bằng chứng qua '
-            'email để được xét bỏ báo cáo cũ.',
+        'Chọn "Đây là số của tôi" hoặc "Số này đã đổi chủ", rồi gửi bằng '
+            'chứng qua email để được xét bỏ báo cáo cũ.',
         'Chỉ cần một trong các bằng chứng ở mục dưới.',
         'Viết vì sao báo cáo sai và bạn dùng số này từ khi nào.',
         'Tự gõ chữ ĐỒNG Ý trong thư để cho phép chúng tôi dùng ảnh khi xét '

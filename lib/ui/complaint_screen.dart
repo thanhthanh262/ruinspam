@@ -57,14 +57,14 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
     super.dispose();
   }
 
-  /// Chỉ người từng nhận cuộc gọi mới được tính nặng. Chủ số không tự gọi cho
-  /// mình, nên phiếu của họ nhẹ và phải kèm giấy tờ để được gỡ.
+  /// Chủ số gửi bằng chứng qua email, nơi có người trả lời đúng hạn. Phiếu
+  /// trong app chỉ trừ điểm, không ai đọc để trả lời họ.
+  bool get _byEmail => _reason != null && _reason != _Reason.notSpam;
+
+  /// Chỉ người từng nhận cuộc gọi mới được tính nặng.
   String get _nguon =>
-      _reason == _Reason.notSpam &&
-          (widget.state.recent.any(
-                (e) => normalizePhone(e.number ?? '') == _so,
-              ) ||
-              widget.state.log.any((e) => normalizePhone(e.number) == _so))
+      widget.state.recent.any((e) => normalizePhone(e.number ?? '') == _so) ||
+          widget.state.log.any((e) => normalizePhone(e.number) == _so)
       ? ReportClient.tuCuocGoi
       : ReportClient.nhapTay;
 
@@ -136,22 +136,29 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                   RadioListTile(value: r, title: Text(_reasonLabel(l, r))),
               ]),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _detail,
-              maxLength: ReportClient.chiTietToiDa,
-              minLines: 1,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l.complaintDetail),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _sending || _reason == null ? null : _send,
-              child: Text(l.complaintSend),
-            ),
-            const SizedBox(height: 16),
-            Text(l.complaintNote, style: small),
+            if (_byEmail) ...[
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _email, child: Text(l.complaintMail)),
+              const SizedBox(height: 16),
+              Text(l.complaintMailNote, style: small),
+            ] else ...[
+              const SizedBox(height: 16),
+              TextField(
+                controller: _detail,
+                maxLength: ReportClient.chiTietToiDa,
+                minLines: 1,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(labelText: l.complaintDetail),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _sending || _reason == null ? null : _send,
+                child: Text(l.complaintSend),
+              ),
+              const SizedBox(height: 16),
+              Text(l.complaintNote, style: small),
+            ],
           ],
           const SizedBox(height: 16),
           Card(
@@ -162,15 +169,17 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
               onTap: () => openGuide(context, validComplaint),
             ),
           ),
-          SectionTitle(l.complaintOwnerTitle),
-          Card(
-            child: ListTile(
-              leading: const IconBadge(Icons.mail_outline),
-              title: Text(l.complaintMail),
-              subtitle: Text(l.complaintMailNote),
-              onTap: _email,
+          if (!_byEmail) ...[
+            SectionTitle(l.complaintOwnerTitle),
+            Card(
+              child: ListTile(
+                leading: const IconBadge(Icons.mail_outline),
+                title: Text(l.complaintMail),
+                subtitle: Text(l.complaintMailNote),
+                onTap: _email,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
