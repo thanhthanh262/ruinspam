@@ -1,0 +1,35 @@
+# Build và test phần iOS. Chưa ký, chưa gửi cho người thử: xem docs/IOS.md.
+name: iOS
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.*'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter build ios --simulator --debug
+      - name: Test Swift
+        working-directory: ios
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcodebuild test -quiet -workspace Runner.xcworkspace -scheme Runner \
+            -destination "id=$id" CODE_SIGNING_ALLOWED=NO
+      # Bản release cho máy thật, để bắt lỗi chỉ có khi biên dịch đầy đủ.
+      - run: flutter build ios --release --no-codesign
