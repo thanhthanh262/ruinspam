@@ -9,6 +9,7 @@ on:
         default: ''
   push:
     branches: [dev]
+    paths-ignore: ['**.md', docs/**, documentation/**, ios/**]
 permissions:
   contents: read
 jobs:

@@ -24,8 +24,7 @@ Repo là app Kotlin thuần (361 dòng): một màn hình, lưu bằng SharedPre
 ## Chưa kiểm tra
 - Máy thật, máy 2 SIM, máy Samsung/Xiaomi.
 - Mua và khôi phục Pro (chưa có sản phẩm trên Play Console).
-- Tải bộ đầu số từ GitHub Pages (chưa bật Pages).
-- Workflow phát hành AAB và GitHub Pages (chưa chạy).
+- Workflow phát hành AAB (chưa chạy).
 - Thời gian khởi động trên máy thật.
 
 ## Giới hạn đã biết
