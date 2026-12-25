@@ -1,43 +1,62 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
 import '../models/community.dart';
-import 'pages.dart';
+import '../services/auth.dart';
+import '../services/report.dart';
 
-/// Kho số bị cộng đồng báo spam: tải từ GitHub Pages, kiểm SHA-256, cache trên
-/// máy. Khác bộ dựng sẵn ở chỗ không kèm bản nào trong app — máy chưa tải lần
-/// nào thì kho rỗng và app không cảnh báo gì.
+/// Bản phát hành công khai tắt kho cộng đồng (release.yml truyền
+/// `CONG_DONG=false`) cho tới khi có ý kiến luật sư về việc công bố số.
+const communityEnabled = bool.fromEnvironment('CONG_DONG', defaultValue: true);
+
+/// Kho số bị cộng đồng báo lừa đảo, đọc từ Firestore. Chỉ tài khoản đã xác
+/// minh email đọc được (firestore.rules), không có bản nào nằm công khai.
 ///
-/// Dùng chung khuôn với [PresetRepository] là có chủ ý: service Kotlin chỉ được
-/// đọc SQLite lúc có cuộc gọi, nên mọi thứ phải tải sẵn từ trước.
+/// Tải sẵn cả kho chứ không hỏi từng số: service Kotlin chỉ được đọc SQLite lúc
+/// có cuộc gọi, và server không được biết người dùng tra số nào.
 class CommunityRepository {
-  CommunityRepository({required this.cacheDir, http.Client? client})
-    : _client = client ?? http.Client();
+  CommunityRepository(this.tokens, {Uri? base, http.Client? client})
+    : base = base ?? Uri.parse('https://firestore.googleapis.com/v1/'),
+      _client = client ?? http.Client();
 
-  final String cacheDir;
+  /// Phải trùng tool/community.py và firestore.rules.
+  static const path =
+      'projects/$firebaseProjectId/databases/(default)/documents/kho/cong_dong';
+
+  final TokenSource tokens;
+  final Uri base;
   final http.Client _client;
 
-  File get _cache => File('$cacheDir/community.json');
-
-  /// Bản đã cache. Chưa tải lần nào hoặc cache hỏng thì trả kho rỗng.
-  Future<CommunityFile> load() async {
-    try {
-      return CommunityFile.parse(await _cache.readAsString());
-    } on FormatException {
-      return const CommunityFile(0, []);
-    } on FileSystemException {
-      return const CommunityFile(0, []);
-    }
+  /// Token đọc được kho, null nếu chưa đăng nhập hoặc chưa xác minh email.
+  Future<AuthToken?> access() async {
+    var t = await tokens.token();
+    if (t != null && !t.verified) t = await tokens.token(refresh: true);
+    return t != null && t.verified ? t : null;
   }
 
-  /// Trả về bản mới nếu server có version cao hơn [current], ngược lại null.
-  Future<CommunityFile?> update(int current) => updateFromPages(
-    client: _client,
-    path: 'community/community.json',
-    cache: _cache,
-    current: current,
-    parse: CommunityFile.parse,
-    versionOf: (f) => f.version,
-  );
+  /// Trả về kho nếu server có version khác [current], ngược lại null.
+  Future<CommunityFile?> update(AuthToken token, int current) async {
+    final head = await _get(token, 'version');
+    // Chưa chấm điểm lần nào.
+    if (head == null) return null;
+    final version = int.parse((head['version'] as Map)['integerValue']);
+    if (version == current) return null;
+    final body = await _get(token, 'data');
+    if (body == null) return null;
+    return CommunityFile.parse((body['data'] as Map)['stringValue'] as String);
+  }
+
+  /// Đọc riêng một trường, để phần lớn các ngày không phải tải cả kho.
+  Future<Map<String, Object?>?> _get(AuthToken t, String field) async {
+    final url = Uri.parse('$base$path?mask.fieldPaths=$field');
+    final r = await _client
+        .get(url, headers: {'Authorization': 'Bearer ${t.value}'})
+        .timeout(const Duration(seconds: 15));
+    if (r.statusCode == 404) return null;
+    if (r.statusCode != 200) throw HttpException('${r.statusCode}', uri: url);
+    return ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['fields'] as Map)
+        .cast();
+  }
 }

@@ -22,7 +22,19 @@ jobs:
         run: |
           test -n "$KEYSTORE" || { echo "Thiếu secret ANDROID_KEYSTORE_BASE64"; exit 1; }
           echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
-      - run: flutter build appbundle --release --build-number=$((100 + GITHUB_RUN_NUMBER))
+      - name: Trang chính sách phải điền đủ
+        run: |
+          if grep -nE '\[(Tên|Email)' site/*.html; then
+            echo "::error::Còn chỗ trống trong trang chính sách hoặc điều khoản."
+            exit 1
+          fi
+      # Kho cộng đồng tắt ở bản công khai tới khi có ý kiến luật sư. Bản thử
+      # trong distribute.yml vẫn bật.
+      - run: >
+          flutter build appbundle --release
+          --build-number=$((100 + GITHUB_RUN_NUMBER))
+          --dart-define=CONG_DONG=false
+          --obfuscate --split-debug-info=build/symbols
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -34,3 +46,8 @@ jobs:
         with:
           name: release-aab
           path: build/app/outputs/bundle/release/app-release.aab
+      # Cần để đọc lại báo cáo lỗi của bản đã làm rối mã.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-symbols
+          path: build/symbols

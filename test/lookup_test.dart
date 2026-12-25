@@ -82,6 +82,13 @@ class FakeReports extends ReportClient {
   FakeReports([this.error]) : super(_signedIn());
   final ReportError? error;
   (String, String, String, bool, String)? last;
+  int consents = 0;
+
+  @override
+  Future<ReportResult> recordConsent() async {
+    consents++;
+    return const ReportResult(true);
+  }
 
   static AuthClient _signedIn() => AuthClient(
     load: () async => jsonEncode({'refresh': 'r', 'email': 'a@b.vn'}),
@@ -256,9 +263,10 @@ void main() {
       expect(find.text('Ngân hàng A'), findsOneWidget);
       expect(find.textContaining('có thể bị làm giả'), findsOneWidget);
       expect(
-        find.text('Nguồn: tổ chức tự công bố, ngày 14/07/2025'),
+        find.textContaining('Nguồn: tổ chức tự công bố, ngày 14/07/2025'),
         findsOneWidget,
       );
+      expect(find.textContaining('không liên kết'), findsOneWidget);
       expect(find.text('Chưa có thông tin'), findsNothing);
       await t.tap(find.byTooltip('Mở trang nguồn'));
       await t.pump();
@@ -356,6 +364,26 @@ void main() {
       await settle(t);
     }
 
+    Future<void> agree(WidgetTester t) async {
+      await t.tap(find.byType(Checkbox));
+      await t.pump();
+      await t.tap(find.text('Đồng ý'));
+      await settle(t);
+    }
+
+    testWidgets('không đồng ý thì không gửi gì', (t) async {
+      final client = FakeReports();
+      await open(t, reports: client);
+      await search(t, '0868123456');
+      await tapText(t, 'Số này bị báo sai?');
+      await tapText(t, 'Tôi đã nghe máy, không phải cuộc gọi rác');
+      await tapText(t, 'Gửi khiếu nại');
+      await t.tap(find.text('Huỷ'));
+      await settle(t);
+      expect((client.consents, client.last), (0, null));
+      expect(find.text('Chưa gửi khiếu nại.'), findsOneWidget);
+    });
+
     testWidgets('khiếu nại: phiếu nặng chỉ khi máy từng nhận cuộc gọi', (
       t,
     ) async {
@@ -379,6 +407,15 @@ void main() {
         await tapText(t, reason);
         await t.enterText(find.byType(TextField), 'gọi giao hàng');
         await tapText(t, 'Gửi khiếu nại');
+        // Lần đầu phải tự tích ô đồng ý, các lần sau không hỏi nữa.
+        if (!called) {
+          expect(client.last, isNull);
+          await t.tap(find.text('Đồng ý'));
+          await settle(t);
+          expect(client.consents, 0);
+          await agree(t);
+        }
+        expect(client.consents, 1);
         expect(find.text('Đã nhận khiếu nại'), findsOneWidget);
         expect(client.last, (
           '0868123456',
@@ -404,6 +441,7 @@ void main() {
       await tapText(t, 'Tôi đã nghe máy, không phải cuộc gọi rác');
       await t.enterText(find.byType(TextField), 'mua sim tháng trước');
       await tapText(t, 'Gửi khiếu nại');
+      await agree(t);
       expect(find.textContaining('kiểm tra mạng'), findsOneWidget);
       expect(find.text('mua sim tháng trước'), findsOneWidget);
       expect(find.text('Đã nhận khiếu nại'), findsNothing);

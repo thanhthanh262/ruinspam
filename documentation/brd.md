@@ -191,6 +191,14 @@ dữ liệu đã nằm sẵn trong SQLite.
 - **BR-32a** Chỉ ghi tên loại ở tiêu đề khi quá nửa số người báo chọn loại đó. Có người chọn khác
   thì ghi thêm tỉ lệ.
 - **BR-32b** Ghi lần báo gần nhất. Quá 180 ngày thì nhắc báo cáo đã cũ, số có thể đã đổi chủ.
+- **BR-32c** Chỉ công bố số mà quá nửa người báo nói là lừa đảo. Quảng cáo, đòi nợ, làm phiền và
+  loại người gọi vẫn nhận, chưa công bố, tới khi có ý kiến luật sư (`tool/community.py`).
+- **BR-32d** Kho cộng đồng nằm trong Firestore, chỉ tài khoản đã xác minh đọc được. Không ghi vào
+  repo hay trang công khai.
+- **BR-32e** Bản phát hành công khai tắt tài khoản, báo cáo và kho cộng đồng (`CONG_DONG=false` trong
+  `release.yml`). Bản thử vẫn bật.
+- **BR-32f** Phải tự tích ô đồng ý trước khi tạo tài khoản hoặc gửi báo cáo; giờ đồng ý lưu ở
+  `dong_y/<uid>`.
 - **BR-33** (chưa làm) Chọn tối đa 3 chiêu trò khi báo; từ 3 tài khoản mới công bố.
 - **BR-34** (chưa làm) Danh sách số mới bị báo trong 7 ngày, ẩn khi có dưới 20 số.
 - **BR-35** Khiếu nại trong app là một phiếu phản biện, trừ 0,8 lần trọng số của người gửi. Mỗi

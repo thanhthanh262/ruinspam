@@ -15,6 +15,7 @@ import '../services/store.dart';
 import 'account_screen.dart';
 import 'common.dart';
 import 'diagnostics.dart';
+import 'legal.dart';
 import 'paywall.dart';
 import 'report_screen.dart';
 import 'stats.dart';
@@ -143,46 +144,52 @@ class SettingsTab extends StatelessWidget {
             () => _push(context, UrlCheckScreen(native: state.native)),
           ),
         ]),
-        SectionTitle(l.settingsCommunity),
+        SectionTitle(state.communityOn ? l.settingsCommunity : l.callers),
         TileGroup([
           link(
             Icons.flag_outlined,
-            l.reportTitle,
+            state.communityOn ? l.reportTitle : l.reportTitleLocal,
             () => openReport(context, state),
           ),
-          ListTile(
-            leading: const IconBadge(Icons.groups_outlined),
-            title: Text(l.communityDb),
-            subtitle: Text(l.communityCount(state.communityCount)),
-            trailing: const Icon(Icons.refresh),
-            onTap: () => run(() async {
-              final moi = await state.updateCommunity(force: true);
-              if (context.mounted) {
-                context.toast(moi ? l.communityUpdated : l.communityUpToDate);
-              }
-            }),
-          ),
-          if (state.email case final email?) ...[
+          if (state.communityOn) ...[
             ListTile(
-              leading: const IconBadge(Icons.person_outline),
-              title: Text(l.accountSignedIn),
-              subtitle: Text(email),
-              trailing: TextButton(
-                onPressed: () => run(state.signOut),
-                child: Text(l.accountSignOut),
+              leading: const IconBadge(Icons.groups_outlined),
+              title: Text(l.communityDb),
+              subtitle: Text(
+                state.email == null
+                    ? l.communitySignIn
+                    : l.communityCount(state.communityCount),
               ),
+              trailing: const Icon(Icons.refresh),
+              onTap: () => run(() async {
+                final moi = await state.updateCommunity(force: true);
+                if (context.mounted) {
+                  context.toast(moi ? l.communityUpdated : l.communityUpToDate);
+                }
+              }),
             ),
-            link(
-              Icons.person_remove_outlined,
-              l.accountDelete,
-              () => _deleteAccount(context),
-            ),
-          ] else
-            link(
-              Icons.person_outline,
-              l.accountSignIn,
-              () => _push(context, AccountScreen(state: state)),
-            ),
+            if (state.email case final email?) ...[
+              ListTile(
+                leading: const IconBadge(Icons.person_outline),
+                title: Text(l.accountSignedIn),
+                subtitle: Text(email),
+                trailing: TextButton(
+                  onPressed: () => run(state.signOut),
+                  child: Text(l.accountSignOut),
+                ),
+              ),
+              link(
+                Icons.person_remove_outlined,
+                l.accountDelete,
+                () => _deleteAccount(context),
+              ),
+            ] else
+              link(
+                Icons.person_outline,
+                l.accountSignIn,
+                () => _push(context, AccountScreen(state: state)),
+              ),
+          ],
         ]),
         SectionTitle(l.settingsData),
         TileGroup([
@@ -201,6 +208,16 @@ class SettingsTab extends StatelessWidget {
             Icons.troubleshoot,
             l.diagnostics,
             () => _push(context, DiagnosticsScreen(state: state)),
+          ),
+          link(
+            Icons.privacy_tip_outlined,
+            l.privacy,
+            () => openLegal(context, state.native, 'privacy.html'),
+          ),
+          link(
+            Icons.description_outlined,
+            l.terms,
+            () => openLegal(context, state.native, 'terms.html'),
           ),
         ]),
       ],

@@ -8,7 +8,7 @@ Quyết định ngày 21/12/2026: **cảnh báo chứ không chặn**, **bắt �
 
 | Phần | Trạng thái |
 | --- | --- |
-| Đường đọc: tải `community.json`, bảng `community_numbers`, Kotlin cảnh báo | Xong |
+| Đường đọc: tải kho từ Firestore, bảng `community_numbers`, Kotlin cảnh báo | Xong |
 | Bộ chấm điểm `functions/scoring.py` | Xong, có test |
 | Kiểm báo cáo bằng `firestore.rules` | Xong, test với emulator, **chưa deploy** |
 | Client gửi báo cáo `lib/services/report.dart` | Xong, có test |
@@ -27,12 +27,12 @@ Android cho service tối đa 5 giây, và máy không đổ chuông cho tới k
 ```
 Báo spam:   App ──HTTPS──► Firestore (rules kiểm) ──► job GitHub Actions (hằng ngày)
                                                                       │
-                                                            community.json trên Pages
+                                                            kho/cong_dong trong Firestore
                                                                       │
 Lúc có cuộc gọi:   BlockScreeningService ──► SQLite (đã đồng bộ sẵn) ─┘
 ```
 
-Đường đọc dùng lại nguyên cơ chế `PresetRepository`: manifest có `version` và `sha256`, tải về, kiểm băm, ghi cache nguyên tử. Không thêm Firebase SDK vào app, chi phí Firestore không phụ thuộc số cuộc gọi.
+Đường đọc: `lib/data/community.dart` hỏi `version` của document `kho/cong_dong`, khác bản trên máy mới tải. Chỉ tài khoản đã xác minh email đọc được. Không thêm Firebase SDK vào app, chi phí Firestore không phụ thuộc số cuộc gọi.
 
 ## Thực thể mới, không dùng bảng `rules`
 
@@ -85,7 +85,7 @@ Suy giảm theo thời gian là bắt buộc: số bị thu hồi rồi cấp l�
 
 | Điểm | Trạng thái | App làm gì |
 | --- | --- | --- |
-| < 2, hoặc dưới 3 người báo | Chưa đủ dữ liệu | Không xuất ra `community.json` |
+| < 2, hoặc dưới 3 người báo | Chưa đủ dữ liệu | Không vào kho |
 | 2 đến dưới 6 | `nghi_ngo` | Hiện màn hình cảnh báo, vẫn đổ chuông |
 | Từ 6 | `spam` | Cảnh báo đậm, vẫn đổ chuông |
 
@@ -95,10 +95,10 @@ Ngoài báo spam, người dùng báo được một số là ngân hàng, chứ
 
 - **Ghi:** dùng chung collection `reports`, vẫn một báo cáo cho mỗi số và chung hạn mức. `nhan` là loại, `phan_bien` bắt buộc `true` để không bộ chấm điểm nào tính nhầm thành báo spam.
 - **Chấm:** `tong_hop_loai`. Cần 3 tài khoản cùng loại, trọng số từ 2, và chiếm ít nhất 75% trọng số tính cả báo spam. Số đã có nhãn spam thì không có loại.
-- **Xuất:** khoá `loai` trong `community.json`, tách khỏi `numbers` để bản app cũ vẫn đọc được. Trên máy là bảng `community_kinds`.
+- **Xuất:** khoá `loai` trong kho, tách khỏi `numbers`. **Đang tắt** (`CONG_BO_LOAI`), nên luôn rỗng. Trên máy là bảng `community_kinds`.
 - **Hiện:** luôn là "Có thể là", kèm số người báo và "chưa xác minh". Ba tài khoản giả vẫn đủ để gắn loại sai cho một số, nên không được trình bày như xác nhận an toàn.
 - **Khác** (`loai_khac`): không công bố và không hiện lúc có cuộc gọi, nhưng là phiếu chống khi chấm các loại còn lại.
-- **Chi tiết** (`chi_tiet`, không bắt buộc, mọi loại): chữ người dùng tự gõ, có thể chứa thông tin riêng. Chỉ chủ dự án đọc trong Firestore Console, không được xuất ra `community.json`.
+- **Chi tiết** (`chi_tiet`, không bắt buộc, mọi loại): chữ người dùng tự gõ, có thể chứa thông tin riêng. Chỉ chủ dự án đọc trong Firestore Console, không được đưa vào kho.
 - Không có loại công an hay cơ quan nhà nước, vì đó là vai kẻ lừa đảo hay đóng nhất.
 
 Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy và trong file sao lưu, không có đường gửi lên server.
@@ -136,12 +136,12 @@ Chọn công khai trên Play nên ba việc sau thành bắt buộc, không còn
 | --- | --- |
 | Nội dung do người dùng tạo | Cần cơ chế báo cáo nội dung sai và kiểm duyệt. Hàng đợi review thủ công cho số bị tranh chấp |
 | App có đăng nhập | Xoá tài khoản ngay trong app, và một đường dẫn web để xoá |
-| Nghị định 13/2023 | Số điện thoại là dữ liệu cá nhân. Cần đường khiếu nại gỡ nhãn, và `site/privacy.html` phải nói rõ thu thập gì |
+| Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP | Số điện thoại là dữ liệu cá nhân. Cần đường khiếu nại gỡ nhãn, và `site/privacy.html` phải nói rõ thu thập gì |
 
-Không công khai toàn bộ kho ra ngoài app. `community.json` chỉ chứa số đã qua ngưỡng, kèm số đếm, không kèm ai đã báo.
+Kho không nằm trong repo hay trang công khai. Nó chỉ chứa số đã qua ngưỡng mà quá nửa người báo nói là lừa đảo, kèm số đếm, không kèm ai đã báo. Bản phát hành công khai tắt hẳn phần cộng đồng (`release.yml`).
 
 ## Chưa quyết
 
 - Ngưỡng 3 người và mốc điểm 2/6 là phỏng đoán cho lượng người dùng nhỏ. Phải chỉnh lại sau khi có dữ liệu thật.
-- Kho lớn tới cỡ nào thì `community.json` cần đổi sang Bloom filter.
+- Kho vượt 1 MB thì phải chia nhiều document; `tool/community.py` sẽ báo lỗi.
 - Tín hiệu tự động chưa dùng: cuộc gọi dưới 10 giây, và một số gọi nhiều người dùng khác nhau trong 24 giờ. Cái thứ hai là vân tay rõ nhất của telesales nhưng cần gửi thêm dữ liệu lên server.

@@ -10,6 +10,7 @@ import '../services/report.dart';
 import 'account_screen.dart';
 import 'common.dart';
 import 'complaint_screen.dart';
+import 'legal.dart';
 import 'theme.dart';
 
 /// Chỉ nêu loại khi quá nửa số người báo chọn nó: 3 trong 10 người nói lừa đảo
@@ -104,14 +105,22 @@ Future<bool> sendReport(
       return false;
     }
   }
+  final consent = await ensureConsent(context, state);
+  if (!context.mounted) return false;
+  if (consent == null) {
+    context.toast(notSent);
+    return false;
+  }
   onBusy(true);
-  final r = await state.report(
-    number,
-    nguon: nguon,
-    nhan: nhan,
-    phanBien: phanBien,
-    chiTiet: chiTiet,
-  );
+  final r = consent.ok
+      ? await state.report(
+          number,
+          nguon: nguon,
+          nhan: nhan,
+          phanBien: phanBien,
+          chiTiet: chiTiet,
+        )
+      : consent;
   if (!context.mounted) return false;
   onBusy(false);
   final l = context.l;
@@ -276,8 +285,9 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget build(BuildContext context) {
     final l = context.l;
     final small = Theme.of(context).textTheme.bodySmall;
+    final on = widget.state.communityOn;
     return AppPage(
-      title: l.reportTitle,
+      title: on ? l.reportTitle : l.reportTitleLocal,
       body: ListView(
         padding: pagePadding(context),
         children: [
@@ -338,9 +348,8 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
           SectionTitle(l.reportCallerKind),
           _chips(callerKinds),
-          SectionTitle(l.reportSpamKind),
-          _chips(spamKinds),
-          if (_kind != null) ...[
+          if (on) ...[SectionTitle(l.reportSpamKind), _chips(spamKinds)],
+          if (on && _kind != null) ...[
             const SizedBox(height: 16),
             TextField(
               controller: _detail,
@@ -360,19 +369,21 @@ class _ReportScreenState extends State<ReportScreen> {
             onPressed: _sending ? null : _saveLocal,
             child: Text(l.reportSaveLocal),
           ),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: _sending || _kind == null ? null : _send,
-            child: _sending
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l.reportSend),
-          ),
-          const SizedBox(height: 16),
-          Text(l.reportNote, style: small),
+          if (on) ...[
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: _sending || _kind == null ? null : _send,
+              child: _sending
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l.reportSend),
+            ),
+            const SizedBox(height: 16),
+            Text(l.reportNote, style: small),
+          ],
         ],
       ),
     );

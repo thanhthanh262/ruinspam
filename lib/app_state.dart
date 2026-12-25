@@ -28,6 +28,7 @@ class AppState extends ChangeNotifier {
     this.loadTrangTrang,
     this.reportClient,
     this.auth,
+    this.communityOn = true,
   });
 
   static const freeRules = 3;
@@ -44,6 +45,9 @@ class AppState extends ChangeNotifier {
   final Future<String> Function()? loadTrangTrang;
   final ReportClient? reportClient;
   final AuthClient? auth;
+
+  /// Tắt thì app không có tài khoản, báo cáo hay kho cộng đồng.
+  final bool communityOn;
 
   List<Rule> _all = [];
   List<String> whitelist = [];
@@ -112,10 +116,15 @@ class AppState extends ChangeNotifier {
   }
 
   /// Tải kho số cộng đồng, nhiều nhất một lần mỗi ngày trừ khi [force].
-  /// Trả true nếu có bản mới. Lỗi bị nuốt: hỏng kho cộng đồng không được
+  /// Chỉ người đã đăng nhập có kho: đăng xuất thì xoá, vì từ đó máy không còn
+  /// biết số nào đã được gỡ. Trả true nếu có bản mới. Lỗi bị nuốt: hỏng kho cộng đồng không được
   /// ảnh hưởng tới việc chặn.
   Future<bool> updateCommunity({bool force = false}) async {
     final repo = communityRepo;
+    if (!communityOn || repo != null && email == null) {
+      if (communityCount > 0) await _clearCommunity();
+      return false;
+    }
     if (repo == null) return false;
     final truoc = int.tryParse(_settings['community_checked'] ?? '') ?? 0;
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -123,9 +132,11 @@ class AppState extends ChangeNotifier {
       return false;
     }
     try {
+      final token = await repo.access();
+      if (token == null) return false;
       await db.setSetting('community_checked', '$now');
       final cu = int.tryParse(_settings['community_version'] ?? '') ?? 0;
-      final f = await repo.update(cu);
+      final f = await repo.update(token, cu);
       if (f == null) return false;
       await db.replaceCommunity(f.numbers, f.kinds);
       await db.setSetting('community_version', '${f.version}');
@@ -136,6 +147,13 @@ class AppState extends ChangeNotifier {
       debugPrint('$e');
       return false;
     }
+  }
+
+  Future<void> _clearCommunity() async {
+    await db.replaceCommunity(const []);
+    await db.setSetting('community_version', '0');
+    await db.setSetting('community_checked', '0');
+    await _reload();
   }
 
   Future<TrangTrangFile>? _trangTrang;
@@ -210,14 +228,38 @@ class AppState extends ChangeNotifier {
     return r;
   }
 
-  /// Ném [AuthException] khi không được, giống [signIn].
-  Future<void> signUp(String email, String password) =>
-      _auth((a) => a.signUp(email, password));
+  /// Người dùng đã đồng ý gửi email tới Firebase ở màn tạo tài khoản. Ném
+  /// [AuthException] khi không được, giống [signIn].
+  Future<void> signUp(String email, String password) async {
+    await _auth((a) => a.signUp(email, password));
+    // Ghi hỏng thì app hỏi lại trước lần báo cáo đầu tiên.
+    await recordConsent();
+  }
 
   Future<void> signIn(String email, String password) =>
       _auth((a) => a.signIn(email, password));
 
-  Future<void> signOut() => _auth((a) => a.signOut());
+  Future<void> signOut() async {
+    await _auth((a) => a.signOut());
+    await _clearCommunity();
+  }
+
+  String get _consent => '${ReportClient.banDongY} $email';
+
+  /// Tài khoản đang đăng nhập đã đồng ý với bản điều khoản hiện tại.
+  bool get consented => _settings['dong_y'] == _consent;
+
+  Future<ReportResult> recordConsent() async {
+    final r =
+        await reportClient?.recordConsent() ??
+        const ReportResult(false, ReportError.mang);
+    if (r.ok) {
+      await db.setSetting('dong_y', _consent);
+      _settings = {..._settings, 'dong_y': _consent};
+    }
+    if (r.error == ReportError.chuaDangNhap) notifyListeners();
+    return r;
+  }
 
   /// Google Play bắt buộc với app có đăng nhập. Hỏi lại mật khẩu vì Firebase
   /// chỉ cho xoá ngay sau khi đăng nhập. Báo cáo phải xoá trước: xoá tài khoản
@@ -230,7 +272,10 @@ class AppState extends ChangeNotifier {
     }
     await signIn(e, password);
     final r = await c.deleteReports();
-    if (r.ok) await _auth((a) => a.delete());
+    if (r.ok) {
+      await _auth((a) => a.delete());
+      await _clearCommunity();
+    }
     return r;
   }
 

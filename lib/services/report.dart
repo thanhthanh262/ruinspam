@@ -87,6 +87,29 @@ class ReportClient {
     });
   });
 
+  /// Bản điều khoản và chính sách người dùng đồng ý. Đổi nội dung quan trọng ở
+  /// site/privacy.html hay terms.html thì đổi ngày này để app hỏi lại.
+  static const banDongY = '2026-12-25';
+
+  /// Ghi lại việc người dùng vừa đồng ý, kèm giờ của server.
+  Future<ReportResult> recordConsent() => _run(() async {
+    final t = await tokens.token();
+    if (t == null) throw ReportError.chuaDangNhap;
+    await _post(t, ':commit', {
+      'writes': [
+        {
+          'update': {
+            'name': '$_docs/dong_y/${t.uid}',
+            'fields': {
+              'ban': {'stringValue': banDongY},
+            },
+          },
+          'updateTransforms': [_gioServer('luc')],
+        },
+      ],
+    });
+  });
+
   /// Xoá mọi báo cáo của người đang đăng nhập. Bản ghi hạn mức ở lại, chỉ xoá
   /// số điện thoại trong đó: xoá cả bản ghi thì ai cũng tự đặt lại được hạn mức.
   Future<ReportResult> deleteReports() => _run(() async {

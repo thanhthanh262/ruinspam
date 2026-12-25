@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -9,6 +8,7 @@ import 'package:ruinspam/app_state.dart';
 import 'package:ruinspam/data/app_db.dart';
 import 'package:ruinspam/data/community.dart';
 import 'package:ruinspam/models/community.dart';
+import 'package:ruinspam/services/auth.dart';
 
 import 'helpers.dart';
 
@@ -37,16 +37,40 @@ String body({
   });
 }
 
-http.Client serve(String text, {String? sha}) {
-  final manifest = jsonEncode({
-    'version': jsonDecode(text)['version'],
-    'sha256': sha ?? sha256.convert(utf8.encode(text)).toString(),
-  });
-  return MockClient((r) async {
-    final wantManifest = r.url.path.endsWith('manifest.json');
-    return http.Response(wantManifest ? manifest : text, 200);
-  });
+/// Firestore giả: document kho/cong_dong chứa [text], null là chưa có.
+http.Client serve(String? text, [List<http.Request>? sent]) =>
+    MockClient((r) async {
+      sent?.add(r);
+      if (text == null) return http.Response('{}', 404);
+      final field = r.url.queryParameters['mask.fieldPaths'];
+      return http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'fields': {
+              field: field == 'version'
+                  ? {'integerValue': '${jsonDecode(text)['version']}'}
+                  : {'stringValue': text},
+            },
+          }),
+        ),
+        200,
+      );
+    });
+
+class Tokens implements TokenSource {
+  Tokens({this.signedIn = true, this.verified = true});
+  final bool signedIn, verified;
+  @override
+  Future<AuthToken?> token({bool refresh = false}) async =>
+      signedIn ? AuthToken('tok', 'u1', verified: verified) : null;
 }
+
+/// Đã đăng nhập, không bao giờ gọi mạng.
+AuthClient signedIn() => AuthClient(
+  load: () async => jsonEncode({'refresh': 'r', 'email': 'a@b.vn'}),
+  save: (_) async {},
+  client: MockClient((_) async => http.Response('{}', 500)),
+);
 
 void main() {
   group('đọc community.json', () {
@@ -166,69 +190,77 @@ void main() {
   });
 
   group('cập nhật kho', () {
-    late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('ruinspam'));
-    tearDown(() => dir.deleteSync(recursive: true));
+    const token = AuthToken('tok', 'u1', verified: true);
 
-    test('bỏ qua khi version không cao hơn bản đang có', () async {
-      final repo = CommunityRepository(
-        cacheDir: dir.path,
-        client: serve(body(version: 2)),
+    test('chỉ người đã xác minh email mới đọc được', () async {
+      Future<AuthToken?> access(Tokens t) => CommunityRepository(t).access();
+      expect(await access(Tokens(signedIn: false)), isNull);
+      expect(await access(Tokens(verified: false)), isNull);
+      expect(await access(Tokens()), isNotNull);
+    });
+
+    test('version không đổi thì không tải kho', () async {
+      final sent = <http.Request>[];
+      final repo = CommunityRepository(Tokens(), client: serve(body(), sent));
+      expect(await repo.update(token, 2), isNull);
+      expect(sent, hasLength(1));
+      expect(sent.single.headers['Authorization'], 'Bearer tok');
+      expect((await repo.update(token, 1))!.numbers.single.so, '0877123456');
+    });
+
+    test('chưa có kho thì trả null, bị từ chối thì ném lỗi', () async {
+      final trong = CommunityRepository(Tokens(), client: serve(null));
+      expect(await trong.update(token, 0), isNull);
+      final cam = CommunityRepository(
+        Tokens(),
+        client: MockClient((_) async => http.Response('{}', 403)),
       );
-      expect(await repo.update(2), isNull);
+      await expectLater(cam.update(token, 0), throwsA(isA<HttpException>()));
     });
 
-    test('từ chối và không ghi cache khi sha256 lệch', () async {
-      final repo = CommunityRepository(
-        cacheDir: dir.path,
-        client: serve(body(), sha: 'sai'),
-      );
-      await expectLater(repo.update(1), throwsFormatException);
-      expect((await repo.load()).numbers, isEmpty);
-    });
-
-    test('ghi cache khi hợp lệ, lần sau đọc lại được', () async {
-      final repo = CommunityRepository(
-        cacheDir: dir.path,
-        client: serve(body()),
-      );
-      final f = await repo.update(1);
-      expect(f!.numbers.single.so, '0877123456');
-      expect((await repo.load()).version, 2);
-    });
-
-    test('cache hỏng thì coi như kho rỗng', () async {
-      File('${dir.path}/community.json').writeAsStringSync('khong-phai-json');
-      final repo = CommunityRepository(cacheDir: dir.path);
-      expect((await repo.load()).numbers, isEmpty);
-    });
-
-    test('xin quyền thông báo một lần khi kho bắt đầu có số', () async {
+    test('đăng nhập thì có kho, đăng xuất thì xoá sạch', () async {
       final db = await memoryDb();
       addTearDown(db.db.close);
       final native = FakeNative()..notifications = false;
-      Future<AppState> start(CommunityRepository? repo) async {
-        final s = AppState(db, native, presetRepo(), communityRepo: repo);
+      final sent = <http.Request>[];
+      Future<AppState> start(AuthClient? auth) async {
+        final s = AppState(
+          db,
+          native,
+          presetRepo(),
+          communityRepo: CommunityRepository(
+            Tokens(),
+            client: serve(body(), sent),
+          ),
+          auth: auth,
+        );
         await s.init();
         return s;
       }
 
-      // Kho rỗng: chưa có gì để cảnh báo nên chưa hỏi.
-      final trong = await start(null);
-      await trong.resume();
+      // Chưa đăng nhập: không gọi mạng, chưa có gì để cảnh báo nên chưa hỏi.
+      await (await start(null)).resume();
+      expect(sent, isEmpty);
       expect(native.notificationRequests, 0);
 
-      final s = await start(
-        CommunityRepository(cacheDir: dir.path, client: serve(body())),
-      );
+      final s = await start(signedIn());
       await s.resume();
       expect(s.communityCount, 1);
       expect(native.notificationRequests, 1);
-
       // Bị từ chối thì không hỏi lại, kể cả sau khi mở lại app.
       await s.resume();
-      await (await start(null)).resume();
       expect(native.notificationRequests, 1);
+
+      await s.signOut();
+      expect(s.communityCount, 0);
+      // Phiên hết hạn chứ không bấm đăng xuất: lần mở sau cũng xoá.
+      await db.replaceCommunity(CommunityFile.parse(body()).numbers);
+      await (await start(null)).resume();
+      expect(await db.communityCount(), 0);
+      // Đăng nhập lại thì tải được ngay, không đợi hết ngày.
+      final lai = await start(signedIn());
+      await lai.resume();
+      expect(lai.communityCount, 1);
     });
   });
 }

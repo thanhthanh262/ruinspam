@@ -156,11 +156,14 @@ const howItWorks = Guide(
     (
       'Khi nào một số bị gắn cảnh báo',
       [
-        'Có ít nhất 3 tài khoản khác nhau báo số đó.',
+        'Có ít nhất 3 tài khoản khác nhau báo số đó, và quá nửa nói là lừa '
+            'đảo.',
+        'Số chỉ bị báo quảng cáo, đòi nợ hay làm phiền thì không hiện cho '
+            'người khác.',
         'Báo từ cuộc gọi thật nặng hơn báo bằng cách nhập tay.',
         'Báo cáo cũ nhẹ dần, sau 90 ngày chỉ còn một nửa.',
         'Người khác báo "không phải spam" thì điểm giảm.',
-        'Chỉ ghi tên loại, như lừa đảo, khi quá nửa số người báo chọn loại đó.',
+        'Chỉ người đã đăng nhập và xác minh email mới tải được các số này.',
       ],
     ),
     (

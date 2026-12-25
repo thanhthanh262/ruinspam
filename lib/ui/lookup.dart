@@ -174,7 +174,8 @@ class _LookupTabState extends State<LookupTab> {
       SectionTitle(l.lookupGuides),
       TileGroup([for (final g in guides) guide(g)]),
       const SizedBox(height: 12),
-      TileGroup([guide(howItWorks), guide(validComplaint)]),
+      if (state.communityOn)
+        TileGroup([guide(howItWorks), guide(validComplaint)]),
     ];
   }
 
@@ -238,7 +239,10 @@ class _LookupTabState extends State<LookupTab> {
           title: fake.laDauSo
               ? l.lookupFakePrefix(fake.so, fake.maoDanh)
               : l.lookupFake(fake.maoDanh),
-          body: sourceLine(l, l.lookupSourceFrom(fake.nguon), fake.ngayNguon),
+          body: [
+            if (fake.laDauSo) l.lookupFakePrefixNote,
+            sourceLine(l, l.lookupSourceFrom(fake.nguon), fake.ngayNguon),
+          ].join('\n'),
           onSource: () => _open(fake.link),
         ),
         const SizedBox(height: 12),
@@ -297,7 +301,7 @@ class _LookupTabState extends State<LookupTab> {
       const SizedBox(height: 24),
       FilledButton(
         onPressed: () => openReport(context, state, number: so),
-        child: Text(l.lookupReport),
+        child: Text(state.communityOn ? l.lookupReport : l.reportTitleLocal),
       ),
       if (rule == null && !allowed) ...[
         const SizedBox(height: 12),
@@ -307,7 +311,7 @@ class _LookupTabState extends State<LookupTab> {
           child: Text(l.lookupBlock),
         ),
       ],
-      if (r.spam != null || tt != null) ...[
+      if (state.communityOn && (r.spam != null || tt != null)) ...[
         const SizedBox(height: 12),
         TextButton(
           onPressed: () => openComplaint(context, state, so),
@@ -384,6 +388,7 @@ class _OrgCard extends StatelessWidget {
           [
             sourceLine(l, source, org.ngayNguon),
             if (org.ghiChu.isNotEmpty) org.ghiChu,
+            l.lookupNotAffiliated,
           ].join('\n'),
           style: small,
         ),

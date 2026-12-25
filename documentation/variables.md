@@ -65,7 +65,7 @@ tự xuất file sao lưu rồi chia sẻ.
       `community.yml` chỉ cần đọc.
 - [ ] Quyết định về R3: hoặc bỏ khẩu hiệu "không có quyền mạng" khỏi trang chính sách và
       mô tả cửa hàng, hoặc tách phần mạng ra khỏi bản cài cơ bản.
-- [ ] Duyệt `site/privacy.html` và **điền email liên hệ thật** (hiện còn `[Email liên hệ]`
+- [ ] Duyệt `site/privacy.html` và **điền email liên hệ thật** (hiện còn chỗ trống, `release.yml` chặn build
       và dấu BẢN NHÁP ở dòng đầu). Nội dung đã khớp mã nguồn; chỉ thiếu bước duyệt.
 - [ ] Cân nhắc thêm `robots.txt` chặn `/community/` nếu không muốn số điện thoại trong kho
       cộng đồng bị máy tìm kiếm lập chỉ mục.

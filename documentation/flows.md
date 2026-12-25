@@ -106,9 +106,8 @@ báo cáo đã xoá rồi, chỉ còn vỏ tài khoản.
 |---|---|---|---|
 | 1 | Đọc toàn bộ `reports` và `accounts` bằng service account | Bỏ qua `firestore.rules` (quyền admin) | — |
 | 2 | `scoring.tong_hop` chấm điểm theo số | — | — |
-| 3 | Ghi `site/community/community.json` + `manifest.json` | — | — |
-| 4 | `git commit && git push` thẳng vào `main` | `permissions: contents: write` | **Ghi vào nhánh mặc định** |
-| 5 | `pages.yml` kích hoạt, deploy `site/` | `pages: write`, `id-token: write` | **Phát hành công khai** |
+| 3 | Chỉ giữ số mà quá nửa người báo nói là lừa đảo | — | — |
+| 4 | Ghi document `kho/cong_dong` | Vai trò Cloud Datastore User | Chỉ tài khoản đã xác minh đọc được |
 
 Ràng buộc chấm điểm: tối thiểu **3 tài khoản khác nhau**, mỗi tài khoản chỉ tính một lần
 (lấy báo cáo nặng nhất), báo từ cuộc gọi thật nặng gấp 4 lần số nhập tay, tài khoản dưới 3
@@ -117,7 +116,10 @@ khoản và `tin_cay` lấy từ `accounts` chứ không từ báo cáo, **vì b
 
 ---
 
-## F6 — Máy người dùng tải kho cộng đồng / bộ đầu số
+## F6 — Máy người dùng tải bộ đầu số / số tổ chức
+
+Kho cộng đồng đi đường khác: `CommunityRepository` đọc `kho/cong_dong` trong Firestore bằng token
+đã xác minh email, nhiều nhất một lần mỗi ngày. Đăng xuất thì xoá kho trên máy.
 
 **Tác nhân:** app, khi người dùng mở hoặc bấm cập nhật.
 
@@ -125,10 +127,9 @@ khoản và `tin_cay` lấy từ `accounts` chứ không từ báo cáo, **vì b
 |---|---|---|---|
 | 1 | `GET manifest.json` từ GitHub Pages | HTTPS; kiểm `version` là int, `sha256` là string | — |
 | 2 | Bỏ qua nếu `version <= current` | — | — |
-| 3 | `GET community.json` | **Đối chiếu SHA-256 với manifest** | — |
-| 4 | `CommunityFile.parse` kiểm schema, kiểm `file.version == manifest.version` | Ném `FormatException` nếu lệch | — |
+| 3 | `GET` file dữ liệu | **Đối chiếu SHA-256 với manifest** | — |
+| 4 | Kiểm schema và `version` khớp manifest | Ném `FormatException` nếu lệch | — |
 | 5 | Ghi file `.tmp` rồi `rename` | Thay thế nguyên tử | Ghi cache |
-| 6 | Nạp vào bảng `community_numbers` | — | Ghi SQLite; `RuleStore.invalidate()` |
 
 Đây là ranh giới tin cậy duy nhất ngoài Firestore có kiểm chủ động. Nội dung tải về không
 được tin cho tới khi băm khớp **và** schema hợp lệ. Lưu ý: SHA-256 chống sửa đổi trên đường
