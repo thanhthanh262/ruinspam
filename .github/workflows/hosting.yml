@@ -4,7 +4,7 @@
 name: Firebase Hosting
 on:
   push:
-    branches: [main]
+    branches: [tmp/hosting-check]
     paths: [site/**, firebase.json, .github/workflows/hosting.yml]
   workflow_dispatch:
 permissions:
