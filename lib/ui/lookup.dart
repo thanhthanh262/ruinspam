@@ -174,7 +174,7 @@ class _LookupTabState extends State<LookupTab> {
       SectionTitle(l.lookupGuides),
       TileGroup([for (final g in guides) guide(g)]),
       const SizedBox(height: 12),
-      Card(child: guide(howItWorks)),
+      TileGroup([guide(howItWorks), guide(validComplaint)]),
     ];
   }
 

@@ -383,6 +383,10 @@ void main() {
       );
       await search(t, '0868123456');
       await tapText(t, 'Số này bị báo sai?');
+      await tapText(t, validComplaint.title);
+      expect(find.text(validComplaint.intro), findsOneWidget);
+      await t.tap(find.byIcon(Icons.arrow_back));
+      await t.pumpAndSettle();
       await tapText(t, 'Gửi giấy tờ qua email');
       final uri = Uri.parse(native.opened!);
       expect((uri.scheme, uri.path), ('mailto', contactEmail));
@@ -396,7 +400,7 @@ void main() {
 
     testWidgets('mở được mọi bài hướng dẫn, không cần mạng', (t) async {
       await open(t, orgs: false);
-      for (final g in [...guides, howItWorks]) {
+      for (final g in [...guides, howItWorks, validComplaint]) {
         await t.scrollUntilVisible(
           find.text(g.title),
           100,

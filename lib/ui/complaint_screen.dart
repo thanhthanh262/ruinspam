@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/phone.dart';
 import '../services/report.dart';
 import 'common.dart';
+import 'guides.dart';
 import 'report_screen.dart';
 import 'theme.dart';
 
@@ -152,6 +153,15 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
             const SizedBox(height: 16),
             Text(l.complaintNote, style: small),
           ],
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: IconBadge(validComplaint.icon),
+              title: Text(validComplaint.title),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openGuide(context, validComplaint),
+            ),
+          ),
           SectionTitle(l.complaintOwnerTitle),
           Card(
             child: ListTile(

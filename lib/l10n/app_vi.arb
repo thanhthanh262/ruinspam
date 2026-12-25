@@ -308,7 +308,7 @@
   "complaintMailNote": "Kèm hợp đồng thuê bao hoặc hoá đơn cước. Được duyệt thì các báo cáo cũ bị bỏ hết. Không cần tài khoản.",
   "complaintMailSubject": "Khiếu nại số {so}",
   "@complaintMailSubject": { "placeholders": { "so": { "type": "String" } } },
-  "complaintMailBody": "Vì sao báo cáo về số này sai:\n\nĐính kèm hợp đồng thuê bao hoặc hoá đơn cước. Hãy che số căn cước và địa chỉ.\n",
+  "complaintMailBody": "Vì sao báo cáo về số này sai:\n\nTôi dùng số này từ ngày:\n\nĐính kèm hợp đồng thuê bao hoặc hoá đơn cước. Hãy che số căn cước, địa chỉ và ngày sinh.\n",
   "complaintNoMailApp": "Không mở được app email. Bạn hãy gửi tới {email}",
   "@complaintNoMailApp": { "placeholders": { "email": { "type": "String" } } },
   "lookupReport": "Đặt tên hoặc báo cáo",

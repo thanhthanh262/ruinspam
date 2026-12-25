@@ -108,6 +108,7 @@ Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy và
 
 - **Trong app** (`lib/ui/complaint_screen.dart`): gửi báo cáo `nhan: khac`, `phan_bien: true`, lý do nằm trong `chi_tiet`. Trừ điểm theo công thức ở trên. Chỉ nặng 1,0 khi máy từng nhận cuộc gọi từ số đó và người gửi không nhận là chủ số.
 - **Chủ số gửi email kèm giấy tờ:** phản hồi trong 2 ngày làm việc, xử lý trong 20 ngày. Đồng ý gỡ thì vào Firestore Console, tạo document trong collection `go_nhan` với ID là số điện thoại (ví dụ `0877123456`), không cần trường nào. Lần chấm kế tiếp bỏ mọi báo cáo có trước lúc tạo. Muốn gỡ lần nữa thì xoá document rồi tạo lại.
+- Người dùng đọc điều kiện hợp lệ ở bài `validComplaint` trong `lib/ui/guides.dart`. Chỉ duyệt khi giấy tờ đọc rõ, ghi đúng số đang khiếu nại, và có tên chủ thuê bao.
 - Rules không mở `go_nhan`, nên app không đọc hay ghi được.
 - Khiếu nại không đổi số lượt lấy từ Trang Trắng, vì bộ đó chỉ để tra cứu và không qua bộ chấm điểm.
 

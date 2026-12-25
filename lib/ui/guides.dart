@@ -180,6 +180,67 @@ const howItWorks = Guide(
   ],
 );
 
+/// Phải khớp functions/scoring.py và cách duyệt trong docs/COMMUNITY_REPORTS.md.
+const validComplaint = Guide(
+  icon: Icons.fact_check_outlined,
+  title: 'Thế nào là khiếu nại hợp lệ',
+  intro:
+      'Khiếu nại dùng khi một số bị báo sai. Cách làm khác nhau tuỳ bạn là '
+      'người nghe máy hay là chủ số.',
+  sections: [
+    (
+      'Bạn từng nghe máy từ số này',
+      [
+        'Chọn "Tôi đã nghe máy, không phải cuộc gọi rác".',
+        'Gửi từ máy đã nhận cuộc gọi, khi cuộc gọi còn trong lịch sử. Khiếu '
+            'nại như vậy được tính nặng nhất.',
+        'Ghi ngắn gọn ai gọi và gọi về việc gì. Ví dụ: "Shipper gọi giao '
+            'hàng, đúng đơn của tôi".',
+        'Mỗi tài khoản có một phiếu cho mỗi số. Tài khoản mới tạo dưới 3 ngày '
+            'được tính nhẹ hơn.',
+      ],
+    ),
+    (
+      'Bạn là chủ số',
+      [
+        'Khiếu nại trong app chỉ được tính rất nhẹ. Hãy gửi giấy tờ qua email '
+            'để được xét bỏ báo cáo cũ.',
+        'Gửi một trong hai: hợp đồng thuê bao hoặc hoá đơn cước.',
+        'Ảnh phải đọc rõ số điện thoại, tên chủ thuê bao và ngày trên giấy.',
+        'Viết vì sao báo cáo sai và bạn dùng số này từ khi nào.',
+        'Số mới đổi chủ thì gửi giấy tờ có ngày bạn bắt đầu dùng số.',
+      ],
+    ),
+    (
+      'Che lại trước khi gửi',
+      [
+        'Che số căn cước, địa chỉ và ngày sinh.',
+        'Không gửi mã OTP, mật khẩu hay thông tin thẻ. Chúng tôi không bao '
+            'giờ hỏi những thứ này.',
+      ],
+    ),
+    (
+      'Khi nào không được chấp nhận',
+      [
+        'Nhận là chủ số nhưng không có giấy tờ.',
+        'Giấy tờ bị mờ, bị sửa, hoặc ghi một số khác.',
+        'Nhờ người chưa từng nhận cuộc gọi khiếu nại hộ. Phiếu đó gần như '
+            'không đổi được điểm.',
+      ],
+    ),
+    (
+      'Sau khi gửi',
+      [
+        'Điểm được tính lại mỗi ngày một lần. Một khiếu nại có thể chưa đủ để '
+            'hết cảnh báo.',
+        'Giấy tờ được duyệt thì mọi báo cáo trước đó bị bỏ. Báo cáo mới sau '
+            'đó vẫn được tính.',
+        'Số lượt báo lấy từ nguồn công khai khác không đổi khi bạn khiếu nại.',
+      ],
+    ),
+  ],
+);
+
 Future<void> openGuide(BuildContext context, Guide guide) =>
     Navigator.push<void>(
       context,
