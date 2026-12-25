@@ -267,6 +267,11 @@ class _LookupTabState extends State<LookupTab> {
           leading: const IconBadge(Icons.check_circle_outline),
           title: Text(l.lookupAllowed),
         )
+      else if (state.enabled && state.trusts(so))
+        ListTile(
+          leading: const IconBadge(Icons.check_circle_outline),
+          title: Text(l.lookupTrusted),
+        )
       else if (rule != null)
         ListTile(
           leading: const IconBadge(Icons.block),

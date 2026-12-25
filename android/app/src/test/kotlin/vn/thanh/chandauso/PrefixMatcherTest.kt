@@ -1,6 +1,7 @@
 package vn.thanh.chandauso
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,5 +71,15 @@ class PrefixMatcherTest {
         val p99 = times[times.size * 99 / 100] / 1e6
         println("BENCH 10.000 quy tắc: trung vị ${times[times.size / 2] / 1e6} ms, p99 $p99 ms, max ${times.last() / 1e6} ms")
         assertTrue("p99 = $p99 ms", p99 < 5)
+    }
+
+    @Test
+    fun `chi quy tac dich danh moi thang bo so uy tin`() {
+        val so = "02473000000"
+        assertTrue(RuleStore.isExact(so, so))
+        assertTrue(RuleStore.isExact("$so*", so))
+        assertFalse(RuleStore.isExact("024xxxxxxxx", so))
+        assertFalse(RuleStore.isExact("024*", so))
+        assertFalse(RuleStore.isExact(null, so))
     }
 }

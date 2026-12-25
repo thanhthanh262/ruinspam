@@ -90,7 +90,8 @@ Future<AppDb> memoryDb() {
 const presetsJson = '''
 {"schema":1,"version":2,"sets":[
  {"id":"a","name":"Bộ A","description":"Mô tả A","rules":[{"prefix":"0899","x":6},{"prefix":"+224","x":-1}]},
- {"id":"b","name":"Bộ B","description":"Mô tả B","rules":[{"prefix":"0888","x":6}]}]}''';
+ {"id":"b","name":"Bộ B","description":"Mô tả B","rules":[{"prefix":"0888","x":6}]}],
+ "uy_tin":{"name":"Số uy tín","description":"Mô tả uy tín","orgs":[{"name":"Tổ chức A","numbers":["0911111111"]}]}}''';
 
 PresetRepository presetRepo([String cacheDir = 'khong-ton-tai']) =>
     PresetRepository(cacheDir: cacheDir, loadAsset: () async => presetsJson);

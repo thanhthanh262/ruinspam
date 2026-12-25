@@ -54,6 +54,9 @@ class AppState extends ChangeNotifier {
 
   List<Rule> _all = [];
   List<String> whitelist = [];
+
+  /// Các số trong bộ số uy tín, rỗng khi bộ đang tắt.
+  Set<String> _trusted = {};
   List<BlockEntry> log = [];
 
   /// Mọi cuộc gọi đến gần đây mà hệ thống đưa cho app, kể cả không bị chặn.
@@ -84,6 +87,8 @@ class AppState extends ChangeNotifier {
 
   /// Email đang đăng nhập, null nếu chưa.
   String? get email => auth?.email;
+
+  bool get trustedOn => (_settings['trusted_on'] ?? '0') != '0';
 
   bool presetOn(PresetSet s) => (_settings[_key(s)] ?? '0') != '0';
   String _key(PresetSet s) => 'preset_on:${s.id}';
@@ -305,6 +310,7 @@ class AppState extends ChangeNotifier {
   Future<void> _reload() async {
     _all = await db.rules();
     whitelist = await db.whitelist();
+    _trusted = await db.trusted();
     log = await db.log();
     recent = await db.seen();
     callers = await db.callers();
@@ -454,6 +460,13 @@ class AppState extends ChangeNotifier {
     await _reload();
   }
 
+  /// Bộ số uy tín chỉ bớt chặn nên miễn phí, không tính vào [freePresets].
+  Future<void> setTrusted(bool on) async {
+    await db.replaceTrusted(on ? presets.trusted.numbers : const []);
+    await db.setSetting('trusted_on', on ? '${presets.version}' : '0');
+    await _reload();
+  }
+
   /// true nếu tải được bản mới.
   Future<bool> updatePresets() async {
     final f = await presetRepo.update(presets.version);
@@ -467,7 +480,13 @@ class AppState extends ChangeNotifier {
   /// Cập nhật quy tắc của các bộ đang bật; gỡ bộ đã bị xoá khỏi nguồn.
   Future<void> _applyPresets() async {
     final byId = {for (final s in presets.sets) s.id: s};
-    for (final e in (await db.settings()).entries) {
+    final settings = await db.settings();
+    final trusted = settings['trusted_on'] ?? '0';
+    if (trusted != '0' && trusted != '${presets.version}') {
+      await db.replaceTrusted(presets.trusted.numbers);
+      await db.setSetting('trusted_on', '${presets.version}');
+    }
+    for (final e in settings.entries) {
       if (!e.key.startsWith('preset_on:') || e.value == '0') continue;
       if (e.value == '${presets.version}') continue;
       final id = e.key.substring('preset_on:'.length);
@@ -495,9 +514,18 @@ class AppState extends ChangeNotifier {
     return fresh.length;
   }
 
+  /// Số được bộ số uy tín miễn chặn. Người dùng đã chặn đích danh số này thì ý
+  /// của họ thắng. Phải khớp với RuleStore.check.
+  bool trusts(String number) {
+    final n = normalizePhone(number);
+    return _trusted.contains(n) &&
+        !_all.any((r) => r.batTat && r.prefix == n && r.matches(n));
+  }
+
   /// Quy tắc đang bật sẽ chặn số này, hoặc null. Dùng cho màn hình thử số.
   Rule? ruleFor(String number) {
     if (!enabled || whitelist.contains(normalizePhone(number))) return null;
+    if (trusts(number)) return null;
     final hits = _all.where((r) => r.batTat && r.matches(number)).toList()
       ..sort((a, b) => b.prefix.length.compareTo(a.prefix.length));
     return hits.firstOrNull;

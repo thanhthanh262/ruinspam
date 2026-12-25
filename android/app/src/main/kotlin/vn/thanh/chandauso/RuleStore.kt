@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.util.Log
 
 /** Quyết định cho một cuộc gọi. [pattern] là quy tắc khớp, hoặc null nếu cho qua. */
@@ -27,6 +28,7 @@ class RuleStore(private val context: Context) {
     private class Snapshot(
         val matcher: PrefixMatcher,
         val allowed: Set<String>,
+        val trusted: Set<String>,
         val enabled: Boolean,
         val skipCallLog: Boolean,
         val suggest: Boolean,
@@ -36,12 +38,13 @@ class RuleStore(private val context: Context) {
         val s = snapshot()
         val n = number?.let(PrefixMatcher::normalize)
         val rule = s.matcher.match(n)
+        val allowed = n != null && (n in s.allowed || n in s.trusted && !isExact(rule, n))
         val state = when {
             !s.enabled -> "off"
-            n != null && n in s.allowed -> "allow"
+            allowed -> "allow"
             else -> rule
         }
-        val blocked = rule.takeIf { s.enabled && n !in s.allowed }
+        val blocked = rule.takeIf { s.enabled && !allowed }
         val caller = if (blocked == null && s.enabled && !n.isNullOrEmpty()) identify(n) else null
         write {
             insert("seen_log", null, row(n, state))
@@ -100,12 +103,21 @@ class RuleStore(private val context: Context) {
         db.rawQuery("SELECT so FROM whitelist", null).use {
             while (it.moveToNext()) allowed.add(it.getString(0))
         }
+        val trusted = HashSet<String>()
+        try {
+            db.rawQuery("SELECT so FROM trusted_numbers", null).use {
+                while (it.moveToNext()) trusted.add(it.getString(0))
+            }
+        } catch (e: SQLiteException) {
+            // Vừa nâng cấp app mà chưa mở lần nào: chưa có bảng. Vẫn phải chặn như thường.
+            Log.w("RuleStore", "Chưa có bộ số uy tín", e)
+        }
         val settings = HashMap<String, String>()
         db.rawQuery("SELECT khoa, gia_tri FROM settings", null).use {
             while (it.moveToNext()) settings[it.getString(0)] = it.getString(1)
         }
         Snapshot(
-            matcher, allowed,
+            matcher, allowed, trusted,
             enabled = settings["enabled"] != "0",
             skipCallLog = settings["skip_call_log"] == "1",
             suggest = settings["suggest"] == "1",
@@ -115,7 +127,7 @@ class RuleStore(private val context: Context) {
     private fun legacy(): Snapshot {
         val matcher = PrefixMatcher()
         legacyPrefixes(context).forEach { matcher.add(it, PrefixMatcher.ANY_LENGTH) }
-        return Snapshot(matcher, emptySet(), legacyEnabled(context), skipCallLog = false, suggest = false)
+        return Snapshot(matcher, emptySet(), emptySet(), legacyEnabled(context), skipCallLog = false, suggest = false)
     }
 
     /** Lỗi ghi nhật ký không được làm hỏng việc chặn. */
@@ -146,6 +158,9 @@ class RuleStore(private val context: Context) {
 
         /** Gọi sau mỗi lần Flutter đổi quy tắc, danh sách cho phép hoặc cấu hình. */
         fun invalidate() { synchronized(lock) { cached = null } }
+
+        /** Quy tắc chặn đích danh [number], nên thắng bộ số uy tín. */
+        fun isExact(rule: String?, number: String) = rule?.removeSuffix("*") == number
 
         private fun prefs(c: Context) = c.getSharedPreferences("chan_dau_so", Context.MODE_PRIVATE)
         fun legacyEnabled(c: Context) = prefs(c).getBoolean("enabled", true)

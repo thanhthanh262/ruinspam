@@ -10,6 +10,7 @@ import 'package:ruinspam/data/app_db.dart';
 import 'package:ruinspam/data/backup.dart';
 import 'package:ruinspam/data/presets.dart';
 import 'package:ruinspam/models/caller.dart';
+import 'package:ruinspam/models/org.dart';
 import 'package:ruinspam/models/rule.dart';
 
 import 'helpers.dart';
@@ -189,6 +190,56 @@ void main() {
       await s.setPreset(a, false);
       expect(s.ruleFor('0899123456'), isNull);
     });
+
+    test(
+      'bộ số uy tín thắng quy tắc theo dải, thua quy tắc đích danh',
+      () async {
+        final s = await start();
+        s.presets = PresetFile.parse(
+          File('assets/presets.json').readAsStringSync(),
+        );
+        const so = '02473000000';
+        await s.saveRule(
+          Rule(prefix: '024', soChuSoX: 8, ngayTao: DateTime(2026)),
+        );
+        expect(s.ruleFor(so), isNotNull);
+        await s.setTrusted(true);
+        expect(s.trustedOn, isTrue);
+        expect(s.ruleFor(so), isNull);
+        expect(s.ruleFor('02473000001'), isNotNull);
+        expect(s.whitelist, isEmpty);
+        await s.saveRule(
+          Rule(prefix: so, soChuSoX: 0, ngayTao: DateTime(2026)),
+        );
+        expect(s.ruleFor(so)?.prefix, so);
+        await s.setTrusted(false);
+        expect(await db.trusted(), isEmpty);
+      },
+    );
+
+    test('bộ số uy tín đang bật được thay khi có version mới', () async {
+      await db.setSetting('trusted_on', '1');
+      await db.replaceTrusted(['0999999999']);
+      await start();
+      expect(await db.trusted(), {'0911111111'});
+    });
+
+    test(
+      'mọi số uy tín có trong kho tổ chức đã công bố và không bị nêu là giả',
+      () {
+        final f = PresetFile.parse(
+          File('assets/presets.json').readAsStringSync(),
+        );
+        final orgs = OrgFile.parse(
+          File('site/to-chuc/to-chuc.json').readAsStringSync(),
+        );
+        expect(f.trusted.numbers, hasLength(100));
+        for (final n in f.trusted.numbers) {
+          expect(orgs.find(n)?.chieu, OrgNumber.goiRa, reason: n);
+          expect(orgs.findFake(n), isNull, reason: n);
+        }
+      },
+    );
 
     test('bộ đang bật được áp dụng lại khi có version mới', () async {
       await db.setSetting('preset_on:a', '1');

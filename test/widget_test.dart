@@ -439,6 +439,20 @@ void main() {
         await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(t, meetsGuideline(textContrastGuideline));
       }
+      await tap(t, find.text('Bộ có sẵn'));
+      await t.scrollUntilVisible(
+        find.text('Xem các số'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(find.text('Xem các số'));
+      await t.pumpAndSettle();
+      await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(t, meetsGuideline(textContrastGuideline));
+      await tap(t, find.text('Xem các số'));
+      expect(find.textContaining('Số hiện trên máy'), findsOneWidget);
+      await expectLater(t, meetsGuideline(textContrastGuideline));
+      await tap(t, find.byIcon(Icons.arrow_back));
       await tap(t, find.text('Quy tắc'));
       for (final view in ['Xem dạng danh sách', 'Xem dạng thẻ']) {
         await t.scrollUntilVisible(

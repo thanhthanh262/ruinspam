@@ -86,6 +86,7 @@ class AppDb {
         loai TEXT NOT NULL)''',
     ],
     ['ALTER TABLE community_numbers ADD COLUMN cung_nhan INTEGER'],
+    ['CREATE TABLE trusted_numbers(so TEXT PRIMARY KEY)'],
   ];
 
   static Future<void> _migrate(Database db, int from, int to) async {
@@ -171,6 +172,24 @@ class AppDb {
     where: 'so = ?',
     whereArgs: [normalizePhone(number)],
   );
+
+  // ---- bộ số uy tín, rỗng khi người dùng tắt ----
+
+  Future<Set<String>> trusted() async => {
+    for (final m in await db.query('trusted_numbers')) m['so'] as String,
+  };
+
+  Future<void> replaceTrusted(Iterable<String> numbers) =>
+      db.transaction((t) async {
+        await t.delete('trusted_numbers');
+        final b = t.batch();
+        for (final n in numbers) {
+          b.insert('trusted_numbers', {
+            'so': n,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+        await b.commit(noResult: true);
+      });
 
   // ---- tên và loại người dùng tự ghi ----
 
