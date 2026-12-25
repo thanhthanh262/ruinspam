@@ -244,7 +244,7 @@ class _LookupScreenState extends State<LookupScreen> {
       if (tt != null) ...[
         Card(
           child: ListTile(
-            leading: const IconBadge(Icons.forum_outlined),
+            leading: const IconBadge(Icons.flag_outlined),
             title: Text(l.lookupTrangTrang(tt.nhanXet, tt.loai)),
             subtitle: Text(
               l.lookupTrangTrangNote(_day(r.trangTrang.ngayQuet) ?? ''),

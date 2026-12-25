@@ -265,10 +265,11 @@ void main() {
       await open(t);
       await search(t, '0935000001');
       expect(
-        find.text('7 nhận xét trên Trang Trắng, nhiều nhất: làm phiền'),
+        find.text('Đã bị 7 báo cáo, nhiều nhất là làm phiền'),
         findsOneWidget,
       );
       expect(find.textContaining('Chưa ai kiểm chứng'), findsOneWidget);
+      expect(find.textContaining('Trang Trắng'), findsNothing);
       expect(find.textContaining('24/12/2026'), findsOneWidget);
       expect(find.text('Chưa có thông tin'), findsNothing);
     });

@@ -3,6 +3,10 @@
 Màn hình tra cứu đọc `assets/trang-trang.json`. Dữ liệu này không dùng để chặn hay gắn nhãn
 cuộc gọi đến: nhận xét chưa ai kiểm chứng, và có cả số thật của tổ chức.
 
+Giao diện không nêu tên Trang Trắng (theo yêu cầu của chủ dự án), chỉ ghi "Đã bị N báo cáo, nhiều
+nhất là ...". N là tổng mọi nhận xét, nguồn không tách theo loại, nên **không được ghi N là số báo
+cáo lừa đảo**.
+
 **File trong repo phải luôn rỗng** (`test/lookup_test.dart` kiểm tra). Repo công khai, bộ số có
 cả số cá nhân, và chưa xin phép trangtrang.com.
 
