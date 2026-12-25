@@ -9,6 +9,7 @@ import '../services/auth.dart';
 import '../services/report.dart';
 import 'account_screen.dart';
 import 'common.dart';
+import 'complaint_screen.dart';
 import 'theme.dart';
 
 String kindLabel(AppLocalizations l, String kind) => switch (kind) {
@@ -55,6 +56,86 @@ Future<void> openReport(
         ReportScreen(state: state, number: number, fromLog: fromLog),
   ),
 );
+
+/// Hỏi đăng nhập nếu cần, gửi, rồi báo kết quả. Trả true nếu đã gửi.
+/// [onBusy] chỉ được gọi khi màn hình còn mở. [notSent] hiện khi người dùng bỏ
+/// đăng nhập.
+Future<bool> sendReport(
+  BuildContext context,
+  AppState state,
+  String number, {
+  required String nguon,
+  required String notSent,
+  required ValueChanged<bool> onBusy,
+  String nhan = CommunityNumber.nhanMacDinh,
+  bool phanBien = false,
+  String chiTiet = '',
+}) async {
+  if (state.email == null) {
+    final ok = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => AccountScreen(state: state)),
+    );
+    if (!context.mounted) return false;
+    if (ok != true) {
+      context.toast(notSent);
+      return false;
+    }
+  }
+  onBusy(true);
+  final r = await state.report(
+    number,
+    nguon: nguon,
+    nhan: nhan,
+    phanBien: phanBien,
+    chiTiet: chiTiet,
+  );
+  if (!context.mounted) return false;
+  onBusy(false);
+  final l = context.l;
+  if (r.error == ReportError.chuaXacMinh) {
+    await _askVerify(context, state);
+    return false;
+  }
+  context.toast(switch (r.error) {
+    null => l.reportSent,
+    ReportError.chuaDangNhap => l.reportNeedSignIn,
+    ReportError.quaHanMuc => l.reportTooMany,
+    ReportError.mang => l.reportNetwork,
+    ReportError.khongHopLe || ReportError.chuaXacMinh => l.errorGeneric,
+  });
+  return r.ok;
+}
+
+Future<void> _askVerify(BuildContext context, AppState state) async {
+  final l = context.l;
+  final resend = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l.verifyTitle),
+      content: Text(l.verifyBody(state.email ?? '')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(l.verifyResend),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(l.close),
+        ),
+      ],
+    ),
+  );
+  if (resend != true) return;
+  String message;
+  try {
+    await state.auth?.sendVerification();
+    message = l.verifySent;
+  } on AuthException catch (e) {
+    message = authMessage(l, e.error);
+  }
+  if (context.mounted) context.toast(message);
+}
 
 /// Đặt tên cho một số, chọn loại, và nếu muốn thì báo loại đó cho cộng đồng.
 /// Mở từ nhật ký thì số điền sẵn và gửi kèm dấu "có cuộc gọi thật"; mở từ Cài
@@ -144,63 +225,17 @@ class _ReportScreenState extends State<ReportScreen> {
     // Lưu trước: gửi hỏng hay chưa đăng nhập thì lần sau vẫn nhận ra số này.
     final saved = await _save();
     if (kind == null || saved == null || !mounted) return;
-    if (widget.state.email == null) {
-      final ok = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(builder: (_) => AccountScreen(state: widget.state)),
-      );
-      if (!mounted) return;
-      if (ok != true) return context.toast(context.l.reportNotSent);
-    }
-    setState(() => _sending = true);
-    final r = await widget.state.report(
+    final ok = await sendReport(
+      context,
+      widget.state,
       saved.caller.so,
       nguon: widget.fromLog ? ReportClient.tuCuocGoi : ReportClient.nhapTay,
       nhan: kind,
       chiTiet: _detail.text,
+      notSent: context.l.reportNotSent,
+      onBusy: (b) => setState(() => _sending = b),
     );
-    if (!mounted) return;
-    setState(() => _sending = false);
-    final l = context.l;
-    if (r.error == ReportError.chuaXacMinh) return _askVerify();
-    context.toast(switch (r.error) {
-      null => l.reportSent,
-      ReportError.chuaDangNhap => l.reportNeedSignIn,
-      ReportError.quaHanMuc => l.reportTooMany,
-      ReportError.mang => l.reportNetwork,
-      ReportError.khongHopLe || ReportError.chuaXacMinh => l.errorGeneric,
-    });
-    if (r.ok) Navigator.pop(context);
-  }
-
-  Future<void> _askVerify() async {
-    final l = context.l;
-    final resend = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l.verifyTitle),
-        content: Text(l.verifyBody(widget.state.email ?? '')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(l.verifyResend),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(l.close),
-          ),
-        ],
-      ),
-    );
-    if (resend != true) return;
-    String message;
-    try {
-      await widget.state.auth?.sendVerification();
-      message = l.verifySent;
-    } on AuthException catch (e) {
-      message = authMessage(l, e.error);
-    }
-    if (mounted) context.toast(message);
+    if (ok && mounted) Navigator.pop(context);
   }
 
   Widget _chips(List<String> kinds) => Wrap(
@@ -249,7 +284,21 @@ class _ReportScreenState extends State<ReportScreen> {
                   ? const SizedBox.shrink()
                   : Padding(
                       padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-                      child: Text(text),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(text),
+                          if (s.data?.$1 != null)
+                            TextButton(
+                              onPressed: () => openComplaint(
+                                context,
+                                widget.state,
+                                widget.number!,
+                              ),
+                              child: Text(l.complaint),
+                            ),
+                        ],
+                      ),
                     );
             },
           ),

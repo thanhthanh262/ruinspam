@@ -15,7 +15,8 @@ Quyết định ngày 21/12/2026: **cảnh báo chứ không chặn**, **bắt �
 | Tài khoản email và mật khẩu `lib/services/auth.dart` | Xong, test với emulator, **chưa chạy trên máy thật** |
 | Job xuất bản theo lịch `.github/workflows/community.yml` | Viết xong, chưa chạy |
 | Giao diện báo spam và đăng nhập | Xong |
-| Hàng đợi kiểm duyệt, khiếu nại gỡ nhãn | Chưa làm |
+| Khiếu nại trong app, gỡ nhãn khi chủ số chứng minh được | Xong |
+| Hàng đợi kiểm duyệt | Chưa làm |
 
 Còn phải làm bằng tay trước khi chạy được: các bước trong [ACCOUNTS.md](ACCOUNTS.md).
 
@@ -102,6 +103,13 @@ Ngoài báo spam, người dùng báo được một số là ngân hàng, chứ
 Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy và trong file sao lưu, không có đường gửi lên server.
 
 **Thứ tự phát hành:** bộ chấm điểm mới phải lên `main` và `firestore.rules` mới phải được deploy trước khi app gửi được loại. Chưa deploy thì app báo lỗi khi gửi, còn tên và loại vẫn lưu trên máy.
+
+## Khiếu nại
+
+- **Trong app** (`lib/ui/complaint_screen.dart`): gửi báo cáo `nhan: khac`, `phan_bien: true`, lý do nằm trong `chi_tiet`. Trừ điểm theo công thức ở trên. Chỉ nặng 1,0 khi máy từng nhận cuộc gọi từ số đó và người gửi không nhận là chủ số.
+- **Chủ số gửi email kèm giấy tờ:** phản hồi trong 2 ngày làm việc, xử lý trong 20 ngày. Đồng ý gỡ thì vào Firestore Console, tạo document trong collection `go_nhan` với ID là số điện thoại (ví dụ `0877123456`), không cần trường nào. Lần chấm kế tiếp bỏ mọi báo cáo có trước lúc tạo. Muốn gỡ lần nữa thì xoá document rồi tạo lại.
+- Rules không mở `go_nhan`, nên app không đọc hay ghi được.
+- Khiếu nại không đổi số lượt lấy từ Trang Trắng, vì bộ đó chỉ để tra cứu và không qua bộ chấm điểm.
 
 ## Hiển thị lúc có cuộc gọi
 

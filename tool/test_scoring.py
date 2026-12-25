@@ -184,6 +184,39 @@ class TestLoai(unittest.TestCase):
         self.assertEqual([n["so"] for n in loai], ["0877000002"])
 
 
+class TestKhieuNai(unittest.TestCase):
+    SO = "0877123456"
+
+    def khieu(self, tks, **kw):
+        return [bao(c, nhan="khac", phan_bien=True, so=self.SO, **kw)
+                for c in tks]
+
+    def bao3(self):
+        return [bao(c, so=self.SO) for c in "abc"]
+
+    def test_hai_nguoi_tung_nghe_may_thi_het_nhan(self):
+        mot = scoring.tong_hop(self.SO, self.bao3() + self.khieu("d"), NOW)
+        self.assertEqual(mot["diem"], 2.2)
+        self.assertEqual(mot["nguoi_bao"], 3)
+        self.assertIsNone(
+            scoring.tong_hop(self.SO, self.bao3() + self.khieu("de"), NOW))
+
+    def test_tai_khoan_moi_nhap_tay_kho_xoa_nhan(self):
+        """Kẻ gian lập 10 tài khoản mới để tự gỡ nhãn cho số của mình."""
+        rs = self.bao3() + self.khieu(
+            "defghijklm", nguon="nhap_tay", tai_khoan_tao=NOW)
+        self.assertIsNotNone(scoring.tong_hop(self.SO, rs, NOW))
+
+    def test_duyet_go_thi_bo_bao_cao_cu_nhung_van_tinh_bao_cao_moi(self):
+        go = {self.SO: NOW - NGAY}
+        cu = [{**b, "ngay": NOW - 2 * NGAY} for b in self.bao3()]
+        khac = bao("a", so="0877000001", ngay=NOW - 2 * NGAY)
+        self.assertEqual(community.bo_da_go(cu + [khac], go), [khac])
+        moi = [bao(c, so="+84877123456") for c in "abc"]
+        numbers, _ = community.dung_kho(community.bo_da_go(cu + moi, go), NOW)
+        self.assertEqual([n["so"] for n in numbers], [self.SO])
+
+
 class TestDanhSachLoai(unittest.TestCase):
     def test_moi_noi_giong_nhau(self):
         root = pathlib.Path(__file__).resolve().parent.parent

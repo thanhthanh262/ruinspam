@@ -275,6 +275,28 @@ void main() {
     expect(d['chi_tiet'], {'stringValue': 'ă' * ReportClient.chiTietToiDa});
   }, skip: skip);
 
+  test('khiếu nại thay báo cáo cũ, không tự duyệt gỡ nhãn được', () async {
+    final t = await verified();
+    const so = '0877123456';
+    expect((await reports.report(so, nguon: 'cuoc_goi')).ok, isTrue);
+    final r = await reports.report(
+      so,
+      nguon: 'nhap_tay',
+      phanBien: true,
+      chiTiet: 'Đây là số của tôi',
+    );
+    expect(r.ok, isTrue);
+    final d = (await docs('reports'))['${t.uid}_$so'];
+    expect(d['phan_bien'], {'booleanValue': true});
+    expect(d['nhan'], {'stringValue': 'khac'});
+    final go = await commit(t.value, [
+      {
+        'update': {'name': '$root/go_nhan/$so', 'fields': <String, Object>{}},
+      },
+    ]);
+    expect(go.statusCode, 403);
+  }, skip: skip);
+
   test('không đọc hay xoá được báo cáo của người khác', () async {
     final a = await verified();
     expect((await reports.report('0877123456', nguon: 'cuoc_goi')).ok, isTrue);

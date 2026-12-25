@@ -33,10 +33,20 @@ def doc_bao_cao(args):
     from google.cloud import firestore
 
     db = firestore.Client()
-    return tu_firestore(
+    # Chủ dự án tạo tay go_nhan/<số> khi duyệt khiếu nại của chủ số.
+    da_go = {scoring.chuan_hoa(d.id): _ms(d.create_time)
+             for d in db.collection("go_nhan").stream()}
+    return bo_da_go(tu_firestore(
         [d.to_dict() for d in db.collection("reports").stream()],
         {d.id: d.to_dict() for d in db.collection("accounts").stream()},
-    )
+    ), da_go)
+
+
+def bo_da_go(bao_caos, da_go):
+    """Bỏ báo cáo có trước lúc số được gỡ nhãn. Báo cáo sau đó vẫn tính, để số
+    được gỡ rồi quay lại làm phiền thì vẫn bị gắn nhãn."""
+    return [b for b in bao_caos
+            if b["ngay"] > da_go.get(scoring.chuan_hoa(b["so"]), 0)]
 
 
 def tu_firestore(bao_caos, tai_khoans):

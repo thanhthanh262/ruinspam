@@ -10,13 +10,11 @@ import '../models/phone.dart';
 import '../models/trang_trang.dart';
 import '../services/store.dart';
 import 'common.dart';
+import 'complaint_screen.dart';
 import 'guides.dart';
 import 'report_screen.dart';
 import 'rule_edit.dart';
 import 'theme.dart';
-
-/// Nơi nhận yêu cầu báo sai và gỡ số, hiện công khai trong app.
-const contactEmail = 'luclethanh38@gmail.com';
 
 /// "2025-07-14" -> "14/07/2025", null nếu không phải ngày đầy đủ.
 String? _day(String iso) {
@@ -92,21 +90,6 @@ class _LookupTabState extends State<LookupTab> {
   Future<void> _open(String link) async {
     final ok = await state.native.openUrl(link);
     if (!ok && mounted) context.toast(context.l.errorGeneric);
-  }
-
-  /// Mở app email với thư soạn sẵn. Không có app email thì vẫn cho người dùng
-  /// thấy địa chỉ để tự gửi.
-  Future<void> _dispute(String so) async {
-    final l = context.l;
-    final uri = Uri(
-      scheme: 'mailto',
-      path: contactEmail,
-      query:
-          'subject=${Uri.encodeComponent(l.lookupDisputeSubject(so))}'
-          '&body=${Uri.encodeComponent(l.lookupDisputeBody)}',
-    );
-    final ok = await state.native.openUrl('$uri');
-    if (!ok && mounted) context.toast(l.lookupDisputeNoApp(contactEmail));
   }
 
   @override
@@ -324,8 +307,13 @@ class _LookupTabState extends State<LookupTab> {
           child: Text(l.lookupBlock),
         ),
       ],
-      const SizedBox(height: 12),
-      TextButton(onPressed: () => _dispute(so), child: Text(l.lookupDispute)),
+      if (r.spam != null || tt != null) ...[
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: () => openComplaint(context, state, so),
+          child: Text(l.complaint),
+        ),
+      ],
     ];
   }
 }
