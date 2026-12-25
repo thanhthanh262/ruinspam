@@ -14,7 +14,7 @@ Nơi cần soi:
 - **Kho cộng đồng:** nhiều tài khoản cùng gắn nhãn số người khác, hoặc gỡ nhãn số lừa đảo.
 - **Trên máy:** refresh token hoặc số điện thoại lọt vào log hay bản sao lưu, component `exported`, intent từ app khác, file tải về bị hỏng.
 - **CI:** quyền token, secret lọt vào log, action không ghim, chèn lệnh qua đầu vào.
-- **Riêng tư:** thu thập thật so với `site/privacy.html`. Kiểm luật Việt Nam còn hiệu lực bằng nguồn chính thức, không dựa vào trí nhớ.
+- **Riêng tư:** thu thập thật so với `site/privacy.html`. Câu hỏi về luật là việc của `legal`.
 
 Cách làm:
 - Viết đường tấn công cụ thể: ai, gửi gì, được gì. Tự tìm cách bác bỏ, không bác được mới báo.

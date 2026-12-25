@@ -42,6 +42,6 @@ Việc hoàn tác được thì làm rồi báo. Dừng chờ Thanh đồng ý k
 
 ## Giao việc cho agent
 
-- Việc nhỏ giao thẳng một agent. Tính năng mới: `ba`, `dev-be`, `dev-fe`, `security`.
+- Việc nhỏ giao thẳng một agent. Tính năng mới: `ba`, `dev-be`, `dev-fe`, `security`. Chạm dữ liệu cá nhân hoặc công bố số điện thoại thì thêm `legal`.
 - Lời giao gồm mục tiêu, phạm vi, đường dẫn file, cách biết là xong. Hai agent không sửa cùng một file cùng lúc.
 - Người giao đọc lại diff và chịu trách nhiệm về kết quả.
