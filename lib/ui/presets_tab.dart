@@ -45,7 +45,7 @@ class _PresetsTabState extends State<PresetsTab> {
         Headline(l.tabPresets, l.headPresetsHint),
         const SizedBox(height: 8),
         Text(
-          l.presetsIntro,
+          s.pro ? l.presetsIntro : '${l.presetsIntro} ${l.presetsPro}',
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -60,7 +60,8 @@ class _PresetsTabState extends State<PresetsTab> {
             chips: [for (final o in trusted.orgs) o.$1],
             tone: context.colors.mint,
             on: s.trustedOn,
-            onChanged: s.setTrusted,
+            onChanged: (v) =>
+                guarded(context, s, widget.store, () => s.setTrusted(v)),
           ),
         ],
         SectionTitle(l.presetsBlock),

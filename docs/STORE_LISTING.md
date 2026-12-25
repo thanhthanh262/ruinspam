@@ -17,7 +17,7 @@ Bạn chặn một số, họ gọi lại bằng số khác cùng dải. Chặn 
 
 Riêng tư: app không xin quyền đọc danh bạ, tin nhắn hay nhật ký cuộc gọi. Quy tắc và nhật ký chỉ lưu trên máy bạn.
 
-Bản miễn phí có 3 quy tắc và 1 bộ đầu số. Pro là thuê bao tự gia hạn, 10.000 đồng một tháng hoặc 59.000 đồng một năm, mở không giới hạn.
+Bản miễn phí có 3 quy tắc. Pro là thuê bao tự gia hạn, 10.000 đồng một tháng hoặc 59.000 đồng một năm, mở không giới hạn quy tắc và các bộ có sẵn.
 
 Cần Android 10 trở lên.
 

@@ -31,7 +31,6 @@ class AppState extends ChangeNotifier {
   });
 
   static const freeRules = 3;
-  static const freePresets = 1;
 
   /// Không hỏi được Google Play quá lâu thì coi như Pro đã hết hạn.
   static const proOffline = Duration(days: 14);
@@ -385,6 +384,10 @@ class AppState extends ChangeNotifier {
       await db.replaceSource(s.source, s.rules);
       await db.setSetting(_key(s), '${presets.version}');
     }
+    if (off.contains('trusted_on')) {
+      await db.replaceTrusted(presets.trusted.numbers);
+      await db.setSetting('trusted_on', '${presets.version}');
+    }
     await db.setSetting('pro_off', '');
     await _set('pro', true);
   }
@@ -409,10 +412,11 @@ class AppState extends ChangeNotifier {
   /// người dùng gia hạn.
   Future<void> _lockPro() async {
     final rulesOff = rules.where((r) => r.batTat).skip(freeRules).toList();
-    final presetsOff = presets.sets.where(presetOn).skip(freePresets).toList();
+    final presetsOff = presets.sets.where(presetOn).toList();
     final off = [
       for (final r in rulesOff) '${r.id}',
       for (final s in presetsOff) _key(s),
+      if (trustedOn) 'trusted_on',
     ];
     for (final r in rulesOff) {
       await db.saveRule(r.copyWith(batTat: false));
@@ -420,6 +424,10 @@ class AppState extends ChangeNotifier {
     for (final s in presetsOff) {
       await db.replaceSource(s.source, const []);
       await db.setSetting(_key(s), '0');
+    }
+    if (trustedOn) {
+      await db.replaceTrusted(const []);
+      await db.setSetting('trusted_on', '0');
     }
     await db.setSetting('pro_off', off.join(','));
     await _set('pro', false);
@@ -450,17 +458,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Mọi bộ có sẵn chỉ bật được khi có Pro. Bộ người dùng miễn phí đã bật từ bản
+  /// app trước thì giữ nguyên, tắt rồi mới cần Pro để bật lại.
   Future<void> setPreset(PresetSet s, bool on) async {
-    if (on && !pro && presets.sets.where(presetOn).length >= freePresets) {
-      throw ProRequired();
-    }
+    if (on && !pro) throw ProRequired();
     await db.replaceSource(s.source, on ? s.rules : const []);
     await db.setSetting(_key(s), on ? '${presets.version}' : '0');
     await _reload();
   }
 
-  /// Bộ số uy tín chỉ bớt chặn nên miễn phí, không tính vào [freePresets].
   Future<void> setTrusted(bool on) async {
+    if (on && !pro) throw ProRequired();
     await db.replaceTrusted(on ? presets.trusted.numbers : const []);
     await db.setSetting('trusted_on', on ? '${presets.version}' : '0');
     await _reload();

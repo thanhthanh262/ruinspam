@@ -76,7 +76,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 Headline(l.proTitle, l.proHint, center: true),
                 const SizedBox(height: 10),
                 Text(
-                  l.proBody(AppState.freeRules, AppState.freePresets),
+                  l.proBody(AppState.freeRules),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),

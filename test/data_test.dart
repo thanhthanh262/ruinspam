@@ -42,6 +42,7 @@ void main() {
       for (final p in s.presets.sets) {
         await s.setPreset(p, true);
       }
+      await s.setTrusted(true);
       return s;
     }
 
@@ -51,7 +52,9 @@ void main() {
       final s = await proState();
       await s.syncPro(false);
       expect((s.pro, s.rules.length, on(s)), (false, 5, 3));
-      expect(s.presets.sets.where(s.presetOn), hasLength(1));
+      expect(s.presets.sets.where(s.presetOn), isEmpty);
+      expect(s.trustedOn, isFalse);
+      expect(await db.trusted(), isEmpty);
       expect(s.ruleFor('0888123456'), isNull);
 
       final locked = s.rules.firstWhere((r) => !r.batTat);
@@ -68,6 +71,7 @@ void main() {
       await s.syncPro(true);
       expect((s.pro, on(s)), (true, 4));
       expect(s.presets.sets.where(s.presetOn), hasLength(2));
+      expect(await db.trusted(), {'0911111111'});
       expect(s.ruleFor('0888123456'), isNotNull);
     });
 
@@ -160,27 +164,33 @@ void main() {
       expect((await start()).rules, hasLength(3));
     });
 
-    test('bản Free tối đa 3 quy tắc và 1 bộ; Pro không giới hạn', () async {
-      final s = await start();
-      for (final p in ['0868', '0869', '0867']) {
-        await s.saveRule(rule(p, 6));
-      }
-      await expectLater(
-        s.saveRule(rule('0866', 6)),
-        throwsA(isA<ProRequired>()),
-      );
-      await s.saveRule(s.rules.first.copyWith(batTat: false)); // sửa vẫn được
-      final [a, b] = s.presets.sets;
-      await s.setPreset(a, true);
-      await expectLater(s.setPreset(b, true), throwsA(isA<ProRequired>()));
-      await s.unlockPro();
-      await s.setPreset(b, true);
-      await s.saveRule(rule('0866', 6));
-      expect(s.rules, hasLength(4));
-    });
+    test(
+      'bản Free tối đa 3 quy tắc, không có bộ nào; Pro không giới hạn',
+      () async {
+        final s = await start();
+        for (final p in ['0868', '0869', '0867']) {
+          await s.saveRule(rule(p, 6));
+        }
+        await expectLater(
+          s.saveRule(rule('0866', 6)),
+          throwsA(isA<ProRequired>()),
+        );
+        await s.saveRule(s.rules.first.copyWith(batTat: false)); // sửa vẫn được
+        final [a, b] = s.presets.sets;
+        await expectLater(s.setPreset(a, true), throwsA(isA<ProRequired>()));
+        await expectLater(s.setTrusted(true), throwsA(isA<ProRequired>()));
+        expect(s.ruleFor('0899123456'), isNull);
+        await s.unlockPro();
+        await s.setPreset(a, true);
+        await s.setPreset(b, true);
+        await s.saveRule(rule('0866', 6));
+        expect(s.rules, hasLength(4));
+      },
+    );
 
     test('bộ dựng sẵn bật/tắt không lẫn vào quy tắc của người dùng', () async {
       final s = await start();
+      await s.unlockPro();
       final a = s.presets.sets.first;
       await s.setPreset(a, true);
       expect(s.presetOn(a), isTrue);
@@ -194,6 +204,7 @@ void main() {
       'bộ số uy tín thắng quy tắc theo dải, thua quy tắc đích danh',
       () async {
         final s = await start();
+        await s.unlockPro();
         s.presets = PresetFile.parse(
           File('assets/presets.json').readAsStringSync(),
         );
