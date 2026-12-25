@@ -203,18 +203,32 @@ const validComplaint = Guide(
     (
       'Bạn là chủ số',
       [
-        'Khiếu nại trong app chỉ được tính rất nhẹ. Hãy gửi giấy tờ qua email '
-            'để được xét bỏ báo cáo cũ.',
-        'Gửi một trong hai: hợp đồng thuê bao hoặc hoá đơn cước.',
-        'Ảnh phải đọc rõ số điện thoại, tên chủ thuê bao và ngày trên giấy.',
+        'Khiếu nại trong app chỉ được tính rất nhẹ. Hãy gửi bằng chứng qua '
+            'email để được xét bỏ báo cáo cũ.',
+        'Chỉ cần một trong các bằng chứng ở mục dưới.',
         'Viết vì sao báo cáo sai và bạn dùng số này từ khi nào.',
-        'Số mới đổi chủ thì gửi giấy tờ có ngày bạn bắt đầu dùng số.',
+      ],
+    ),
+    (
+      'Bằng chứng được nhận',
+      [
+        'Ảnh chụp màn hình VNeID: mở Ví giấy tờ, chọn Số điện thoại. Ảnh phải '
+            'thấy rõ số đang khiếu nại.',
+        'Ảnh chụp mục thông tin thuê bao trong app nhà mạng, như My Viettel, '
+            'My VNPT, My MobiFone. Ảnh phải thấy số và tên chủ thuê bao.',
+        'Hợp đồng thuê bao hoặc hoá đơn cước, đọc rõ số, tên chủ thuê bao và '
+            'ngày.',
+        'Không thấy số trên VNeID thì hỏi nhà mạng, hoặc dùng bằng chứng khác '
+            'ở trên.',
       ],
     ),
     (
       'Che lại trước khi gửi',
       [
-        'Che số căn cước, địa chỉ và ngày sinh.',
+        'Che số căn cước, địa chỉ, ngày sinh và các số điện thoại khác của '
+            'bạn.',
+        'Trên VNeID chỉ chụp màn Số điện thoại. Không gửi ảnh thẻ căn cước '
+            'hay mã QR.',
         'Không gửi mã OTP, mật khẩu hay thông tin thẻ. Chúng tôi không bao '
             'giờ hỏi những thứ này.',
       ],
@@ -222,8 +236,8 @@ const validComplaint = Guide(
     (
       'Khi nào không được chấp nhận',
       [
-        'Nhận là chủ số nhưng không có giấy tờ.',
-        'Giấy tờ bị mờ, bị sửa, hoặc ghi một số khác.',
+        'Nhận là chủ số nhưng không có bằng chứng.',
+        'Ảnh hoặc giấy tờ bị mờ, bị sửa, hoặc ghi một số khác.',
         'Nhờ người chưa từng nhận cuộc gọi khiếu nại hộ. Phiếu đó gần như '
             'không đổi được điểm.',
       ],
@@ -233,7 +247,7 @@ const validComplaint = Guide(
       [
         'Điểm được tính lại mỗi ngày một lần. Một khiếu nại có thể chưa đủ để '
             'hết cảnh báo.',
-        'Giấy tờ được duyệt thì mọi báo cáo trước đó bị bỏ. Báo cáo mới sau '
+        'Bằng chứng được duyệt thì mọi báo cáo trước đó bị bỏ. Báo cáo mới sau '
             'đó vẫn được tính.',
         'Số lượt báo lấy từ nguồn công khai khác không đổi khi bạn khiếu nại.',
       ],

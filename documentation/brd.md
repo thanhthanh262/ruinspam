@@ -191,7 +191,8 @@ dữ liệu đã nằm sẵn trong SQLite.
 - **BR-34** (chưa làm) Danh sách số mới bị báo trong 7 ngày, ẩn khi có dưới 20 số.
 - **BR-35** Khiếu nại trong app là một phiếu phản biện, trừ 0,8 lần trọng số của người gửi. Mỗi
   tài khoản một phiếu cho mỗi số; khiếu nại thay báo cáo cũ của chính người đó.
-- **BR-35a** Chủ số gửi giấy tờ qua email. Được duyệt thì bỏ mọi báo cáo trước lúc duyệt; báo cáo
+- **BR-35a** Chủ số gửi bằng chứng qua email: ảnh số điện thoại trên VNeID, ảnh app nhà
+  mạng, hợp đồng hoặc hoá đơn cước. Được duyệt thì bỏ mọi báo cáo trước lúc duyệt; báo cáo
   sau đó vẫn tính.
 - **BR-36** Bài hướng dẫn nằm sẵn trong app.
 

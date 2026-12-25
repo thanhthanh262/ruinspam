@@ -387,14 +387,15 @@ void main() {
       expect(find.text(validComplaint.intro), findsOneWidget);
       await t.tap(find.byIcon(Icons.arrow_back));
       await t.pumpAndSettle();
-      await tapText(t, 'Gửi giấy tờ qua email');
+      await tapText(t, 'Gửi bằng chứng qua email');
       final uri = Uri.parse(native.opened!);
       expect((uri.scheme, uri.path), ('mailto', contactEmail));
       expect(uri.queryParameters['subject'], 'Khiếu nại số 0868123456');
+      expect(uri.queryParameters['body'], contains('VNeID'));
       // Nhiều app email hiện nguyên dấu + thay vì khoảng trắng.
       expect(native.opened, isNot(contains('+')));
       native.canOpenUrl = false;
-      await tapText(t, 'Gửi giấy tờ qua email');
+      await tapText(t, 'Gửi bằng chứng qua email');
       expect(find.textContaining(contactEmail), findsOneWidget);
     });
 
