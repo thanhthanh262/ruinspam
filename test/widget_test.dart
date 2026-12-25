@@ -11,6 +11,7 @@ import 'package:ruinspam/models/rule.dart';
 import 'package:ruinspam/services/auth.dart';
 import 'package:ruinspam/services/native.dart';
 import 'package:ruinspam/services/report.dart';
+import 'package:ruinspam/ui/account_screen.dart';
 import 'package:ruinspam/ui/log_tab.dart';
 import 'package:ruinspam/ui/report_screen.dart';
 import 'package:ruinspam/ui/theme.dart';
@@ -165,6 +166,10 @@ void main() {
 
   testWidgets('báo spam: hỏi đăng nhập, phiên bị huỷ thì báo lại', (t) async {
     await pump(t);
+    // Đã đồng ý từ trước, để tới được bước gửi.
+    await t.runAsync(
+      () => state.db.setSetting('dong_y', '${ReportClient.banDongY} a@b.vn'),
+    );
     final nav = t.state<NavigatorState>(find.byType(Navigator).first);
     nav.push(
       MaterialPageRoute<void>(
@@ -193,6 +198,61 @@ void main() {
     expect(find.text('Cần đăng nhập để gửi báo cáo.'), findsOneWidget);
     expect(find.text('Gửi báo cáo'), findsOneWidget);
     expect(state.email, isNull);
+  });
+
+  testWidgets('tạo tài khoản phải tự tích ô đồng ý', (t) async {
+    await pump(t);
+    t
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(builder: (_) => AccountScreen(state: state)),
+        );
+    await t.pumpAndSettle();
+    await tap(t, find.text('Chưa có tài khoản? Tạo tài khoản'));
+    final button = find.widgetWithText(FilledButton, 'Tạo tài khoản');
+    expect(t.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+    expect(t.widget<FilledButton>(button).onPressed, isNull);
+    await tap(t, find.text('Chính sách quyền riêng tư'));
+    expect(native.opened, endsWith('/ruinspam/privacy.html'));
+    await tap(t, find.byType(Checkbox));
+    expect(t.widget<FilledButton>(button).onPressed, isNotNull);
+  });
+
+  testWidgets('bản tắt cộng đồng: không báo cáo, không tài khoản', (t) async {
+    final db = (await t.runAsync(memoryDb))!;
+    addTearDown(db.db.close);
+    state = AppState(db, native, presetRepo(), communityOn: false);
+    await t.runAsync(() async {
+      await state.init();
+      await state.finishOnboarding();
+    });
+    await t.pumpWidget(RuinSpamApp(state: state));
+    await t.pumpAndSettle();
+    await tap(t, find.text('Tra cứu'));
+    expect(find.text('RuinSpam tính số bị báo thế nào'), findsNothing);
+    await tap(t, find.text('Cài đặt'));
+    await t.scrollUntilVisible(
+      find.text('Đặt tên cho số'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.ensureVisible(find.text('Đặt tên cho số'));
+    await t.pumpAndSettle();
+    await tap(t, find.text('Đặt tên cho số'));
+    await t.scrollUntilVisible(
+      find.text('Lưu trên máy'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Lưu trên máy'), findsOneWidget);
+    expect(find.text('Gửi báo cáo'), findsNothing);
+    expect(find.text('Cuộc gọi làm phiền'), findsNothing);
+    await tap(t, find.byIcon(Icons.arrow_back));
+    await t.drag(find.byType(ListView).first, const Offset(0, -3000));
+    await t.pumpAndSettle();
+    expect(find.text('Chính sách quyền riêng tư'), findsOneWidget);
+    expect(find.text('Đăng nhập'), findsNothing);
+    expect(find.text('Kho số cộng đồng'), findsNothing);
   });
 
   testWidgets('nhật ký: cho phép một số', (t) async {
@@ -290,7 +350,13 @@ void main() {
         await state.resume();
       });
       await t.pumpAndSettle();
-      for (final tab in ['Quy tắc', 'Bộ có sẵn', 'Nhật ký', 'Cài đặt']) {
+      for (final tab in [
+        'Quy tắc',
+        'Tra cứu',
+        'Bộ có sẵn',
+        'Nhật ký',
+        'Cài đặt',
+      ]) {
         await tap(
           t,
           find.descendant(of: find.byType(PillNav), matching: find.text(tab)),

@@ -14,6 +14,10 @@ import 'package:ruinspam/models/community.dart';
 import 'package:ruinspam/models/org.dart';
 import 'package:ruinspam/models/rule.dart';
 import 'package:ruinspam/models/trang_trang.dart';
+import 'package:ruinspam/services/auth.dart';
+import 'package:ruinspam/services/report.dart';
+import 'package:ruinspam/ui/complaint_screen.dart';
+import 'package:ruinspam/ui/guides.dart';
 
 import 'helpers.dart';
 
@@ -72,6 +76,38 @@ http.Client _serve(String body, {String? sha}) => MockClient(
         )
       : http.Response.bytes(utf8.encode(body), 200),
 );
+
+/// Đã đăng nhập sẵn, ghi lại báo cáo cuối cùng thay vì gửi.
+class FakeReports extends ReportClient {
+  FakeReports([this.error]) : super(_signedIn());
+  final ReportError? error;
+  (String, String, String, bool, String)? last;
+  int consents = 0;
+
+  @override
+  Future<ReportResult> recordConsent() async {
+    consents++;
+    return const ReportResult(true);
+  }
+
+  static AuthClient _signedIn() => AuthClient(
+    load: () async => jsonEncode({'refresh': 'r', 'email': 'a@b.vn'}),
+    save: (_) async {},
+    client: MockClient((_) async => http.Response('{}', 500)),
+  );
+
+  @override
+  Future<ReportResult> report(
+    String number, {
+    required String nguon,
+    String nhan = 'khac',
+    bool phanBien = false,
+    String chiTiet = '',
+  }) async {
+    last = (number, nguon, nhan, phanBien, chiTiet);
+    return ReportResult(error == null, error);
+  }
+}
 
 void main() {
   late Directory dir;
@@ -176,7 +212,11 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    Future<void> open(WidgetTester t, {bool orgs = true}) async {
+    Future<void> open(
+      WidgetTester t, {
+      bool orgs = true,
+      FakeReports? reports,
+    }) async {
       final db = (await t.runAsync(memoryDb))!;
       addTearDown(db.db.close);
       native = FakeNative();
@@ -184,6 +224,8 @@ void main() {
         db,
         native,
         presetRepo(),
+        reportClient: reports,
+        auth: reports?.tokens as AuthClient?,
         loadTrangTrang: () async =>
             '{"schema":1,"ngay_quet":"2026-12-24","loai":["làm phiền"],'
             '"so":{"0935000001":[7,0]}}',
@@ -205,7 +247,7 @@ void main() {
       });
       await t.pumpWidget(RuinSpamApp(state: state));
       await t.pumpAndSettle();
-      await t.tap(find.text('Tra cứu số điện thoại'));
+      await t.tap(find.text('Tra cứu'));
       await t.pumpAndSettle();
     }
 
@@ -221,9 +263,10 @@ void main() {
       expect(find.text('Ngân hàng A'), findsOneWidget);
       expect(find.textContaining('có thể bị làm giả'), findsOneWidget);
       expect(
-        find.text('Nguồn: tổ chức tự công bố, ngày 14/07/2025'),
+        find.textContaining('Nguồn: tổ chức tự công bố, ngày 14/07/2025'),
         findsOneWidget,
       );
+      expect(find.textContaining('không liên kết'), findsOneWidget);
       expect(find.text('Chưa có thông tin'), findsNothing);
       await t.tap(find.byTooltip('Mở trang nguồn'));
       await t.pump();
@@ -245,6 +288,225 @@ void main() {
       await search(t, '0868123456');
       expect(find.text('5 người báo spam: Lừa đảo'), findsOneWidget);
       expect(find.textContaining('giả danh Ngân hàng X'), findsNothing);
+    });
+
+    testWidgets('tỉ lệ, mức bằng chứng và lần báo gần nhất', (t) async {
+      await open(t);
+      Future<void> show(int cungNhan, String trangThai, int days) async {
+        await t.runAsync(
+          () => state.db.replaceCommunity([
+            CommunityNumber(
+              so: '0868123456',
+              soNguoiBao: 8,
+              cungNhan: cungNhan,
+              diem: 5,
+              trangThai: trangThai,
+              nhan: 'lua_dao',
+              capNhat: DateTime.now().subtract(Duration(days: days, hours: 1)),
+            ),
+          ]),
+        );
+        await search(t, '0868123456');
+      }
+
+      await show(5, CommunityNumber.spam, 3);
+      expect(find.text('8 người báo spam: Lừa đảo'), findsOneWidget);
+      expect(find.textContaining('5 trong 8 người chọn'), findsOneWidget);
+      expect(find.textContaining('Nhiều người báo'), findsOneWidget);
+      expect(find.textContaining('3 ngày trước'), findsOneWidget);
+      expect(find.textContaining('đã cũ'), findsNothing);
+
+      // Đúng một nửa thì chưa được gọi là lừa đảo.
+      await show(4, CommunityNumber.nghiNgo, 200);
+      expect(find.text('8 người báo spam'), findsOneWidget);
+      expect(find.textContaining('4 trong 8 người chọn'), findsOneWidget);
+      expect(find.textContaining('Còn ít người báo'), findsOneWidget);
+      expect(find.textContaining('đã cũ'), findsOneWidget);
+
+      await show(8, CommunityNumber.nghiNgo, 0);
+      expect(find.textContaining('trong 8 người'), findsNothing);
+      expect(find.textContaining('24 giờ qua'), findsOneWidget);
+    });
+
+    testWidgets('số tổ chức bị báo: tên đứng trước, không gọi là lừa đảo', (
+      t,
+    ) async {
+      await open(t);
+      await t.runAsync(
+        () => state.db.replaceCommunity([
+          CommunityNumber(
+            so: '02473000001',
+            soNguoiBao: 5,
+            diem: 7,
+            trangThai: CommunityNumber.spam,
+            nhan: 'lua_dao',
+            capNhat: DateTime(2026),
+          ),
+        ]),
+      );
+      await search(t, '02473000001');
+      final org = t.getTopLeft(find.text('Ngân hàng A')).dy;
+      final reported = t.getTopLeft(find.textContaining('từng bị người')).dy;
+      expect(org, lessThan(reported));
+      expect(find.textContaining('Lừa đảo'), findsNothing);
+      expect(find.textContaining('báo spam'), findsNothing);
+    });
+
+    Future<void> tapText(WidgetTester t, String text) async {
+      await t.scrollUntilVisible(
+        find.text(text),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(find.text(text));
+      await t.pumpAndSettle();
+      await t.tap(find.text(text));
+      await settle(t);
+    }
+
+    Future<void> agree(WidgetTester t) async {
+      await t.tap(find.byType(Checkbox));
+      await t.pump();
+      await t.tap(find.text('Đồng ý'));
+      await settle(t);
+    }
+
+    testWidgets('không đồng ý thì không gửi gì', (t) async {
+      final client = FakeReports();
+      await open(t, reports: client);
+      await search(t, '0868123456');
+      await tapText(t, 'Số này bị báo sai?');
+      await tapText(t, 'Tôi đã nghe máy, không phải cuộc gọi rác');
+      await tapText(t, 'Gửi khiếu nại');
+      await t.tap(find.text('Huỷ'));
+      await settle(t);
+      expect((client.consents, client.last), (0, null));
+      expect(find.text('Chưa gửi khiếu nại.'), findsOneWidget);
+    });
+
+    testWidgets('khiếu nại: phiếu nặng chỉ khi máy từng nhận cuộc gọi', (
+      t,
+    ) async {
+      final client = FakeReports();
+      await open(t, reports: client);
+      for (final (reason, called, nguon) in [
+        ('Tôi đã nghe máy, không phải cuộc gọi rác', false, 'nhap_tay'),
+        ('Tôi đã nghe máy, không phải cuộc gọi rác', true, 'cuoc_goi'),
+      ]) {
+        if (called) {
+          await t.runAsync(() async {
+            await state.db.db.insert('seen_log', {
+              'so': '0868123456',
+              'thoi_gian': DateTime.now().millisecondsSinceEpoch,
+            });
+            await state.resume();
+          });
+        }
+        await search(t, '0868123456');
+        await tapText(t, 'Số này bị báo sai?');
+        await tapText(t, reason);
+        await t.enterText(find.byType(TextField), 'gọi giao hàng');
+        await tapText(t, 'Gửi khiếu nại');
+        // Lần đầu phải tự tích ô đồng ý, các lần sau không hỏi nữa.
+        if (!called) {
+          expect(client.last, isNull);
+          await t.tap(find.text('Đồng ý'));
+          await settle(t);
+          expect(client.consents, 0);
+          await agree(t);
+        }
+        expect(client.consents, 1);
+        expect(find.text('Đã nhận khiếu nại'), findsOneWidget);
+        expect(client.last, (
+          '0868123456',
+          nguon,
+          'khac',
+          true,
+          '$reason: gọi giao hàng',
+        ));
+        // Đợi dòng "Đã gửi" ở đáy màn hình tự tắt.
+        await t.pump(const Duration(seconds: 5));
+        await t.pumpAndSettle();
+        await t.tap(find.byIcon(Icons.arrow_back));
+        await t.pumpAndSettle();
+        await t.drag(find.byType(ListView).first, const Offset(0, 2000));
+        await t.pumpAndSettle();
+      }
+    });
+
+    testWidgets('khiếu nại lỗi mạng thì giữ nguyên điều đã nhập', (t) async {
+      await open(t, reports: FakeReports(ReportError.mang));
+      await search(t, '0868123456');
+      await tapText(t, 'Số này bị báo sai?');
+      await tapText(t, 'Tôi đã nghe máy, không phải cuộc gọi rác');
+      await t.enterText(find.byType(TextField), 'mua sim tháng trước');
+      await tapText(t, 'Gửi khiếu nại');
+      await agree(t);
+      expect(find.textContaining('kiểm tra mạng'), findsOneWidget);
+      expect(find.text('mua sim tháng trước'), findsOneWidget);
+      expect(find.text('Đã nhận khiếu nại'), findsNothing);
+    });
+
+    testWidgets('chủ số được chuyển sang email, không gửi phiếu trong app', (
+      t,
+    ) async {
+      await open(t, reports: FakeReports());
+      await search(t, '0868123456');
+      await tapText(t, 'Số này bị báo sai?');
+      for (final reason in ['Đây là số của tôi', 'Số này đã đổi chủ']) {
+        await tapText(t, reason);
+        expect(find.text('Gửi khiếu nại'), findsNothing);
+        native.opened = null;
+        await tapText(t, 'Gửi bằng chứng qua email');
+        expect(native.opened, startsWith('mailto:'));
+      }
+    });
+
+    testWidgets('chủ số gửi email, không có app email thì hiện địa chỉ', (
+      t,
+    ) async {
+      await open(t);
+      await search(t, '0912345678');
+      expect(
+        find.text('Số này bị báo sai?', skipOffstage: false),
+        findsNothing,
+      );
+      await search(t, '0868123456');
+      await tapText(t, 'Số này bị báo sai?');
+      await tapText(t, validComplaint.title);
+      expect(find.text(validComplaint.intro), findsOneWidget);
+      await t.tap(find.byIcon(Icons.arrow_back));
+      await t.pumpAndSettle();
+      await tapText(t, 'Gửi bằng chứng qua email');
+      final uri = Uri.parse(native.opened!);
+      expect((uri.scheme, uri.path), ('mailto', contactEmail));
+      expect(uri.queryParameters['subject'], 'Khiếu nại số 0868123456');
+      expect(uri.queryParameters['body'], contains('VNeID'));
+      // Luật cấm đặt sẵn mặc định đồng ý: người gửi phải tự gõ.
+      expect(uri.queryParameters['body']!.trimRight(), endsWith('vào đây:'));
+      // Nhiều app email hiện nguyên dấu + thay vì khoảng trắng.
+      expect(native.opened, isNot(contains('+')));
+      native.canOpenUrl = false;
+      await tapText(t, 'Gửi bằng chứng qua email');
+      expect(find.textContaining(contactEmail), findsOneWidget);
+    });
+
+    testWidgets('mở được mọi bài hướng dẫn, không cần mạng', (t) async {
+      await open(t, orgs: false);
+      for (final g in [...guides, howItWorks, validComplaint]) {
+        await t.scrollUntilVisible(
+          find.text(g.title),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.ensureVisible(find.text(g.title));
+        await t.pumpAndSettle();
+        await t.tap(find.text(g.title));
+        await t.pumpAndSettle();
+        expect(find.text(g.intro), findsOneWidget);
+        await t.tap(find.byIcon(Icons.arrow_back));
+        await t.pumpAndSettle();
+      }
     });
 
     testWidgets('không có dữ liệu thì không nói là an toàn', (t) async {
@@ -328,12 +590,19 @@ void main() {
         addTearDown(t.platformDispatcher.clearAllTestValues);
         final semantics = t.ensureSemantics();
         await open(t);
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(textContrastGuideline));
         for (final n in ['02473000001', '0868123456', '02877712345']) {
           await search(t, n);
           await expectLater(t, meetsGuideline(androidTapTargetGuideline));
           await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(t, meetsGuideline(textContrastGuideline));
         }
+        await search(t, '0868123456');
+        await tapText(t, 'Số này bị báo sai?');
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(t, meetsGuideline(textContrastGuideline));
         semantics.dispose();
       });
     }

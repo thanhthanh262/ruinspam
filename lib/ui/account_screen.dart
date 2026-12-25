@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../services/auth.dart';
 import 'common.dart';
+import 'legal.dart';
 import 'theme.dart';
 
 String authMessage(AppLocalizations l, AuthError e) => switch (e) {
@@ -31,6 +32,7 @@ class _AccountScreenState extends State<AccountScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _signUp = false;
+  bool _agree = false;
   bool _show = false;
   bool _busy = false;
 
@@ -58,6 +60,8 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _submit() async {
     final signUp = _signUp;
+    // Bàn phím cũng gọi hàm này, không chỉ nút bấm.
+    if (signUp && !_agree) return context.toast(context.l.consentNeeded);
     final ok = await _run(
       () => signUp
           ? widget.state.signUp(_email.text, _password.text)
@@ -119,9 +123,17 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
               ),
             ),
+            if (_signUp) ...[
+              const SizedBox(height: 8),
+              ConsentBox(
+                native: widget.state.native,
+                value: _agree,
+                onChanged: (v) => setState(() => _agree = v),
+              ),
+            ],
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: _busy ? null : _submit,
+              onPressed: _busy || _signUp && !_agree ? null : _submit,
               child: _busy
                   ? const SizedBox(
                       height: 20,

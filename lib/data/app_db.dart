@@ -85,6 +85,7 @@ class AppDb {
         so_nguoi_bao INTEGER NOT NULL,
         loai TEXT NOT NULL)''',
     ],
+    ['ALTER TABLE community_numbers ADD COLUMN cung_nhan INTEGER'],
   ];
 
   static Future<void> _migrate(Database db, int from, int to) async {

@@ -9,7 +9,31 @@ import '../services/auth.dart';
 import '../services/report.dart';
 import 'account_screen.dart';
 import 'common.dart';
+import 'complaint_screen.dart';
+import 'legal.dart';
 import 'theme.dart';
+
+/// Chỉ nêu loại khi quá nửa số người báo chọn nó: 3 trong 10 người nói lừa đảo
+/// thì chưa đủ để gọi số đó là lừa đảo.
+String spamTitle(AppLocalizations l, CommunityNumber n) => n.quaBan
+    ? l.communitySpam(n.soNguoiBao, kindLabel(l, n.nhan))
+    : l.communitySpamMixed(n.soNguoiBao);
+
+/// Quá chừng này ngày thì nhắc là báo cáo đã cũ. Số bị thu hồi rồi cấp lại.
+const oldReportDays = 180;
+
+/// Tỉ lệ, mức bằng chứng và lần báo gần nhất, mỗi thứ một dòng.
+String spamDetail(AppLocalizations l, CommunityNumber n) {
+  final days = DateTime.now().difference(n.capNhat).inDays;
+  final same = n.cungNhan;
+  return [
+    if (same != null && same < n.soNguoiBao)
+      l.communityShare(same, n.soNguoiBao, kindLabel(l, n.nhan)),
+    n.laSpam ? l.communityStrong : l.communityWeak,
+    days < 1 ? l.communityToday : l.communityDaysAgo(days),
+    if (days > oldReportDays) l.communityOld,
+  ].join('\n');
+}
 
 String kindLabel(AppLocalizations l, String kind) => switch (kind) {
   'quang_cao' => l.reportAds,
@@ -55,6 +79,94 @@ Future<void> openReport(
         ReportScreen(state: state, number: number, fromLog: fromLog),
   ),
 );
+
+/// Hỏi đăng nhập nếu cần, gửi, rồi báo kết quả. Trả true nếu đã gửi.
+/// [onBusy] chỉ được gọi khi màn hình còn mở. [notSent] hiện khi người dùng bỏ
+/// đăng nhập.
+Future<bool> sendReport(
+  BuildContext context,
+  AppState state,
+  String number, {
+  required String nguon,
+  required String notSent,
+  required ValueChanged<bool> onBusy,
+  String nhan = CommunityNumber.nhanMacDinh,
+  bool phanBien = false,
+  String chiTiet = '',
+}) async {
+  if (state.email == null) {
+    final ok = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => AccountScreen(state: state)),
+    );
+    if (!context.mounted) return false;
+    if (ok != true) {
+      context.toast(notSent);
+      return false;
+    }
+  }
+  final consent = await ensureConsent(context, state);
+  if (!context.mounted) return false;
+  if (consent == null) {
+    context.toast(notSent);
+    return false;
+  }
+  onBusy(true);
+  final r = consent.ok
+      ? await state.report(
+          number,
+          nguon: nguon,
+          nhan: nhan,
+          phanBien: phanBien,
+          chiTiet: chiTiet,
+        )
+      : consent;
+  if (!context.mounted) return false;
+  onBusy(false);
+  final l = context.l;
+  if (r.error == ReportError.chuaXacMinh) {
+    await _askVerify(context, state);
+    return false;
+  }
+  context.toast(switch (r.error) {
+    null => l.reportSent,
+    ReportError.chuaDangNhap => l.reportNeedSignIn,
+    ReportError.quaHanMuc => l.reportTooMany,
+    ReportError.mang => l.reportNetwork,
+    ReportError.khongHopLe || ReportError.chuaXacMinh => l.errorGeneric,
+  });
+  return r.ok;
+}
+
+Future<void> _askVerify(BuildContext context, AppState state) async {
+  final l = context.l;
+  final resend = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l.verifyTitle),
+      content: Text(l.verifyBody(state.email ?? '')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(l.verifyResend),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(l.close),
+        ),
+      ],
+    ),
+  );
+  if (resend != true) return;
+  String message;
+  try {
+    await state.auth?.sendVerification();
+    message = l.verifySent;
+  } on AuthException catch (e) {
+    message = authMessage(l, e.error);
+  }
+  if (context.mounted) context.toast(message);
+}
 
 /// Đặt tên cho một số, chọn loại, và nếu muốn thì báo loại đó cho cộng đồng.
 /// Mở từ nhật ký thì số điền sẵn và gửi kèm dấu "có cuộc gọi thật"; mở từ Cài
@@ -144,63 +256,17 @@ class _ReportScreenState extends State<ReportScreen> {
     // Lưu trước: gửi hỏng hay chưa đăng nhập thì lần sau vẫn nhận ra số này.
     final saved = await _save();
     if (kind == null || saved == null || !mounted) return;
-    if (widget.state.email == null) {
-      final ok = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(builder: (_) => AccountScreen(state: widget.state)),
-      );
-      if (!mounted) return;
-      if (ok != true) return context.toast(context.l.reportNotSent);
-    }
-    setState(() => _sending = true);
-    final r = await widget.state.report(
+    final ok = await sendReport(
+      context,
+      widget.state,
       saved.caller.so,
       nguon: widget.fromLog ? ReportClient.tuCuocGoi : ReportClient.nhapTay,
       nhan: kind,
       chiTiet: _detail.text,
+      notSent: context.l.reportNotSent,
+      onBusy: (b) => setState(() => _sending = b),
     );
-    if (!mounted) return;
-    setState(() => _sending = false);
-    final l = context.l;
-    if (r.error == ReportError.chuaXacMinh) return _askVerify();
-    context.toast(switch (r.error) {
-      null => l.reportSent,
-      ReportError.chuaDangNhap => l.reportNeedSignIn,
-      ReportError.quaHanMuc => l.reportTooMany,
-      ReportError.mang => l.reportNetwork,
-      ReportError.khongHopLe || ReportError.chuaXacMinh => l.errorGeneric,
-    });
-    if (r.ok) Navigator.pop(context);
-  }
-
-  Future<void> _askVerify() async {
-    final l = context.l;
-    final resend = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l.verifyTitle),
-        content: Text(l.verifyBody(widget.state.email ?? '')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(l.verifyResend),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(l.close),
-          ),
-        ],
-      ),
-    );
-    if (resend != true) return;
-    String message;
-    try {
-      await widget.state.auth?.sendVerification();
-      message = l.verifySent;
-    } on AuthException catch (e) {
-      message = authMessage(l, e.error);
-    }
-    if (mounted) context.toast(message);
+    if (ok && mounted) Navigator.pop(context);
   }
 
   Widget _chips(List<String> kinds) => Wrap(
@@ -219,8 +285,9 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget build(BuildContext context) {
     final l = context.l;
     final small = Theme.of(context).textTheme.bodySmall;
+    final on = widget.state.communityOn;
     return AppPage(
-      title: l.reportTitle,
+      title: on ? l.reportTitle : l.reportTitleLocal,
       body: ListView(
         padding: pagePadding(context),
         children: [
@@ -235,10 +302,8 @@ class _ReportScreenState extends State<ReportScreen> {
             future: _community,
             builder: (_, s) {
               final text = switch (s.data) {
-                (final CommunityNumber n, _) => l.communitySpam(
-                  n.soNguoiBao,
-                  kindLabel(l, n.nhan),
-                ),
+                (final CommunityNumber n, _) =>
+                  '${spamTitle(l, n)}\n${spamDetail(l, n)}',
                 (_, final CommunityKind k) => l.communityKind(
                   k.soNguoiBao,
                   kindLabel(l, k.loai),
@@ -249,7 +314,21 @@ class _ReportScreenState extends State<ReportScreen> {
                   ? const SizedBox.shrink()
                   : Padding(
                       padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-                      child: Text(text),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(text),
+                          if (s.data?.$1 != null)
+                            TextButton(
+                              onPressed: () => openComplaint(
+                                context,
+                                widget.state,
+                                widget.number!,
+                              ),
+                              child: Text(l.complaint),
+                            ),
+                        ],
+                      ),
                     );
             },
           ),
@@ -269,9 +348,8 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
           SectionTitle(l.reportCallerKind),
           _chips(callerKinds),
-          SectionTitle(l.reportSpamKind),
-          _chips(spamKinds),
-          if (_kind != null) ...[
+          if (on) ...[SectionTitle(l.reportSpamKind), _chips(spamKinds)],
+          if (on && _kind != null) ...[
             const SizedBox(height: 16),
             TextField(
               controller: _detail,
@@ -291,19 +369,21 @@ class _ReportScreenState extends State<ReportScreen> {
             onPressed: _sending ? null : _saveLocal,
             child: Text(l.reportSaveLocal),
           ),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: _sending || _kind == null ? null : _send,
-            child: _sending
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l.reportSend),
-          ),
-          const SizedBox(height: 16),
-          Text(l.reportNote, style: small),
+          if (on) ...[
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: _sending || _kind == null ? null : _send,
+              child: _sending
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l.reportSend),
+            ),
+            const SizedBox(height: 16),
+            Text(l.reportNote, style: small),
+          ],
         ],
       ),
     );

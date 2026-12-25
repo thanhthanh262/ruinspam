@@ -78,9 +78,9 @@ hoặc không được kiểm.
 | R3 | **`android.permission.INTERNET` đang bật**, nên khẩu hiệu "không có quyền mạng" không còn đúng với bản này. | `AndroidManifest.xml` dòng 3 | Ảnh hưởng định vị sản phẩm và nội dung trang chính sách, không phải lỗ hổng. |
 | R4 | **Danh sách tên miền chính thức là làm tay nên chắc chắn thiếu.** Domain thật không có trong danh sách sẽ bị gắn cờ mạo danh. | `lib/data/url_rules.dart` `officialDomains` | Cảnh báo nhầm. Chọn có chủ ý: thà thừa còn hơn sót. |
 | R5 | **Hạn mức báo cáo tính theo `so_cuoi`, chỉ chặn đúng một báo cáo mỗi lần tăng bộ đếm.** Nếu client gửi hai `write` trong một commit, rule dựa vào `getAfter` để ràng buộc. | `firestore.rules` `daDem()`, `conHan()` | Logic tinh tế; mọi thay đổi `report.dart` phải sửa kèm rules, nếu không hạn mức hở. |
-| R6 | **Workflow `community.yml` commit thẳng vào `main` với `contents: write`.** | `.github/workflows/community.yml` | Một thay đổi độc hại trong `tool/community.py` được hợp nhất là có quyền ghi vào `main`. |
+| R6 | **Service account của `community.yml` ghi được Firestore**, bỏ qua `firestore.rules`. | `.github/workflows/community.yml` | Một thay đổi độc hại trong `tool/community.py` được hợp nhất là sửa được mọi dữ liệu. Job không còn quyền ghi vào repo. |
 | R7 | **Không có cơ chế thu hồi/kháng nghị cho số bị gắn nhãn.** Allowlist chỉ có 4 số cấp cứu. | `functions/scoring.py` `ALLOWLIST` | Tổng đài ngân hàng, nhà mạng bị báo đủ 3 người là bị cảnh báo. Chú thích trong mã đã ghi nhận cần mở rộng. |
-| R8 | **Kho cộng đồng trên GitHub Pages là công khai**, gồm số điện thoại + nhãn + điểm. | `site/community/community.json` | Số điện thoại bị gắn nhãn công khai vĩnh viễn trong lịch sử git. |
+| R8 | **Ai có tài khoản đã xác minh cũng tải được cả kho.** | `firestore.rules` `kho/`, `lib/data/community.dart` | Kho không còn công khai và không nằm trong git, nhưng người có tài khoản vẫn chép lại được. App Check chưa bật. |
 
 ## Tài liệu liên quan
 

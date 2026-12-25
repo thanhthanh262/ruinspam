@@ -47,6 +47,7 @@ Truecaller.
 | S7 | Pro theo năm | **Thay cho `pro_lifetime`, chưa làm** |
 | S8 | Bản iOS | Chưa làm, phạm vi khác hẳn — xem `functional-ios.md` |
 | S9 | Quảng cáo ở bản miễn phí | **Mới, chưa làm** |
+| S11 | Tab Tra cứu số lạ: tra số, hướng dẫn, báo sai | Đợt 1 đã làm. Chiêu trò, mức bằng chứng, số mới bị báo: chưa |
 | S10 | Màn thống kê liên lạc | **Mới, chưa làm** — điều kiện cần để S9 có doanh thu |
 
 **Ngoài phạm vi**
@@ -181,6 +182,36 @@ lượt hiển thị quảng cáo, bất kể đặt ở đâu. Truecaller kiế
 thay thế trình quay số và được mở mỗi ngày. Thống kê là cách rẻ nhất để tạo lý do mở app, vì
 dữ liệu đã nằm sẵn trong SQLite.
 
+### Tra cứu số lạ
+
+- **BR-30** Tra cứu là một tab riêng, chạy trên máy, dùng được khi mất mạng và chưa đăng nhập.
+- **BR-31** Tên tổ chức đã có nguồn đứng trước số lượt báo, và số đó không bị ghi là lừa đảo.
+- **BR-32** Mức bằng chứng nói bằng câu thường: `nghi_ngo` là còn ít người báo, `spam` là
+  nhiều người báo. Luôn kèm "chưa ai xác minh".
+- **BR-32a** Chỉ ghi tên loại ở tiêu đề khi quá nửa số người báo chọn loại đó. Có người chọn khác
+  thì ghi thêm tỉ lệ.
+- **BR-32b** Ghi lần báo gần nhất. Quá 180 ngày thì nhắc báo cáo đã cũ, số có thể đã đổi chủ.
+- **BR-32c** Chỉ công bố số mà quá nửa người báo nói là lừa đảo. Quảng cáo, đòi nợ, làm phiền và
+  loại người gọi vẫn nhận, chưa công bố, tới khi có ý kiến luật sư (`tool/community.py`).
+- **BR-32d** Kho cộng đồng nằm trong Firestore, chỉ tài khoản đã xác minh đọc được. Không ghi vào
+  repo hay trang công khai.
+- **BR-32e** Bản phát hành công khai tắt tài khoản, báo cáo và kho cộng đồng (`CONG_DONG=false` trong
+  `release.yml`). Bản thử vẫn bật.
+- **BR-32f** Phải tự tích ô đồng ý trước khi tạo tài khoản hoặc gửi báo cáo; giờ đồng ý lưu ở
+  `dong_y/<uid>`.
+- **BR-33** (chưa làm) Chọn tối đa 3 chiêu trò khi báo; từ 3 tài khoản mới công bố.
+- **BR-34** (chưa làm) Danh sách số mới bị báo trong 7 ngày, ẩn khi có dưới 20 số.
+- **BR-35** Khiếu nại trong app là một phiếu phản biện, trừ 0,8 lần trọng số của người gửi. Mỗi
+  tài khoản một phiếu cho mỗi số; khiếu nại thay báo cáo cũ của chính người đó.
+- **BR-35a** Chủ số không gửi phiếu trong app mà gửi bằng chứng qua email: ảnh số điện thoại trên VNeID, ảnh app nhà
+  mạng, hợp đồng hoặc hoá đơn cước. Được duyệt thì bỏ mọi báo cáo trước lúc duyệt; báo cáo
+  sau đó vẫn tính.
+- **BR-35b** Trả lời trong 2 ngày làm việc, có kết quả trong 10 ngày (Nghị định 356/2025/NĐ-CP,
+  Điều 5). Người gửi tự gõ đồng ý; ảnh bị xoá khi có kết quả; không nhận ảnh thẻ căn cước.
+- **BR-36** Bài hướng dẫn nằm sẵn trong app.
+
+Nhận xét công khai của người dùng vẫn ngoài phạm vi (Thanh chọn ngày 25/12/2026).
+
 ## 6. Ràng buộc
 
 | | Ràng buộc | Nguồn |
@@ -190,7 +221,7 @@ dữ liệu đã nằm sẵn trong SQLite.
 | C3 | Chỉ **một** app giữ được vai trò chặn cuộc gọi trên máy | Android RoleManager |
 | C4 | Hai nền tảng cần hai thiết kế chức năng khác nhau, không chuyển nguyên trạng | `docs/IOS.md` |
 | C5 | Android 10 trở lên | `CallScreeningService` |
-| C6 | Dữ liệu số điện thoại thuộc phạm vi Nghị định 13/2023 | Pháp lý VN |
+| C6 | Dữ liệu số điện thoại thuộc phạm vi Luật 91/2025/QH15 và Nghị định 356/2025: phản hồi yêu cầu xoá trong 2 ngày làm việc, thực hiện trong 20 ngày | Pháp lý VN |
 | C7 | Bộ số uy tín phải thu thập và kiểm chứng thủ công | Không có nguồn máy đọc được |
 
 ## 7. Chỉ số thành công

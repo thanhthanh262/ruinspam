@@ -13,6 +13,7 @@ class CommunityNumber {
     required this.trangThai,
     required this.nhan,
     required this.capNhat,
+    this.cungNhan,
   });
 
   static const nghiNgo = 'nghi_ngo';
@@ -33,7 +34,15 @@ class CommunityNumber {
   /// [nghiNgo] hoặc [spam].
   final String trangThai;
   final String nhan;
+
+  /// Lần báo spam gần nhất.
   final DateTime capNhat;
+
+  /// Bao nhiêu trong [soNguoiBao] chọn đúng [nhan]. Null nếu file cũ chưa có.
+  final int? cungNhan;
+
+  /// Quá nửa số người báo chọn [nhan]. Không rõ thì coi như có, như file cũ.
+  bool get quaBan => (cungNhan ?? soNguoiBao) * 2 > soNguoiBao;
 
   bool get laSpam => trangThai == spam;
 
@@ -44,6 +53,7 @@ class CommunityNumber {
     'trang_thai': trangThai,
     'nhan': nhan,
     'cap_nhat': capNhat.millisecondsSinceEpoch,
+    'cung_nhan': cungNhan,
   };
 
   factory CommunityNumber.fromMap(Map<String, Object?> m) => CommunityNumber(
@@ -53,6 +63,7 @@ class CommunityNumber {
     trangThai: m['trang_thai'] as String,
     nhan: m['nhan'] as String,
     capNhat: DateTime.fromMillisecondsSinceEpoch(m['cap_nhat'] as int),
+    cungNhan: m['cung_nhan'] as int?,
   );
 }
 
@@ -108,10 +119,13 @@ class CommunityFile {
       trangThai: n['trang_thai'] as String,
       nhan: n['nhan'] as String,
       capNhat: DateTime.fromMillisecondsSinceEpoch(n['cap_nhat'] as int),
+      cungNhan: n['cung_nhan'] as int?,
     );
     final hopLe =
         item.so.length >= 3 &&
         item.soNguoiBao >= CommunityNumber.toiThieuNguoiBao &&
+        (item.cungNhan ?? 1) >= 1 &&
+        (item.cungNhan ?? 1) <= item.soNguoiBao &&
         spamKinds.contains(item.nhan) &&
         (item.laSpam || item.trangThai == CommunityNumber.nghiNgo);
     if (!hopLe) throw FormatException('so ${n['so']}');

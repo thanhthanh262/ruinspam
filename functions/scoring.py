@@ -87,6 +87,7 @@ def tong_hop(so, bao_caos, now_ms):
         return None
     bao, phan = {}, {}
     phieu_nhan = {}
+    bao_gan_nhat = 0
     for b in bao_caos:
         # Loại không cộng mà cũng không trừ điểm spam: telesales chứng khoán
         # vừa đúng là chứng khoán vừa làm phiền.
@@ -96,6 +97,8 @@ def tong_hop(so, bao_caos, now_ms):
         if w <= 0.0:
             continue
         tk = b["tai_khoan"]
+        if not b.get("phan_bien"):
+            bao_gan_nhat = max(bao_gan_nhat, b["ngay"])
         kho = phan if b.get("phan_bien") else bao
         if w <= kho.get(tk, 0.0):
             continue
@@ -111,13 +114,18 @@ def tong_hop(so, bao_caos, now_ms):
     tt = trang_thai(diem, len(bao))
     if tt is None:
         return None
+    nhan = _nhan_nhieu_phieu(phieu_nhan.values())
     return {
         "so": so,
         "nguoi_bao": len(bao),
+        # Bao nhiêu người trong số đó chọn đúng `nhan`. App dựa vào đây để
+        # không gọi một số là lừa đảo khi chỉ thiểu số nói vậy.
+        "cung_nhan": sum(n == nhan for n in phieu_nhan.values()),
         "diem": diem,
         "trang_thai": tt,
-        "nhan": _nhan_nhieu_phieu(phieu_nhan.values()),
-        "cap_nhat": max(b["ngay"] for b in bao_caos),
+        "nhan": nhan,
+        # Lần báo spam gần nhất. Khiếu nại hay báo loại không làm nó mới lên.
+        "cap_nhat": bao_gan_nhat,
     }
 
 

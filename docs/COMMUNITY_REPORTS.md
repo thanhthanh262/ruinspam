@@ -8,14 +8,15 @@ Quyết định ngày 21/12/2026: **cảnh báo chứ không chặn**, **bắt �
 
 | Phần | Trạng thái |
 | --- | --- |
-| Đường đọc: tải `community.json`, bảng `community_numbers`, Kotlin cảnh báo | Xong |
+| Đường đọc: tải kho từ Firestore, bảng `community_numbers`, Kotlin cảnh báo | Xong |
 | Bộ chấm điểm `functions/scoring.py` | Xong, có test |
 | Kiểm báo cáo bằng `firestore.rules` | Xong, test với emulator, **chưa deploy** |
 | Client gửi báo cáo `lib/services/report.dart` | Xong, có test |
 | Tài khoản email và mật khẩu `lib/services/auth.dart` | Xong, test với emulator, **chưa chạy trên máy thật** |
 | Job xuất bản theo lịch `.github/workflows/community.yml` | Viết xong, chưa chạy |
 | Giao diện báo spam và đăng nhập | Xong |
-| Hàng đợi kiểm duyệt, khiếu nại gỡ nhãn | Chưa làm |
+| Khiếu nại trong app, gỡ nhãn khi chủ số chứng minh được | Xong |
+| Hàng đợi kiểm duyệt | Chưa làm |
 
 Còn phải làm bằng tay trước khi chạy được: các bước trong [ACCOUNTS.md](ACCOUNTS.md).
 
@@ -26,12 +27,12 @@ Android cho service tối đa 5 giây, và máy không đổ chuông cho tới k
 ```
 Báo spam:   App ──HTTPS──► Firestore (rules kiểm) ──► job GitHub Actions (hằng ngày)
                                                                       │
-                                                            community.json trên Pages
+                                                            kho/cong_dong trong Firestore
                                                                       │
 Lúc có cuộc gọi:   BlockScreeningService ──► SQLite (đã đồng bộ sẵn) ─┘
 ```
 
-Đường đọc dùng lại nguyên cơ chế `PresetRepository`: manifest có `version` và `sha256`, tải về, kiểm băm, ghi cache nguyên tử. Không thêm Firebase SDK vào app, chi phí Firestore không phụ thuộc số cuộc gọi.
+Đường đọc: `lib/data/community.dart` hỏi `version` của document `kho/cong_dong`, khác bản trên máy mới tải. Chỉ tài khoản đã xác minh email đọc được. Không thêm Firebase SDK vào app, chi phí Firestore không phụ thuộc số cuộc gọi.
 
 ## Thực thể mới, không dùng bảng `rules`
 
@@ -46,7 +47,8 @@ Bảng mới `community_numbers`:
 | `diem` | REAL | Điểm đã tính sẵn ở server |
 | `trang_thai` | TEXT | `nghi_ngo` hoặc `spam` |
 | `nhan` | TEXT | Nhãn nhiều phiếu nhất: quảng cáo, lừa đảo, đòi nợ, khác |
-| `cap_nhat` | INTEGER | millisecondsSinceEpoch |
+| `cap_nhat` | INTEGER | Lần báo spam gần nhất, millisecondsSinceEpoch. Khiếu nại và báo loại không tính |
+| `cung_nhan` | INTEGER | Bao nhiêu người báo chọn đúng `nhan`. Trống nếu file từ bộ chấm cũ |
 
 Flutter tạo và nâng cấp schema, Kotlin chỉ đọc — giữ đúng quy ước trong ARCHITECTURE.md. Kotlin tra bảng này sau khi `PrefixMatcher` không khớp quy tắc nào.
 
@@ -83,7 +85,7 @@ Suy giảm theo thời gian là bắt buộc: số bị thu hồi rồi cấp l�
 
 | Điểm | Trạng thái | App làm gì |
 | --- | --- | --- |
-| < 2, hoặc dưới 3 người báo | Chưa đủ dữ liệu | Không xuất ra `community.json` |
+| < 2, hoặc dưới 3 người báo | Chưa đủ dữ liệu | Không vào kho |
 | 2 đến dưới 6 | `nghi_ngo` | Hiện màn hình cảnh báo, vẫn đổ chuông |
 | Từ 6 | `spam` | Cảnh báo đậm, vẫn đổ chuông |
 
@@ -93,15 +95,26 @@ Ngoài báo spam, người dùng báo được một số là ngân hàng, chứ
 
 - **Ghi:** dùng chung collection `reports`, vẫn một báo cáo cho mỗi số và chung hạn mức. `nhan` là loại, `phan_bien` bắt buộc `true` để không bộ chấm điểm nào tính nhầm thành báo spam.
 - **Chấm:** `tong_hop_loai`. Cần 3 tài khoản cùng loại, trọng số từ 2, và chiếm ít nhất 75% trọng số tính cả báo spam. Số đã có nhãn spam thì không có loại.
-- **Xuất:** khoá `loai` trong `community.json`, tách khỏi `numbers` để bản app cũ vẫn đọc được. Trên máy là bảng `community_kinds`.
+- **Xuất:** khoá `loai` trong kho, tách khỏi `numbers`. **Đang tắt** (`CONG_BO_LOAI`), nên luôn rỗng. Trên máy là bảng `community_kinds`.
 - **Hiện:** luôn là "Có thể là", kèm số người báo và "chưa xác minh". Ba tài khoản giả vẫn đủ để gắn loại sai cho một số, nên không được trình bày như xác nhận an toàn.
 - **Khác** (`loai_khac`): không công bố và không hiện lúc có cuộc gọi, nhưng là phiếu chống khi chấm các loại còn lại.
-- **Chi tiết** (`chi_tiet`, không bắt buộc, mọi loại): chữ người dùng tự gõ, có thể chứa thông tin riêng. Chỉ chủ dự án đọc trong Firestore Console, không được xuất ra `community.json`.
+- **Chi tiết** (`chi_tiet`, không bắt buộc, mọi loại): chữ người dùng tự gõ, có thể chứa thông tin riêng. Chỉ chủ dự án đọc trong Firestore Console, không được đưa vào kho.
 - Không có loại công an hay cơ quan nhà nước, vì đó là vai kẻ lừa đảo hay đóng nhất.
 
 Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy và trong file sao lưu, không có đường gửi lên server.
 
 **Thứ tự phát hành:** bộ chấm điểm mới phải lên `main` và `firestore.rules` mới phải được deploy trước khi app gửi được loại. Chưa deploy thì app báo lỗi khi gửi, còn tên và loại vẫn lưu trên máy.
+
+## Khiếu nại
+
+- **Trong app** (`lib/ui/complaint_screen.dart`): gửi báo cáo `nhan: khac`, `phan_bien: true`, lý do nằm trong `chi_tiet`. Trừ điểm theo công thức ở trên. Chỉ nặng 1,0 khi máy từng nhận cuộc gọi từ số đó. Người chọn là chủ số thì app chuyển sang email, không gửi phiếu.
+- **Chủ số gửi email kèm bằng chứng:** phản hồi trong 2 ngày làm việc, có kết quả trong 10 ngày, gia hạn một lần tối đa 10 ngày và phải báo lý do. Đây là mốc ngắn nhất (yêu cầu chỉnh sửa) ở Điều 5 Nghị định 356/2025/NĐ-CP; phản đối là 15 ngày, xoá là 20 ngày. Đồng ý gỡ thì vào Firestore Console, tạo document trong collection `go_nhan` với ID là số điện thoại (ví dụ `0877123456`), không cần trường nào. Lần chấm kế tiếp bỏ mọi báo cáo có trước lúc tạo. Muốn gỡ lần nữa thì xoá document rồi tạo lại.
+- Người dùng đọc điều kiện hợp lệ ở bài `validComplaint` trong `lib/ui/guides.dart`. Nhận ảnh màn Số điện thoại trên VNeID, ảnh thông tin thuê bao trong app nhà mạng, hợp đồng hoặc hoá đơn cước. Chỉ duyệt khi đọc rõ và ghi đúng số đang khiếu nại.
+- Ảnh chụp màn hình dễ bị sửa, và theo hướng dẫn công khai thì màn Số điện thoại trên VNeID chỉ hiện nhà mạng và số, không có tên. Trước khi duyệt nên gọi vào chính số đó để xác nhận người gửi email đang giữ số.
+- Chỉ mở ảnh khi người gửi đã tự gõ ĐỒNG Ý (Điều 6 cấm đặt sẵn mặc định đồng ý). Giữ lại thư đồng ý để chứng minh, xoá ảnh khi có kết quả. Ảnh thẻ căn cước là dữ liệu nhạy cảm (Điều 4): xoá, không dùng, xin bằng chứng khác.
+- Từ chối cũng phải trả lời kèm lý do.
+- Rules không mở `go_nhan`, nên app không đọc hay ghi được.
+- Khiếu nại không đổi số lượt lấy từ Trang Trắng, vì bộ đó chỉ để tra cứu và không qua bộ chấm điểm.
 
 ## Hiển thị lúc có cuộc gọi
 
@@ -123,12 +136,12 @@ Chọn công khai trên Play nên ba việc sau thành bắt buộc, không còn
 | --- | --- |
 | Nội dung do người dùng tạo | Cần cơ chế báo cáo nội dung sai và kiểm duyệt. Hàng đợi review thủ công cho số bị tranh chấp |
 | App có đăng nhập | Xoá tài khoản ngay trong app, và một đường dẫn web để xoá |
-| Nghị định 13/2023 | Số điện thoại là dữ liệu cá nhân. Cần đường khiếu nại gỡ nhãn, và `site/privacy.html` phải nói rõ thu thập gì |
+| Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP | Số điện thoại là dữ liệu cá nhân. Cần đường khiếu nại gỡ nhãn, và `site/privacy.html` phải nói rõ thu thập gì |
 
-Không công khai toàn bộ kho ra ngoài app. `community.json` chỉ chứa số đã qua ngưỡng, kèm số đếm, không kèm ai đã báo.
+Kho không nằm trong repo hay trang công khai. Nó chỉ chứa số đã qua ngưỡng mà quá nửa người báo nói là lừa đảo, kèm số đếm, không kèm ai đã báo. Bản phát hành công khai tắt hẳn phần cộng đồng (`release.yml`).
 
 ## Chưa quyết
 
 - Ngưỡng 3 người và mốc điểm 2/6 là phỏng đoán cho lượng người dùng nhỏ. Phải chỉnh lại sau khi có dữ liệu thật.
-- Kho lớn tới cỡ nào thì `community.json` cần đổi sang Bloom filter.
+- Kho vượt 1 MB thì phải chia nhiều document; `tool/community.py` sẽ báo lỗi.
 - Tín hiệu tự động chưa dùng: cuộc gọi dưới 10 giây, và một số gọi nhiều người dùng khác nhau trong 24 giờ. Cái thứ hai là vân tay rõ nhất của telesales nhưng cần gửi thêm dữ liệu lên server.

@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:ruinspam/data/community.dart';
 import 'package:ruinspam/models/caller.dart';
 import 'package:ruinspam/services/auth.dart';
 import 'package:ruinspam/services/report.dart';
@@ -273,6 +274,88 @@ void main() {
     final d = (await docs('reports'))['${t.uid}_0877000100'];
     expect(d['nhan'], {'stringValue': callerKinds.first});
     expect(d['chi_tiet'], {'stringValue': 'ă' * ReportClient.chiTietToiDa});
+  }, skip: skip);
+
+  test('khiếu nại thay báo cáo cũ, không tự duyệt gỡ nhãn được', () async {
+    final t = await verified();
+    const so = '0877123456';
+    expect((await reports.report(so, nguon: 'cuoc_goi')).ok, isTrue);
+    final r = await reports.report(
+      so,
+      nguon: 'nhap_tay',
+      phanBien: true,
+      chiTiet: 'Đây là số của tôi',
+    );
+    expect(r.ok, isTrue);
+    final d = (await docs('reports'))['${t.uid}_$so'];
+    expect(d['phan_bien'], {'booleanValue': true});
+    expect(d['nhan'], {'stringValue': 'khac'});
+    final go = await commit(t.value, [
+      {
+        'update': {'name': '$root/go_nhan/$so', 'fields': <String, Object>{}},
+      },
+    ]);
+    expect(go.statusCode, 403);
+  }, skip: skip);
+
+  test('kho số: chỉ người đã xác minh đọc được, không ai ghi được', () async {
+    const doc = '$root/kho/cong_dong';
+    await commit('owner', [
+      {
+        'update': {
+          'name': doc,
+          'fields': {
+            'version': {'integerValue': '7'},
+            'data': {
+              'stringValue': '{"schema":1,"version":7,"numbers":[],"loai":[]}',
+            },
+          },
+        },
+      },
+    ]);
+    final repo = CommunityRepository(auth, base: db);
+    expect(await repo.access(), isNull);
+    final chua = (await auth.token())!;
+    Future<int> get(String path, [String? token]) async => (await http.get(
+      Uri.parse('$db$path'),
+      headers: {if (token != null) 'Authorization': 'Bearer $token'},
+    )).statusCode;
+    expect(await get(doc), 403);
+    expect(await get(doc, chua.value), 403);
+
+    final t = await verified();
+    expect((await repo.update((await repo.access())!, 1))!.version, 7);
+    expect(await get('$root/kho', t.value), 403);
+    final ghi = await commit(t.value, [
+      {
+        'update': {'name': doc, 'fields': <String, Object>{}},
+      },
+    ]);
+    expect(ghi.statusCode, 403);
+  }, skip: skip);
+
+  test('ghi lại đồng ý của chính mình, không xoá được', () async {
+    final t = (await auth.token())!;
+    expect((await reports.recordConsent()).ok, isTrue);
+    final d = (await docs('dong_y'))[t.uid];
+    expect(d['ban'], {'stringValue': ReportClient.banDongY});
+    expect(d['luc'], contains('timestampValue'));
+    for (final w in [
+      {'delete': '$root/dong_y/${t.uid}'},
+      {
+        'update': {
+          'name': '$root/dong_y/nguoi_khac',
+          'fields': {
+            'ban': {'stringValue': 'x'},
+          },
+        },
+        'updateTransforms': [
+          {'fieldPath': 'luc', 'setToServerValue': 'REQUEST_TIME'},
+        ],
+      },
+    ]) {
+      expect((await commit(t.value, [w])).statusCode, 403);
+    }
   }, skip: skip);
 
   test('không đọc hay xoá được báo cáo của người khác', () async {

@@ -6,6 +6,7 @@ import '../services/url_check.dart';
 import '../services/store.dart';
 import 'common.dart';
 import 'log_tab.dart';
+import 'lookup.dart';
 import 'presets_tab.dart';
 import 'report_screen.dart';
 import 'rule_edit.dart';
@@ -93,14 +94,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final titles = [l.appTitle, l.tabPresets, l.tabLog, l.tabSettings];
+    final titles = [
+      l.appTitle,
+      l.lookupTitle,
+      l.tabPresets,
+      l.tabLog,
+      l.tabSettings,
+    ];
     return AppPage(
       title: titles[_tab],
       root: true,
       body: switch (_tab) {
         0 => RulesTab(state: _s, store: widget.store),
-        1 => PresetsTab(state: _s, store: widget.store),
-        2 => LogTab(state: _s),
+        1 => LookupTab(state: _s, store: widget.store),
+        2 => PresetsTab(state: _s, store: widget.store),
+        3 => LogTab(state: _s),
         _ => SettingsTab(state: _s, store: widget.store),
       },
       fab: _tab != 0
@@ -115,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onSelected: (i) => setState(() => _tab = i),
         items: [
           (Icons.shield_outlined, l.tabRules),
+          (Icons.search, l.tabLookup),
           (Icons.playlist_add_check, l.tabPresets),
           (Icons.history, l.tabLog),
           (Icons.settings_outlined, l.tabSettings),

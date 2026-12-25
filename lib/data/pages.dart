@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 /// Nơi app tải mọi dữ liệu dùng chung, mỗi kho một thư mục có manifest.json.
 final pagesRoot = Uri.parse('https://thanhthanh262.github.io/ruinspam/');
 
-/// Tải [path] (ví dụ `community/community.json`) nếu manifest cùng thư mục có
+/// Tải [path] (ví dụ `to-chuc/to-chuc.json`) nếu manifest cùng thư mục có
 /// version cao hơn [current], ngược lại trả null. Chỉ ghi [cache] khi SHA-256
 /// khớp manifest và [parse] đọc được nội dung.
 Future<T?> updateFromPages<T extends Object>({
