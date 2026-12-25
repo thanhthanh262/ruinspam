@@ -161,7 +161,7 @@ void main() {
   testWidgets('quy tắc thứ 4 mở paywall', (t) async {
     await pump(t, rules: ['0868', '0869', '0867']);
     await tap(t, find.text('Thêm quy tắc'));
-    expect(find.text('Pro theo năm'), findsOneWidget);
+    expect(find.text('Bản Pro không giới hạn'), findsOneWidget);
   });
 
   testWidgets('số được chia sẻ mở màn hình chặn số tương tự', (t) async {

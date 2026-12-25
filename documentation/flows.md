@@ -143,7 +143,7 @@ truyền, **không** chống việc chính kho phát hành bị đầu độc �
 
 | # | Bước | Kiểm quyền | Tác dụng phụ |
 |---|---|---|---|
-| 1 | `queryProductDetails({'pro_yearly'})` | Google Play | — |
+| 1 | `queryProductDetails({'pro'})` | Google Play | — |
 | 2 | `buyNonConsumable` | Google Play xử lý thanh toán | Tính tiền |
 | 3 | `purchaseStream` báo `purchased`/`restored` | **Không xác minh biên nhận** | Gọi `onPro()` |
 | 4 | `unlockPro()` ghi `settings.pro = '1'` | Không | Ghi SQLite cục bộ, bật lại phần đã tắt khi hết hạn |

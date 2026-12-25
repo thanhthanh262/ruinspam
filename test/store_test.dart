@@ -7,9 +7,13 @@ import 'package:ruinspam/services/store.dart';
 class FakeIap implements InAppPurchase {
   bool available = true;
   final completed = <PurchaseDetails>[];
+  List<ProductDetails> products = [];
 
   @override
   Future<bool> isAvailable() async => available;
+  @override
+  Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async =>
+      ProductDetailsResponse(productDetails: products, notFoundIDs: const []);
   @override
   Future<void> completePurchase(PurchaseDetails p) async => completed.add(p);
   @override
@@ -34,6 +38,27 @@ GooglePlayPurchaseDetails bought(
   ),
 ).single;
 
+SubscriptionOfferDetailsWrapper offer(
+  String period,
+  String price, {
+  String? offerId,
+}) => SubscriptionOfferDetailsWrapper(
+  basePlanId: period.toLowerCase(),
+  offerId: offerId,
+  offerTags: const [],
+  offerIdToken: 'token',
+  pricingPhases: [
+    PricingPhaseWrapper(
+      billingCycleCount: 0,
+      billingPeriod: period,
+      formattedPrice: price,
+      priceAmountMicros: 0,
+      priceCurrencyCode: 'VND',
+      recurrenceMode: RecurrenceMode.infiniteRecurring,
+    ),
+  ],
+);
+
 void main() {
   late FakeIap iap;
   setUp(() => iap = FakeIap());
@@ -45,7 +70,7 @@ void main() {
             QueryPurchaseDetailsResponse(pastPurchases: past, error: e),
       ).active();
 
-  test('còn thuê bao năm thì là Pro và được xác nhận với Play', () async {
+  test('còn thuê bao thì là Pro và được xác nhận với Play', () async {
     expect(await active([bought(ProStore.productId)]), isTrue);
     expect(iap.completed, hasLength(1));
   });
@@ -63,6 +88,31 @@ void main() {
       );
     },
   );
+
+  test('đọc được gói tháng và gói năm, bỏ ưu đãi và chu kỳ lạ', () async {
+    iap.products = GooglePlayProductDetails.fromProductDetails(
+      ProductDetailsWrapper(
+        description: '',
+        name: 'Pro',
+        title: 'Pro',
+        productId: ProStore.productId,
+        productType: ProductType.subs,
+        subscriptionOfferDetails: [
+          offer('P1Y', '59.000 ₫'),
+          offer('P1Y', '1 ₫', offerId: 'khuyen-mai'),
+          offer('P1M', '10.000 ₫'),
+          offer('P1W', '3.000 ₫'),
+        ],
+      ),
+    );
+    final plans = await ProStore(iap: iap).plans();
+    expect(
+      [for (final p in plans) (p.period, p.price)],
+      [(ProPeriod.month, '10.000 ₫'), (ProPeriod.year, '59.000 ₫')],
+    );
+    iap.available = false;
+    expect(await ProStore(iap: iap).plans(), isEmpty);
+  });
 
   test('không hỏi được Play thì trả null, không phải hết hạn', () async {
     final loi = IAPError(source: 'google_play', code: 'x', message: '');

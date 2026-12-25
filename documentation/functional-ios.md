@@ -104,8 +104,8 @@ gần như miễn phí ở mọi mức trên; AWS/GCP đắt gấp 5–6 lần v
 ### Đánh giá lại ràng buộc C1
 
 Bản đầu của tài liệu này coi server thường trú là **xung đột nghiêm trọng** với C1. Nhìn vào
-số thì **nhận định đó sai**. Ở mức 100.000 người dùng iOS, chuyển đổi 1%, Pro 99.000 VND/năm:
-doanh thu ~7 triệu VND/tháng, server ~390k VND/tháng — **khoảng 6% doanh thu**.
+số thì **nhận định đó sai**. Ở mức 100.000 người dùng iOS, chuyển đổi 1%, Pro 59.000 VND/năm:
+doanh thu ~4,2 triệu VND/tháng, server ~390k VND/tháng — **khoảng 9% doanh thu**.
 
 Vấn đề thật không phải tiền, mà là bốn thứ khác:
 
@@ -155,7 +155,7 @@ Nghĩa là phải **sinh trước** danh sách biến thể, không tính tại 
 
 Khác Android, vì thứ tự giá trị đảo ngược:
 
-| | Miễn phí | Pro (theo năm) |
+| | Miễn phí | Pro (tháng hoặc năm) |
 |---|---|---|
 | Chặn danh sách số cụ thể | Giới hạn số lượng | Không giới hạn |
 | Bộ số uy tín + hiện tên tổ chức | **Không có** | Có |

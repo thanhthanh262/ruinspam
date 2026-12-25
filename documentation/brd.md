@@ -8,7 +8,8 @@ Tài liệu yêu cầu nghiệp vụ. Viết sau khi phần lõi Android đã ch
 
 Hai chân doanh thu:
 
-1. **Pro bán theo năm, giá thấp để số đông tiếp cận được** — chân chính.
+1. **Pro bán theo tháng (10.000 VND) hoặc theo năm (59.000 VND), giá thấp để số đông tiếp cận
+   được** — chân chính.
 2. **Quảng cáo ở bản miễn phí** — chân phụ, đồng thời là động cơ nâng cấp lên Pro. Đây là
    động cơ mua Premium mạnh nhất của Truecaller, nên nó phục vụ cả hai mục đích.
 
@@ -19,7 +20,7 @@ khi chưa có ai dùng app.
 Không nhắm tăng trưởng vô hạn. Chủ dự án chấp nhận một trần doanh thu ổn định, đổi lại chi
 phí vận hành gần bằng không và không phụ thuộc nhà đầu tư.
 
-**Vì sao chuyển từ trọn đời sang theo năm:** mua trọn đời cho doanh thu một lần trên mỗi
+**Vì sao chuyển từ trọn đời sang thuê bao:** mua trọn đời cho doanh thu một lần trên mỗi
 người, trong khi chi phí phục vụ người đó lặp lại mãi (quét Firestore hằng đêm, băng thông
 phát hành kho, và trên iOS là server PIR thường trú). Thuê bao năm đưa doanh thu về cùng
 nhịp với chi phí.
@@ -44,7 +45,7 @@ Truecaller.
 | S4 | Kiểm tra liên kết lạ, hoàn toàn offline | Đã chạy (Android) |
 | S5 | Báo cáo spam của người dùng + chấm điểm tập trung | Đã chạy |
 | S6 | Hiển thị nhận diện lúc chuông đổ (cửa sổ nổi) | **Mới, chưa làm** |
-| S7 | Pro theo năm | Đã làm (Android), chưa thử mua thật trên Play |
+| S7 | Pro theo tháng và theo năm | Đã làm (Android), chưa thử mua thật trên Play |
 | S8 | Bản iOS | Chưa làm, phạm vi khác hẳn — xem `functional-ios.md` |
 | S9 | Quảng cáo ở bản miễn phí | **Mới, chưa làm** |
 | S11 | Tab Tra cứu số lạ: tra số, hướng dẫn, báo sai | Đợt 1 đã làm. Chiêu trò, mức bằng chứng, số mới bị báo: chưa |
@@ -70,7 +71,7 @@ Truecaller.
 
 ## 4. Mô hình doanh thu
 
-| | Miễn phí | Pro (theo năm) |
+| | Miễn phí | Pro (tháng hoặc năm) |
 |---|---|---|
 | Quy tắc chặn tự khai | Tối đa **2–3**, tiền tố tối thiểu **3–4 chữ số** | Không giới hạn |
 | Bộ số uy tín (ngân hàng, công ty tài chính, bệnh viện, trường học…) | **Không có** | Có, cập nhật định kỳ |
@@ -100,13 +101,14 @@ Dùng để đặt kỳ vọng, không phải để bắt chước.
 | Người trả phí | ~4,06 triệu / ~400 triệu người dùng | **Tỷ lệ chuyển đổi ~1%.** Không nên lập kế hoạch trên con số cao hơn |
 | ARPU premium Ấn Độ | ~6,90 SEK/tháng vs 9,86 toàn cầu | Thị trường đang phát triển trả ít hơn hẳn; VN nhiều khả năng còn thấp hơn |
 
-**Phép tính trần doanh thu**, giả sử Pro 99.000 VND/năm, Google giữ 15%, chuyển đổi 1%:
+**Phép tính trần doanh thu**, giả sử mọi người mua gói năm 59.000 VND, Google giữ 15%, chuyển đổi
+1%. Ai trả gói tháng đủ 12 tháng thì mang về 120.000 VND, khoảng gấp đôi:
 
 | Lượt cài | Người trả | Doanh thu năm |
 |---|---|---|
-| 10.000 | 100 | 8,4 triệu VND |
-| 100.000 | 1.000 | 84 triệu VND |
-| 1.000.000 | 10.000 | 840 triệu VND |
+| 10.000 | 100 | 5 triệu VND |
+| 100.000 | 1.000 | 50 triệu VND |
+| 1.000.000 | 10.000 | 502 triệu VND |
 
 Phải tới khoảng **một triệu lượt cài** mới thành thu nhập đáng kể. Đây là ràng buộc nghiệp vụ
 quan trọng nhất của cả tài liệu, và nó phải được chấp nhận trước khi đầu tư thêm công sức.
@@ -158,7 +160,7 @@ quan trọng nhất của cả tài liệu, và nó phải được chấp nhậ
 ### Tài khoản và thanh toán
 
 - **BR-21** Tài khoản **không bắt buộc**; chỉ cần khi gửi báo cáo.
-- **BR-22** Pro bán theo năm. App phải tự khoá tính năng Pro khi thuê bao hết hạn.
+- **BR-22** Pro bán theo tháng và theo năm. App phải tự khoá tính năng Pro khi thuê bao hết hạn.
 - **BR-23** Khôi phục được quyền Pro khi cài lại máy hoặc đổi máy.
 
 ### Quảng cáo
@@ -216,7 +218,7 @@ Nhận xét công khai của người dùng vẫn ngoài phạm vi (Thanh chọn
 
 | | Ràng buộc | Nguồn |
 |---|---|---|
-| C1 | Chi phí vận hành phải **nhỏ so với doanh thu**, và không tăng nhanh hơn doanh thu | Mô hình doanh thu có trần. *Đã nới so với bản đầu: xem `functional-ios.md`, server PIR chỉ chiếm ~6% doanh thu ở mức 100.000 người dùng iOS — vấn đề là nghĩa vụ vận hành 24/7, không phải tiền* |
+| C1 | Chi phí vận hành phải **nhỏ so với doanh thu**, và không tăng nhanh hơn doanh thu | Mô hình doanh thu có trần. *Đã nới so với bản đầu: xem `functional-ios.md`, server PIR chỉ chiếm ~9% doanh thu ở mức 100.000 người dùng iOS — vấn đề là nghĩa vụ vận hành 24/7, không phải tiền* |
 | C2 | Không xin quyền danh bạ / nhật ký gọi / tin nhắn | Định vị sản phẩm, P2 |
 | C3 | Chỉ **một** app giữ được vai trò chặn cuộc gọi trên máy | Android RoleManager |
 | C4 | Hai nền tảng cần hai thiết kế chức năng khác nhau, không chuyển nguyên trạng | `docs/IOS.md` |

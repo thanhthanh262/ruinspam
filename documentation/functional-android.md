@@ -115,11 +115,11 @@ chỉ đọc được SQLite lúc có cuộc gọi nên mọi thứ buộc phả
 Khác một điểm: tệp này **chỉ tải khi có Pro**. Đây là ranh giới thu phí, nhưng nó là ranh
 giới *mềm* — tệp nằm trên URL công khai. Chấp nhận có chủ ý: khoá bằng máy chủ sẽ phá vỡ C1.
 
-## Pro theo năm
+## Pro theo tháng và theo năm
 
 | Việc | Cách làm |
 |---|---|
-| Sản phẩm | Gói thuê bao năm `pro_yearly` trên Play Console |
+| Sản phẩm | Thuê bao `pro` trên Play Console, hai base plan: tháng 10.000 VND, năm 59.000 VND |
 | Kiểm trạng thái | `ProStore.active()` hỏi Google Play mỗi lần mở hoặc quay lại app; Play là nguồn sự thật |
 | Hết hạn | Khoá bộ số uy tín và chống giả mạo. **Không** xoá quy tắc người dùng đã tạo |
 | Vượt hạn mức sau khi hết hạn | Quy tắc thứ 4 và bộ có sẵn thứ 2 trở đi chuyển sang tắt, không xoá; gia hạn thì bật lại |
@@ -160,7 +160,7 @@ Vì vậy **màn thống kê (BR-28) là điều kiện cần của chân quản
 |---|---|---|
 | Bộ dựng sẵn | `assets/presets.json`, 1 bộ nháp "nháy máy quốc tế", nạp vào `rules` để **chặn** | Thành bộ số uy tín, bảng riêng, để **nhận diện** |
 | Giới hạn miễn phí | 3 quy tắc, 1 bộ dựng sẵn | 2–3 quy tắc, tiền tố ≥ 3–4 chữ số, 0 bộ uy tín |
-| Pro | Thuê bao năm, hỏi Play mỗi lần mở app | Đã xong |
+| Pro | Thuê bao tháng hoặc năm, hỏi Play mỗi lần mở app | Đã xong |
 | Hiển thị | Chỉ thông báo | Cửa sổ nổi, thông báo là dự phòng |
 | Chống giả mạo | Chưa có | Mới hoàn toàn, **ưu tiên cao nhất** |
 | Quảng cáo | Không có | Thêm ở màn quản lý, gỡ khi có Pro |

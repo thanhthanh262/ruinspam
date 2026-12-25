@@ -23,7 +23,7 @@ Lấy base64 trong PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllByte
 Actions → **Release AAB** → Run workflow → tải `release-aab`.
 
 ## 4. Google Play
-1. Tạo gói thuê bao với ID `pro_yearly` (trùng `ProStore.productId`), thêm một base plan tự gia hạn, kỳ 1 năm, rồi kích hoạt. Chưa thêm bản dùng thử hay giá khuyến mãi: màn mua Pro chưa ghi điều kiện của chúng.
+1. Tạo một thuê bao với ID `pro` (trùng `ProStore.productId`) có hai base plan tự gia hạn: `thang` kỳ 1 tháng giá 10.000 đồng, `nam` kỳ 1 năm giá 59.000 đồng. Kích hoạt cả hai. App nhận gói theo chu kỳ, không theo tên base plan. Chưa thêm bản dùng thử hay giá khuyến mãi: app bỏ qua chúng.
 2. Tải AAB lên Closed testing và mời ít nhất 12 tester. Họ phải tham gia liên tục 14 ngày.
 3. Dashboard → Apply for production. Google thường duyệt trong 7 ngày, có khi lâu hơn.
 4. Phát hành production.

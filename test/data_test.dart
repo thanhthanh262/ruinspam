@@ -32,7 +32,7 @@ void main() {
     return s;
   }
 
-  group('Pro theo năm', () {
+  group('Thuê bao Pro', () {
     Future<AppState> proState() async {
       final s = await start();
       await s.unlockPro();

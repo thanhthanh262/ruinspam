@@ -3,13 +3,25 @@ import 'dart:async';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
-/// Thuê bao Pro theo năm qua Google Play.
+enum ProPeriod { month, year }
+
+/// Một gói Pro đang bán, kèm giá Google Play trả về cho nước của người dùng.
+class ProPlan {
+  const ProPlan(this.period, this.details);
+  final ProPeriod period;
+  final ProductDetails details;
+  String get price => details.price;
+}
+
+/// Thuê bao Pro theo tháng hoặc theo năm qua Google Play.
 class ProStore {
   ProStore({InAppPurchase? iap, this.queryPast = _queryPast})
     : _iap = iap ?? InAppPurchase.instance;
 
-  /// Phải trùng ID gói thuê bao tạo trên Play Console (task 21.1).
-  static const productId = 'pro_yearly';
+  /// Phải trùng ID thuê bao tạo trên Play Console (task 21.1). Gói tháng và
+  /// gói năm là hai base plan của cùng thuê bao này, nên một người không thể
+  /// lỡ trả tiền cho cả hai.
+  static const productId = 'pro';
 
   /// Trang quản lý và huỷ thuê bao của Google Play.
   static const manageUrl =
@@ -66,16 +78,33 @@ class ProStore {
     if (p.pendingCompletePurchase) await _iap.completePurchase(p);
   }
 
-  /// null nếu cửa hàng không sẵn sàng hoặc gói chưa được tạo.
-  Future<ProductDetails?> product() async {
-    if (!await _iap.isAvailable()) return null;
+  /// Gói tháng rồi gói năm. Rỗng nếu cửa hàng không sẵn sàng hoặc chưa có gói.
+  Future<List<ProPlan>> plans() async {
+    if (!await _iap.isAvailable()) return const [];
     final r = await _iap.queryProductDetails({productId});
-    return r.productDetails.firstOrNull;
+    return [for (final p in r.productDetails) ?_plan(p)]
+      ..sort((a, b) => a.period.index.compareTo(b.period.index));
+  }
+
+  /// Nhận gói theo chu kỳ trả tiền chứ không theo tên base plan. Bỏ qua ưu đãi
+  /// (offerId): giao diện chưa ghi điều kiện của giá khuyến mãi hay dùng thử.
+  static ProPlan? _plan(ProductDetails p) {
+    if (p is! GooglePlayProductDetails) return null;
+    final i = p.subscriptionIndex;
+    if (i == null) return null;
+    final offer = p.productDetails.subscriptionOfferDetails![i];
+    if (offer.offerId != null) return null;
+    return switch (offer.pricingPhases.last.billingPeriod) {
+      'P1M' => ProPlan(ProPeriod.month, p),
+      'P1Y' || 'P12M' => ProPlan(ProPeriod.year, p),
+      _ => null,
+    };
   }
 
   /// Trên Android, thư viện dùng chung hàm này cho cả thuê bao.
-  Future<void> buy(ProductDetails p) =>
-      _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: p));
+  Future<void> buy(ProPlan p) => _iap.buyNonConsumable(
+    purchaseParam: PurchaseParam(productDetails: p.details),
+  );
 
   void dispose() => _sub?.cancel();
 }

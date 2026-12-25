@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 
 import '../app_state.dart';
 import '../services/store.dart';
@@ -27,8 +26,8 @@ class PaywallSheet extends StatefulWidget {
 }
 
 class _PaywallSheetState extends State<PaywallSheet> {
-  late final Future<ProductDetails?> _product =
-      widget.store?.product() ?? Future.value();
+  late final Future<List<ProPlan>> _plans =
+      widget.store?.plans() ?? Future.value(const []);
 
   Future<void> _run(Future<void> Function() action) async {
     try {
@@ -80,27 +79,30 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 Text(l.proBody(AppState.freeRules, AppState.freePresets)),
                 const SizedBox(height: 24),
                 FutureBuilder(
-                  future: _product,
+                  future: _plans,
                   builder: (_, snap) {
                     if (snap.connectionState != ConnectionState.done) {
                       return const Center(child: CircularProgressIndicator());
                     }
-                    final p = snap.data;
-                    if (p == null || store == null) {
+                    final plans = snap.data ?? const <ProPlan>[];
+                    if (plans.isEmpty || store == null) {
                       return Text(l.proUnavailable);
                     }
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        FilledButton(
-                          onPressed: () => _run(() => store.buy(p)),
-                          child: Text(l.proBuy(p.price)),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l.proRenews(p.price),
-                          style: t.textTheme.bodySmall,
-                        ),
+                        for (final p in plans)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: FilledButton(
+                              onPressed: () => _run(() => store.buy(p)),
+                              child: Text(switch (p.period) {
+                                ProPeriod.month => l.proBuyMonth(p.price),
+                                ProPeriod.year => l.proBuyYear(p.price),
+                              }),
+                            ),
+                          ),
+                        Text(l.proRenews, style: t.textTheme.bodySmall),
                         TextButton(
                           onPressed: () => _run(() => _restore(store)),
                           child: Text(l.proRestore),

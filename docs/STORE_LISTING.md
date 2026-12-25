@@ -18,7 +18,7 @@ Bạn chặn một số, họ gọi lại bằng số khác cùng dải. Chặn 
 
 Riêng tư: app không xin quyền đọc danh bạ, tin nhắn hay nhật ký cuộc gọi. Quy tắc và nhật ký chỉ lưu trên máy bạn.
 
-Bản miễn phí có 3 quy tắc và 1 bộ đầu số. Pro là thuê bao theo năm, tự gia hạn, mở không giới hạn.
+Bản miễn phí có 3 quy tắc và 1 bộ đầu số. Pro là thuê bao tự gia hạn, 10.000 đồng một tháng hoặc 59.000 đồng một năm, mở không giới hạn.
 
 Cần Android 10 trở lên.
 
@@ -42,4 +42,4 @@ Block one number and spammers call back from the next. This app blocks the whole
 
 Private by design: no access to contacts, messages or call log. Rules and logs stay on your phone.
 
-Free: 3 rules and 1 preset list. Pro is a yearly auto-renewing subscription with no limits. The interface is in Vietnamese. Requires Android 10 or later.
+Free: 3 rules and 1 preset list. Pro is an auto-renewing subscription, monthly or yearly, with no limits. The interface is in Vietnamese. Requires Android 10 or later.
