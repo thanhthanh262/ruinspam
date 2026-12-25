@@ -30,11 +30,10 @@ class UrlWarningScreen extends StatelessWidget {
     final check = checkUrl(url);
     final danger = check.verdict == UrlVerdict.danger;
     final safe = check.verdict == UrlVerdict.safe;
-    final tone = danger
-        ? t.colorScheme.error
-        : safe
-        ? t.colorScheme.primary
-        : t.colorScheme.tertiary;
+    final c = t.colorScheme;
+    final label = t.textTheme.labelLarge!.copyWith(
+      color: danger ? c.onErrorContainer : c.onSurfaceVariant,
+    );
 
     return PopScope(
       canPop: false,
@@ -46,62 +45,45 @@ class UrlWarningScreen extends StatelessWidget {
         body: ListView(
           padding: pagePadding(context),
           children: [
+            Verdict(
+              icon: safe ? 'shield' : 'alert',
+              title: danger
+                  ? l.urlDanger
+                  : safe
+                  ? l.urlSafe
+                  : l.urlWarn,
+              warning: danger,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              danger
+                  ? l.urlDangerBody
+                  : safe
+                  ? l.urlSafeBody
+                  : l.urlWarnBody,
+            ),
+            const SizedBox(height: 20),
             Card(
+              elevation: 0,
+              color: danger ? c.errorContainer : context.colors.field,
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 2,
                   children: [
-                    Row(
-                      children: [
-                        IconBadge(
-                          danger
-                              ? Icons.gpp_bad_outlined
-                              : safe
-                              ? Icons.verified_user_outlined
-                              : Icons.gpp_maybe_outlined,
-                          size: 48,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            danger
-                                ? l.urlDanger
-                                : safe
-                                ? l.urlSafe
-                                : l.urlWarn,
-                            style: t.textTheme.titleLarge?.copyWith(
-                              color: tone,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      danger
-                          ? l.urlDangerBody
-                          : safe
-                          ? l.urlSafeBody
-                          : l.urlWarnBody,
-                      style: TextStyle(color: t.colorScheme.onSurfaceVariant),
-                    ),
-                    if (check.registrable != null) ...[
-                      const SizedBox(height: 16),
-                      Text(l.urlDomainLabel, style: t.textTheme.labelMedium),
-                      const SizedBox(height: 4),
+                    if (check.registrable case final domain?) ...[
+                      Text(l.urlDomainLabel, style: label),
                       SelectableText(
-                        check.registrable!,
-                        style: t.textTheme.titleMedium?.copyWith(color: tone),
+                        domain,
+                        style: t.textTheme.titleLarge!.copyWith(
+                          color: danger ? c.error : null,
+                        ),
                       ),
+                      const SizedBox(height: 12),
                     ],
-                    const SizedBox(height: 16),
-                    Text(l.urlFullLabel, style: t.textTheme.labelMedium),
-                    const SizedBox(height: 4),
-                    SelectableText(
-                      check.raw,
-                      style: const TextStyle(fontSize: 14, height: 1.4),
-                    ),
+                    Text(l.urlFullLabel, style: label),
+                    SelectableText(check.raw, style: t.textTheme.labelLarge),
                   ],
                 ),
               ),
@@ -117,16 +99,10 @@ class UrlWarningScreen extends StatelessWidget {
               ),
             ],
             if (check.signals.any((s) => s.kind != UrlSignalKind.official)) ...[
-              const SizedBox(height: 12),
-              Text(l.urlWhy, style: t.textTheme.titleMedium),
-              const SizedBox(height: 4),
+              SectionTitle(l.urlWhy),
               for (final s in check.signals)
                 if (s.kind != UrlSignalKind.official)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const IconBadge(Icons.warning_amber_outlined),
-                    title: Text(_reason(l, s)),
-                  ),
+                  NoteRow(Icons.warning_amber, _reason(l, s), color: c.error),
             ],
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -249,69 +225,37 @@ class _UrlCheckScreenState extends State<UrlCheckScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final t = Theme.of(context);
     return AppPage(
       title: l.urlCheckTitle,
       body: ListView(
         padding: pagePadding(context),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: _text,
-                    autocorrect: false,
-                    keyboardType: TextInputType.url,
-                    maxLines: 3,
-                    minLines: 1,
-                    decoration: InputDecoration(
-                      labelText: l.urlCheckHint,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onSubmitted: (_) => _check(),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _paste,
-                          icon: const Icon(Icons.content_paste),
-                          label: Text(l.urlPaste),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _check,
-                          icon: const Icon(Icons.search),
-                          label: Text(l.urlCheckAction),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+          Headline(l.headUrl, l.headUrlHint),
+          const SizedBox(height: 20),
+          TextField(
+            controller: _text,
+            autocorrect: false,
+            keyboardType: TextInputType.url,
+            maxLines: 3,
+            minLines: 1,
+            decoration: InputDecoration(labelText: l.urlCheckHint),
+            onSubmitted: (_) => _check(),
+          ),
+          const SizedBox(height: 14),
+          ButtonPair(
+            secondary: OutlinedButton(
+              onPressed: _paste,
+              child: Text(l.urlPaste),
+            ),
+            primary: FilledButton(
+              onPressed: _check,
+              child: Text(l.urlCheckAction),
             ),
           ),
+          SectionTitle(l.urlHowTitle),
+          Text(l.urlHowBody),
           const SizedBox(height: 16),
-          Text(l.urlHowTitle, style: t.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                l.urlHowBody,
-                style: TextStyle(
-                  color: t.colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ),
+          Text(l.urlOfflineNote, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );

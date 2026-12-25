@@ -275,7 +275,10 @@ void main() {
       );
       expect(find.textContaining('không liên kết'), findsOneWidget);
       expect(find.text('Chưa có thông tin'), findsNothing);
-      await t.tap(find.byTooltip('Mở trang nguồn'));
+      final source = find.text('Mở trang nguồn');
+      await t.ensureVisible(source);
+      await t.pumpAndSettle();
+      await t.tap(source);
       await t.pump();
       expect(native.opened, 'https://example.vn/02473000001');
     });
@@ -582,8 +585,9 @@ void main() {
       }
 
       await go('Đặt tên hoặc báo cáo');
-      expect(find.text('0912345678'), findsOneWidget);
-      await t.tap(find.byIcon(Icons.arrow_back));
+      expect(find.text('0912 345 678'), findsOneWidget);
+      // Nút tra cứu quay lại đúng kết quả đang xem.
+      await go('Tra cứu số này');
       await t.pumpAndSettle();
       await go('Chặn số này');
       expect(find.text('0912 345 xxx'), findsOneWidget);

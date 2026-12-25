@@ -95,16 +95,16 @@ object CallerOverlay {
         fun dp(v: Int) = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), c.resources.displayMetrics,
         ).toInt()
-        fun line(s: String, size: Float, bold: Boolean = false) = TextView(c).apply {
+        fun line(s: String, size: Float, medium: Boolean = false) = TextView(c).apply {
             this.text = s
             setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
             setTextColor(Color.WHITE)
-            if (bold) setTypeface(typeface, Typeface.BOLD)
+            if (medium) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val texts = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            addView(line(c.getString(R.string.app_name), 14f))
-            addView(line(title, 20f, bold = true).apply { maxLines = 2 })
+            addView(line(c.getString(R.string.app_name), 12f))
+            addView(line(title, 18f, medium = true).apply { maxLines = 2 })
             addView(line(text, 14f))
         }
         val close = line("✕", 18f).apply {
@@ -120,8 +120,8 @@ object CallerOverlay {
             setImageResource(if (spam) R.drawable.ic_overlay_warning else R.drawable.ic_overlay_person)
             setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (spam) Color.WHITE else 0xFFD3E7E4.toInt())
+                cornerRadius = dp(14).toFloat()
+                setColor(if (spam) Color.WHITE else 0xFFEAF2F0.toInt())
             }
         }
         val card = LinearLayout(c).apply {
@@ -129,10 +129,10 @@ object CallerOverlay {
             setPadding(dp(16), dp(14), dp(12), dp(14))
             // Màu thương hiệu, không phải dấu an toàn: app không xác nhận được số nào an toàn.
             background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
+                GradientDrawable.Orientation.TL_BR,
                 if (spam) intArrayOf(0xFFA32A21.toInt(), 0xFF8E1B17.toInt())
-                else intArrayOf(0xFF1D5F60.toInt(), 0xFF033236.toInt()),
-            ).apply { cornerRadius = dp(28).toFloat() }
+                else intArrayOf(0xFF25645F.toInt(), 0xFF0A3F43.toInt()),
+            ).apply { cornerRadius = dp(26).toFloat() }
             addView(icon, LinearLayout.LayoutParams(dp(44), dp(44)))
             addView(
                 texts,

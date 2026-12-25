@@ -37,13 +37,11 @@ flutter:
     - assets/fonts/OFL.txt
     - assets/icons/
   fonts:
-    - family: BeVietnamPro
+    - family: Lexend
       fonts:
-        - asset: assets/fonts/BeVietnamPro-Regular.ttf
+        - asset: assets/fonts/Lexend-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Lexend-Regular.ttf
           weight: 400
-        - asset: assets/fonts/BeVietnamPro-Medium.ttf
+        - asset: assets/fonts/Lexend-Medium.ttf
           weight: 500
-        - asset: assets/fonts/BeVietnamPro-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/BeVietnamPro-Bold.ttf
-          weight: 700

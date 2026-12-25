@@ -10,7 +10,7 @@
     <string name="warn_title">Số này đã bị báo là spam</string>
     <string name="warn_title_spam">Số này bị nhiều người báo là spam</string>
     <string name="warn_text">%1$s — %2$d người đã báo. App không chặn, bạn tự quyết định.</string>
-    <string name="suggest_name">Đặt tên, báo loại</string>
+    <string name="suggest_name">Đặt tên hoặc báo số</string>
     <string name="caller_channel">Tên người gọi</string>
     <string name="quiet_channel">Cuộc gọi đã hiện ở cửa sổ nổi</string>
     <string name="overlay_close">Đóng</string>

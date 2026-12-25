@@ -90,7 +90,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openNumber() async {
     final number = await _s.native.takeNumber();
     if (number == null || !mounted) return;
-    await openReport(context, _s, number: number, fromLog: true);
+    await openReport(
+      context,
+      _s,
+      store: widget.store,
+      number: number,
+      fromLog: true,
+    );
   }
 
   /// Người dùng bấm một liên kết lúc app đang mở.
@@ -103,23 +109,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final titles = [
-      null, // Màn Quy tắc tự vẽ đầu trang.
-      l.lookupTitle,
-      l.tabPresets,
-      l.tabLog,
-      l.tabSettings,
-    ];
     return AppPage(
-      title: titles[_tab],
-      root: true,
-      onGlow: _tab == 0,
       body: switch (_tab) {
-        0 => RulesTab(state: _s, store: widget.store),
+        0 => RulesTab(
+          state: _s,
+          store: widget.store,
+          onShowLog: () => setState(() => _tab = 3),
+        ),
         1 => LookupTab(state: _s, store: widget.store),
         2 => PresetsTab(state: _s, store: widget.store),
-        3 => LogTab(state: _s),
-        _ => SettingsTab(state: _s, store: widget.store),
+        3 => LogTab(state: _s, store: widget.store),
+        _ => SettingsTab(
+          state: _s,
+          store: widget.store,
+          onShowLog: () => setState(() => _tab = 3),
+        ),
       },
       bottomBar: BottomNav(
         selected: _tab,

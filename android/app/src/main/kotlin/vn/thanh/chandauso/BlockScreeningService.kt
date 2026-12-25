@@ -109,6 +109,7 @@ class BlockScreeningService : CallScreeningService() {
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true)
                 .setContentIntent(open(MainActivity.ACTION_SHOW_NUMBER, number))
+                .addAction(nameAction(number))
                 .build()
         )
     }
@@ -121,6 +122,11 @@ class BlockScreeningService : CallScreeningService() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
+
+    /** Nút mở màn "Đặt tên hoặc báo số" với số này điền sẵn. */
+    private fun nameAction(number: String): Notification.Action = Notification.Action.Builder(
+        null, getString(R.string.suggest_name), open(MainActivity.ACTION_SHOW_NUMBER, number),
+    ).build()
 
     private fun canNotify(): Boolean = Build.VERSION.SDK_INT < 33 ||
         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -140,13 +146,7 @@ class BlockScreeningService : CallScreeningService() {
                 .setContentText(getString(R.string.suggest_text, number))
                 .setAutoCancel(true)
                 .setContentIntent(open(MainActivity.ACTION_BLOCK_SIMILAR, number))
-                .addAction(
-                    Notification.Action.Builder(
-                        null,
-                        getString(R.string.suggest_name),
-                        open(MainActivity.ACTION_SHOW_NUMBER, number),
-                    ).build()
-                )
+                .addAction(nameAction(number))
                 .build()
         )
     }

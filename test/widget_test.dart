@@ -104,8 +104,15 @@ void main() {
 
   testWidgets('tắt một quy tắc', (t) async {
     await pump(t, rules: ['0868']);
+    await tap(t, find.text('0868 xxx xxx'));
     await tap(t, find.byType(Switch).last);
+    await tap(t, find.text('Lưu'));
     expect(state.rules.single.batTat, isFalse);
+    expect(find.text('Đang tắt'), findsOneWidget);
+
+    await tap(t, find.byTooltip('Xem dạng danh sách'));
+    await tap(t, find.byType(Switch).last);
+    expect(state.rules.single.batTat, isTrue);
   });
 
   testWidgets('đổi kiểu xem, vẫn nhớ sau khi mở lại app', (t) async {
@@ -116,23 +123,24 @@ void main() {
       await state.resume();
     });
     await t.pumpAndSettle();
-    expect(find.text('1 cuộc đã chặn'), findsOneWidget);
-    expect(find.text('Chưa chặn cuộc nào'), findsOneWidget);
+    expect(find.text('1 cuộc'), findsOneWidget);
+    expect(find.text('0 cuộc'), findsOneWidget);
     expect(find.byType(Dismissible), findsNothing);
 
     await tap(t, find.byTooltip('Xem dạng danh sách'));
     expect(find.byType(Dismissible), findsNWidgets(2));
     expect(find.text('1 cuộc đã chặn'), findsOneWidget);
+    expect(find.text('Chưa chặn cuộc nào'), findsOneWidget);
     expect((await t.runAsync(state.db.settings))!['rules_list'], '1');
 
-    await tap(t, find.byTooltip('Xem dạng lưới'));
+    await tap(t, find.byTooltip('Xem dạng thẻ'));
     expect(find.byType(Dismissible), findsNothing);
   });
 
   testWidgets('chưa cấp quyền thì không ghi là đang chặn', (t) async {
     native.role = RoleStatus.missing;
     await pump(t);
-    expect(find.text('Đang chặn cuộc gọi'), findsNothing);
+    expect(find.text('Đang chặn'), findsNothing);
     expect(find.text('Chưa chặn được'), findsOneWidget);
   });
 
@@ -148,7 +156,7 @@ void main() {
 
   testWidgets('quy tắc trùng không lưu được', (t) async {
     await pump(t, rules: ['0868']);
-    await tap(t, find.text('Thêm quy tắc'));
+    await tap(t, find.byTooltip('Thêm quy tắc'));
     await t.enterText(find.byType(TextField), '+84868');
     await t.pump();
     expect(find.text('Một quy tắc khác đã chặn dải số này'), findsOneWidget);
@@ -160,8 +168,8 @@ void main() {
 
   testWidgets('quy tắc thứ 4 mở paywall', (t) async {
     await pump(t, rules: ['0868', '0869', '0867']);
-    await tap(t, find.text('Thêm quy tắc'));
-    expect(find.text('Bản Pro không giới hạn'), findsOneWidget);
+    await tap(t, find.byTooltip('Thêm quy tắc'));
+    expect(find.text('không giới hạn'), findsOneWidget);
   });
 
   testWidgets('số được chia sẻ mở màn hình chặn số tương tự', (t) async {
@@ -343,6 +351,13 @@ void main() {
       'Chi tiết báo cáo (không bắt buộc)',
     );
     expect(detail, findsNothing);
+    await t.scrollUntilVisible(
+      find.text('Khác'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.ensureVisible(find.text('Khác'));
+    await t.pumpAndSettle();
     await tap(t, find.text('Khác'));
     await t.scrollUntilVisible(
       detail,
@@ -365,7 +380,27 @@ void main() {
     native.number = '0877123456';
     await pump(t);
     expect(find.text('Đặt tên hoặc báo số'), findsOneWidget);
-    expect(find.text('0877123456'), findsOneWidget);
+    expect(find.text('0877 123 456'), findsOneWidget);
+  });
+
+  testWidgets('đặt tên và tra cứu mở qua lại, không chồng thêm trang', (
+    t,
+  ) async {
+    native.number = '0877123456';
+    await pump(t);
+    await tap(t, find.text('Tra cứu số này'));
+    expect(find.text('Chưa có thông tin'), findsOneWidget);
+    await t.scrollUntilVisible(
+      find.text('Đặt tên hoặc báo cáo'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.ensureVisible(find.text('Đặt tên hoặc báo cáo'));
+    await t.pumpAndSettle();
+    await tap(t, find.text('Đặt tên hoặc báo cáo'));
+    expect(find.text('Đặt tên hoặc báo số'), findsOneWidget);
+    await tap(t, find.byIcon(Icons.arrow_back));
+    expect(find.byType(BottomNav), findsOneWidget);
   });
 
   for (final (name, brightness) in [
@@ -405,13 +440,18 @@ void main() {
         await expectLater(t, meetsGuideline(textContrastGuideline));
       }
       await tap(t, find.text('Quy tắc'));
-      for (final view in ['Xem dạng danh sách', 'Xem dạng lưới']) {
+      for (final view in ['Xem dạng danh sách', 'Xem dạng thẻ']) {
+        await t.scrollUntilVisible(
+          find.byTooltip(view),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
         await t.ensureVisible(find.byTooltip(view));
         await t.pumpAndSettle();
         await tap(t, find.byTooltip(view));
         expect(state.rulesAsList, view == 'Xem dạng danh sách');
         await t.scrollUntilVisible(
-          find.text('Thêm quy tắc'),
+          find.byTooltip('Thêm quy tắc'),
           150,
           scrollable: find.byType(Scrollable).first,
         );

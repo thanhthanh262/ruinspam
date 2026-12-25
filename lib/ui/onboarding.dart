@@ -33,10 +33,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final t = Theme.of(context);
     void next() => setState(() => _page++);
     final held = s.role == RoleStatus.held;
-    final (icon, title, body) = [
-      (Icons.phone_disabled, l.onbTitle1, l.onbBody1),
-      (Icons.verified_user_outlined, l.onbTitle2, l.onbBody2),
-      (Icons.playlist_add, l.onbTitle3, l.onbBody3),
+    final (icon, title, hint, body) = [
+      ('mobile', l.onbTitle1, l.onbHint1, l.onbBody1),
+      ('shield', l.onbTitle2, l.onbHint2, l.onbBody2),
+      ('plus', l.onbTitle3, l.onbHint3, l.onbBody3),
     ][_page];
     return PopScope(
       canPop: _page == 0,
@@ -48,13 +48,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Column(
             children: [
               Expanded(
-                child: EmptyState(icon: icon, title: title, body: body),
+                child: LayoutBuilder(
+                  builder: (_, box) => SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: box.maxHeight),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Center(child: SolidIcon(icon, size: 190)),
+                          const SizedBox(height: 32),
+                          Headline(title, hint),
+                          const SizedBox(height: 14),
+                          Text(
+                            body,
+                            style: TextStyle(
+                              color: t.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _Dots(_page),
+                    const SizedBox(height: 20),
                     if (_page == 1 && held)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -90,4 +115,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
     );
   }
+}
+
+/// Đang ở bước nào trong ba bước.
+class _Dots extends StatelessWidget {
+  const _Dots(this.page);
+  final int page;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 8,
+      children: [
+        for (var i = 0; i < 3; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: i == page ? 22 : 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: i == page
+                  ? Theme.of(context).colorScheme.primary
+                  : context.colors.barMuted,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+      ],
+    ),
+  );
 }

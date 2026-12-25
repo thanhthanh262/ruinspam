@@ -84,11 +84,13 @@ class _AccountScreenState extends State<AccountScreen> {
     final l = context.l;
     final title = _signUp ? l.accountSignUp : l.accountSignIn;
     return AppPage(
-      title: title,
+      title: l.account,
       body: AutofillGroup(
         child: ListView(
           padding: pagePadding(context),
           children: [
+            Headline(title, l.headAccountHint),
+            const SizedBox(height: 20),
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,

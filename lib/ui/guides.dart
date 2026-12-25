@@ -17,6 +17,9 @@ class Guide {
   final List<(String, List<String>)> sections;
 }
 
+/// Mục này liệt kê điều cần cảnh giác, các mục khác là việc nên làm.
+const _dauHieu = 'Dấu hiệu';
+
 const _baoCao =
     'Gọi 156 để phản ánh cuộc gọi rác hoặc nghi lừa đảo, rồi báo số trong app.';
 
@@ -30,7 +33,7 @@ const guides = [
         'thoại.',
     sections: [
       (
-        'Dấu hiệu',
+        _dauHieu,
         [
           'Doạ bắt, doạ khoá tài khoản nếu không làm ngay.',
           'Bắt giữ bí mật, không cho kể với người nhà.',
@@ -57,7 +60,7 @@ const guides = [
         'OTP. Nhân viên ngân hàng không hỏi OTP, mật khẩu hay mã PIN.',
     sections: [
       (
-        'Dấu hiệu',
+        _dauHieu,
         [
           'Hỏi mã OTP, mật khẩu, số thẻ hoặc mã sau thẻ.',
           'Gửi link để "xác thực" hay "nâng hạn mức".',
@@ -84,7 +87,7 @@ const guides = [
         'khoản để dụ bạn bấm link huỷ.',
     sections: [
       (
-        'Dấu hiệu',
+        _dauHieu,
         [
           'Bạn không nhớ có đơn hàng nào.',
           'Xin chuyển khoản khi bạn chưa cầm hàng.',
@@ -286,14 +289,21 @@ class GuideScreen extends StatelessWidget {
           header: true,
           child: Text(
             guide.title,
-            style: Theme.of(context).textTheme.headlineSmall,
+            style: Theme.of(context).textTheme.headlineMedium,
           ),
         ),
         const SizedBox(height: 12),
         Text(guide.intro),
         for (final (title, lines) in guide.sections) ...[
           SectionTitle(title),
-          TileGroup([for (final line in lines) ListTile(title: Text(line))]),
+          for (final line in lines)
+            title == _dauHieu
+                ? NoteRow(
+                    Icons.warning_amber,
+                    line,
+                    color: Theme.of(context).colorScheme.error,
+                  )
+                : NoteRow(Icons.check_circle_outline, line),
         ],
       ],
     ),

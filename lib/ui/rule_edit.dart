@@ -80,6 +80,7 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
       ? 3
       : (widget.rule?.soChuSoX ?? 6).clamp(_minX, _maxX);
   late bool _any = widget.rule?.soChuSoX == Rule.anyLength;
+  late bool _on = widget.rule?.batTat ?? true;
   bool _saving = false;
 
   bool get _fromNumber => widget.number != null;
@@ -95,7 +96,11 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
     if (_fromNumber) p = p.length > _x ? p.substring(0, p.length - _x) : '';
     final base =
         widget.rule ?? Rule(prefix: p, soChuSoX: _x, ngayTao: DateTime.now());
-    return base.copyWith(prefix: p, soChuSoX: _any ? Rule.anyLength : _x);
+    return base.copyWith(
+      prefix: p,
+      soChuSoX: _any ? Rule.anyLength : _x,
+      batTat: _on,
+    );
   }
 
   /// Tự chọn số chữ số X cho đủ độ dài số Việt Nam.
@@ -143,117 +148,115 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
     final blocked = problem?.blocking ?? false;
     return AppPage(
       title: widget.rule == null ? l.ruleAdd : l.ruleEdit,
-      body: ListView(
-        padding: pagePadding(context),
+      body: Column(
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: _text,
-                    autofocus: widget.rule == null && !_fromNumber,
-                    keyboardType: TextInputType.phone,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9+ .\-]')),
-                      LengthLimitingTextInputFormatter(24),
-                    ],
-                    style: t.textTheme.headlineSmall,
-                    decoration: InputDecoration(
-                      labelText: _fromNumber ? l.numberLabel : l.prefixLabel,
-                      hintText: l.prefixHint,
-                    ),
-                    onChanged: _onText,
-                  ),
-                  const SizedBox(height: 16),
-                  if (!_any) ...[
-                    Text(l.xDigits(_x)),
-                    Slider(
-                      value: _x.toDouble(),
-                      min: _minX.toDouble(),
-                      max: _maxX.toDouble(),
-                      divisions: _maxX - _minX,
-                      label: '$_x',
-                      semanticFormatterCallback: (v) => l.xDigits(v.round()),
-                      onChanged: (v) => setState(() => _x = v.round()),
-                    ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              children: [
+                TextField(
+                  controller: _text,
+                  autofocus: widget.rule == null && !_fromNumber,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+ .\-]')),
+                    LengthLimitingTextInputFormatter(24),
                   ],
-                  if (!_fromNumber)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l.anyLength),
-                      subtitle: Text(l.anyLengthHint),
-                      value: _any,
-                      onChanged: (v) => setState(() => _any = v),
-                    ),
+                  style: t.textTheme.headlineMedium,
+                  decoration: InputDecoration(
+                    labelText: _fromNumber ? l.numberLabel : l.prefixLabel,
+                    hintText: l.prefixHint,
+                  ),
+                  onChanged: _onText,
+                ),
+                const SizedBox(height: 16),
+                if (!_any) ...[
+                  Text(l.xDigits(_x)),
+                  Slider(
+                    value: _x.toDouble(),
+                    min: _minX.toDouble(),
+                    max: _maxX.toDouble(),
+                    divisions: _maxX - _minX,
+                    label: '$_x',
+                    semanticFormatterCallback: (v) => l.xDigits(v.round()),
+                    onChanged: (v) => setState(() => _x = v.round()),
+                  ),
                 ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (rule.prefix.isNotEmpty)
-            Card(
-              color: context.colors.panel,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: context.colors.onPanel),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        formatPhone(rule.pattern),
-                        style: t.textTheme.headlineSmall!.copyWith(
-                          color: Colors.white,
+                if (!_fromNumber)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.anyLength),
+                    subtitle: Text(l.anyLengthHint),
+                    value: _any,
+                    onChanged: (v) => setState(() => _any = v),
+                  ),
+                if (widget.rule != null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.ruleOn),
+                    value: _on,
+                    onChanged: (v) => setState(() => _on = v),
+                  ),
+                const SizedBox(height: 16),
+                if (rule.prefix.isNotEmpty)
+                  ToneCard(
+                    tone: context.colors.brand,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          formatPhone(rule.pattern),
+                          style: t.textTheme.headlineMedium!.copyWith(
+                            color: context.colors.brand.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _any
+                              ? l.previewAny(rule.prefix)
+                              : l.previewRange(rule.rangeStart, rule.rangeEnd),
+                        ),
+                        if (rule.coverage case final n?) Text(l.coverage(n)),
+                      ],
+                    ),
+                  ),
+                if (message != null && _text.text.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        message,
+                        style: TextStyle(
+                          color: blocked
+                              ? t.colorScheme.error
+                              : t.colorScheme.tertiary,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _any
-                            ? l.previewAny(rule.prefix)
-                            : l.previewRange(rule.rangeStart, rule.rangeEnd),
-                      ),
-                      if (rule.coverage case final n?) Text(l.coverage(n)),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+              ],
             ),
-          if (message != null && _text.text.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  message,
-                  style: TextStyle(
-                    color: blocked
-                        ? t.colorScheme.error
-                        : t.colorScheme.tertiary,
-                  ),
-                ),
-              ),
-            ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: blocked || _saving ? null : _save,
-            child: Text(l.save),
           ),
-          if (widget.rule case final r?) ...[
-            const SizedBox(height: 12),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: t.colorScheme.error),
-              onPressed: _saving
-                  ? null
-                  : () {
-                      Navigator.pop(context);
-                      deleteRule(context, widget.state, r);
-                    },
-              child: Text(l.ruleDelete),
+          BottomActions([
+            FilledButton(
+              onPressed: blocked || _saving ? null : _save,
+              child: Text(l.save),
             ),
-          ],
+            if (widget.rule case final r?)
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: t.colorScheme.error,
+                ),
+                onPressed: _saving
+                    ? null
+                    : () {
+                        Navigator.pop(context);
+                        deleteRule(context, widget.state, r);
+                      },
+                child: Text(l.ruleDelete),
+              ),
+          ]),
         ],
       ),
     );

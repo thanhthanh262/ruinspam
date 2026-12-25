@@ -40,18 +40,52 @@ typedef _Result = ({
   TrangTrangFile trangTrang,
 });
 
+/// Mở trang tra cứu với [number] đã tra sẵn.
+Future<void> openLookup(
+  BuildContext context,
+  AppState state, {
+  ProStore? store,
+  required String number,
+  bool fromReport = false,
+}) => Navigator.push<void>(
+  context,
+  MaterialPageRoute(
+    builder: (context) => AppPage(
+      title: context.l.lookupTitle,
+      body: LookupTab(
+        state: state,
+        store: store,
+        number: number,
+        fromReport: fromReport,
+      ),
+    ),
+  ),
+);
+
 /// Tra một số trong mọi dữ liệu đã có trên máy. Không gửi số đi đâu.
 class LookupTab extends StatefulWidget {
-  const LookupTab({super.key, required this.state, this.store});
+  const LookupTab({
+    super.key,
+    required this.state,
+    this.store,
+    this.number,
+    this.fromReport = false,
+  });
   final AppState state;
   final ProStore? store;
+
+  /// Tra luôn số này. null: tab Tra cứu, chờ người dùng nhập số.
+  final String? number;
+
+  /// Mở từ màn đặt tên của [number]: nút đặt tên chỉ cần quay lại.
+  final bool fromReport;
 
   @override
   State<LookupTab> createState() => _LookupTabState();
 }
 
 class _LookupTabState extends State<LookupTab> {
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.number);
 
   /// Kết quả đang hiện, null khi chưa tra hoặc đang sửa số.
   _Result? _result;
@@ -63,6 +97,7 @@ class _LookupTabState extends State<LookupTab> {
     super.initState();
     // Lần đầu dùng app có thể chưa kịp tải kho.
     if (state.orgs.version == 0) state.updateOrgs();
+    if (widget.number case final number?) _find(normalizePhone(number));
   }
 
   @override
@@ -77,6 +112,10 @@ class _LookupTabState extends State<LookupTab> {
       return context.toast(context.l.reportBadNumber);
     }
     FocusScope.of(context).unfocus();
+    await _find(so);
+  }
+
+  Future<void> _find(String so) async {
     final spam = await state.db.community(so);
     final kind = await state.db.communityKind(so);
     final trangTrang = await state.trangTrang();
@@ -100,25 +139,26 @@ class _LookupTabState extends State<LookupTab> {
       builder: (context, _) => ListView(
         padding: pagePadding(context),
         children: [
+          if (widget.number == null) ...[
+            Headline(l.headLookup, l.headLookupHint),
+            const SizedBox(height: 20),
+          ],
           TextField(
             controller: _text,
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              labelText: l.lookupHint,
-              fillColor: Theme.of(context).colorScheme.surface,
+              hintText: l.lookupHint,
+              contentPadding: const EdgeInsets.fromLTRB(20, 18, 8, 18),
               suffixIcon: Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.only(right: 6),
                 child: IconButton(
                   tooltip: l.lookupTitle,
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size.square(48),
-                    backgroundColor: context.colors.badge,
-                    foregroundColor: context.colors.onBadge,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
                   ),
+                  color: Theme.of(context).colorScheme.onSurface,
                   icon: const Icon(Icons.search),
                   onPressed: _search,
                 ),
@@ -129,12 +169,10 @@ class _LookupTabState extends State<LookupTab> {
             onChanged: (_) => setState(() => _result = null),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            padding: const EdgeInsets.only(top: 10),
             child: Text(
               l.lookupPrivacy,
-              style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
           if (state.orgs.version == 0) ...[
@@ -174,16 +212,10 @@ class _LookupTabState extends State<LookupTab> {
     );
     return [
       SectionTitle(l.lookupNow),
-      TileGroup([
-        for (final (i, tip) in [
-          l.lookupTipOtp,
-          l.lookupTipSave,
-          l.lookupTipCheck,
-        ].indexed)
-          ListTile(
-            leading: CircleAvatar(child: Text('${i + 1}')),
-            title: Text(tip),
-          ),
+      _Tips([
+        (Icons.visibility_off_outlined, l.lookupTipOtp),
+        (Icons.edit_outlined, l.lookupTipSave),
+        (Icons.search, l.lookupTipCheck),
       ]),
       SectionTitle(l.lookupGuides),
       TileGroup([for (final g in guides) guide(g)]),
@@ -209,7 +241,19 @@ class _LookupTabState extends State<LookupTab> {
         r.spam != null ||
         r.kind != null ||
         tt != null;
-    void report() => openReport(context, state, number: so);
+    void report() {
+      if (widget.fromReport && so == widget.number) {
+        return Navigator.pop(context);
+      }
+      openReport(
+        context,
+        state,
+        store: widget.store,
+        number: so,
+        fromLookup: true,
+      );
+    }
+
     final reportLabel = state.communityOn ? l.lookupReport : l.reportTitleLocal;
     final other = [
       if (mine != null)
@@ -225,7 +269,7 @@ class _LookupTabState extends State<LookupTab> {
         )
       else if (rule != null)
         ListTile(
-          leading: const IconBadge(Icons.phone_disabled),
+          leading: const IconBadge(Icons.block),
           title: Text(l.lookupRule(formatPhone(rule.pattern))),
         ),
       if (so.startsWith('0') && org == null && !isValidVnNumber(so))
@@ -240,30 +284,7 @@ class _LookupTabState extends State<LookupTab> {
         ),
     ];
     return [
-      const SizedBox(height: 40),
-      _Orb(
-        icon: org != null
-            ? Icons.business
-            : r.kind != null
-            ? Icons.groups_outlined
-            : Icons.help_outline,
-        warning: fake != null || org == null && (r.spam != null || tt != null),
-        count: fake != null || org != null
-            ? null
-            : r.spam?.soNguoiBao ?? tt?.nhanXet,
-      ),
-      const SizedBox(height: 16),
-      Semantics(
-        header: true,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            formatPhone(so),
-            style: Theme.of(context).textTheme.displaySmall,
-          ),
-        ),
-      ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 24),
       if (fake != null) ...[
         _Warning(
           title: fake.laDauSo
@@ -293,8 +314,20 @@ class _LookupTabState extends State<LookupTab> {
           const SizedBox(height: 12),
         ],
       ] else if (r.spam case final s?) ...[
-        _Verdict(title: spamTitle(l, s), body: spamDetail(l, s)),
-        const SizedBox(height: 12),
+        Verdict(
+          icon: 'alert',
+          title: spamTitle(l, s),
+          body: spamDetail(l, s, share: false),
+          warning: true,
+        ),
+        const SizedBox(height: 16),
+        if (s.cungNhan case final same? when same < s.soNguoiBao) ...[
+          _ShareCard(
+            l.communityShare(same, s.soNguoiBao, kindLabel(l, s.nhan)),
+            same / s.soNguoiBao,
+          ),
+          const SizedBox(height: 12),
+        ],
       ],
       if (r.kind case final k?) ...[
         Card(
@@ -306,14 +339,16 @@ class _LookupTabState extends State<LookupTab> {
         const SizedBox(height: 12),
       ],
       if (tt != null && org == null) ...[
-        _Verdict(
+        Verdict(
+          icon: 'alert',
+          warning: true,
           title: l.lookupTrangTrang(tt.nhanXet, tt.loai),
           body: l.lookupTrangTrangNote(_day(r.trangTrang.ngayQuet) ?? ''),
         ),
         const SizedBox(height: 12),
       ],
       if (!known) ...[
-        _Verdict(title: l.lookupNone, body: l.lookupNoneBody),
+        Verdict(icon: 'mobile', title: l.lookupNone, body: l.lookupNoneBody),
         const SizedBox(height: 12),
       ],
       if (other.isNotEmpty) ...[SectionTitle(l.lookupOther), TileGroup(other)],
@@ -341,118 +376,83 @@ class _LookupTabState extends State<LookupTab> {
   }
 }
 
-/// Khối tròn đầu kết quả. Màu đỏ chỉ dành cho cảnh báo.
-class _Orb extends StatelessWidget {
-  const _Orb({required this.icon, required this.warning, this.count});
-  final IconData icon;
-  final bool warning;
-
-  /// Số lượt báo cáo.
-  final int? count;
+/// Ba việc nên làm, thành dải thẻ vuốt ngang.
+class _Tips extends StatelessWidget {
+  const _Tips(this.tips);
+  final List<(IconData, String)> tips;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final c = t.colorScheme;
-    final count = this.count;
-    // Con số đã có trong thẻ kết luận ngay bên dưới.
-    return ExcludeSemantics(
-      child: CustomPaint(
-        painter: _Ripples(context.colors.barMuted),
-        child: Center(
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Material(
-                color: c.surface,
-                shape: const CircleBorder(),
-                elevation: 10,
-                shadowColor: const Color(0x66033236),
-                child: SizedBox.square(
-                  dimension: warning ? 128 : 88,
-                  child: Center(
-                    child: warning
-                        ? const SolidIcon('alert', size: 76)
-                        : Icon(icon, size: 40, color: context.colors.onBadge),
+    final x = context.colors;
+    final style = Theme.of(context).textTheme.labelLarge!;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            for (final (i, (icon, text)) in tips.indexed)
+              SizedBox(
+                width: (158 * scale).clamp(0, 250),
+                child: ToneCard(
+                  tone: [x.brand, x.sage, x.mint][i % 3],
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 22,
+                        color: [x.brand, x.sage, x.mint][i % 3].ink,
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        text,
+                        style: style.copyWith(
+                          color: [x.brand, x.sage, x.mint][i % 3].ink,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              if (count != null)
-                Positioned(
-                  right: -6,
-                  bottom: 0,
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minWidth: 46,
-                      minHeight: 46,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    alignment: Alignment.center,
-                    decoration: ShapeDecoration(
-                      color: context.colors.panel,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(
-                      '$count',
-                      textScaler: TextScaler.noScaling,
-                      style: t.textTheme.titleLarge!.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Các vòng mờ dần quanh khối tròn.
-class _Ripples extends CustomPainter {
-  const _Ripples(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (final (r, a) in const [(14.0, 0.42), (27.0, 0.28), (40.0, 0.16)]) {
-      canvas.drawCircle(
-        size.center(Offset.zero),
-        size.height / 2 + r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = color.withValues(alpha: a),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Ripples old) => old.color != color;
-}
-
-/// Kết luận chính về một số.
-class _Verdict extends StatelessWidget {
-  const _Verdict({required this.title, required this.body});
-  final String title, body;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Text(title, style: t.titleLarge),
-            Text(body, style: t.bodyLarge),
           ],
         ),
       ),
     );
   }
+}
+
+/// Bao nhiêu phần người báo chọn cùng một loại.
+class _ShareCard extends StatelessWidget {
+  const _ShareCard(this.text, this.value);
+  final String text;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text(text),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: value,
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(2),
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Warning extends StatelessWidget {
@@ -501,23 +501,22 @@ class _OrgCard extends StatelessWidget {
       OrgNumber.tuBaoChi => l.lookupSourcePress,
       _ => l.lookupSourceThird,
     };
-    return TileGroup([
-      ListTile(
-        leading: const IconBadge(Icons.business),
-        title: Text(org.ten),
-        subtitle: Text(
-          [org.nhom, if (org.mucDich.isNotEmpty) org.mucDich].join('\n'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Verdict(
+          icon: 'desk',
+          title: org.ten,
+          body: [org.nhom, if (org.mucDich.isNotEmpty) org.mucDich].join(' · '),
         ),
-      ),
-      ListTile(
-        title: Text(switch (org.chieu) {
+        const SizedBox(height: 16),
+        Text(switch (org.chieu) {
           OrgNumber.goiRa => l.lookupOutbound,
           OrgNumber.goiVao => l.lookupInbound,
           _ => l.lookupUnclear,
         }),
-      ),
-      ListTile(
-        title: Text(
+        const SizedBox(height: 12),
+        Text(
           [
             sourceLine(l, source, org.ngayNguon),
             if (org.ghiChu.isNotEmpty) org.ghiChu,
@@ -525,12 +524,16 @@ class _OrgCard extends StatelessWidget {
           ].join('\n'),
           style: small,
         ),
-        trailing: IconButton(
-          tooltip: l.lookupOpenSource,
-          icon: const Icon(Icons.open_in_new),
-          onPressed: onSource,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: Text(l.lookupOpenSource),
+            onPressed: onSource,
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }

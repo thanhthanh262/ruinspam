@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../app_state.dart';
 import '../data/app_db.dart';
 import '../models/phone.dart';
+import '../services/store.dart';
 import 'common.dart';
 import 'report_screen.dart';
 import 'theme.dart';
@@ -51,8 +52,9 @@ Map<String, int> blockedByRule(Iterable<BlockEntry> log, DateTime now) {
 }
 
 class LogTab extends StatefulWidget {
-  const LogTab({super.key, required this.state});
+  const LogTab({super.key, required this.state, this.store});
   final AppState state;
+  final ProStore? store;
 
   @override
   State<LogTab> createState() => _LogTabState();
@@ -107,30 +109,33 @@ class _LogTabState extends State<LogTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            padding: pagePadding(context).copyWith(bottom: 0),
             sliver: SliverToBoxAdapter(
-              child: SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: false, label: _segment(l.logBlocked)),
-                  ButtonSegment(value: true, label: _segment(l.logAll)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 20,
+                children: [
+                  Headline(l.tabLog, l.headLogHint),
+                  Segments(
+                    [l.logBlocked, l.logAll],
+                    selected: _all ? 1 : 0,
+                    onSelected: (i) => setState(() => _all = i == 1),
+                  ),
                 ],
-                selected: {_all},
-                onSelectionChanged: (s) => setState(() => _all = s.single),
               ),
             ),
           ),
           if (groups.isEmpty)
-            SliverFillRemaining(
+            SliverToBoxAdapter(
               child: EmptyState(
-                icon: Icons.history,
+                icon: 'mobile',
                 title: _all ? l.recentEmptyTitle : l.logEmptyTitle,
                 body: _all ? l.recentEmptyBody : l.logEmptyBody,
               ),
             )
           else
             SliverPadding(
-              padding: pagePadding(context),
+              padding: pagePadding(context).copyWith(top: 0),
               sliver: SliverList.builder(
                 itemCount: groups.length + 1,
                 itemBuilder: (_, i) {
@@ -147,7 +152,7 @@ class _LogTabState extends State<LogTab> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SectionTitle(days.format(day)),
+                      SectionTitle(_dayTitle(day, days)),
                       TileGroup(rows()),
                     ],
                   );
@@ -159,15 +164,29 @@ class _LogTabState extends State<LogTab> {
     );
   }
 
-  /// Chữ phóng to thì thu lại cho vừa nửa màn hình, không cắt mất dòng.
-  Widget _segment(String text) =>
-      FittedBox(fit: BoxFit.scaleDown, child: Text(text, softWrap: false));
+  String _dayTitle(DateTime day, DateFormat days) {
+    final l = context.l;
+    final ago = DateUtils.dateOnly(DateTime.now()).difference(day).inDays;
+    return switch (ago) {
+      0 => l.today,
+      1 => l.yesterday,
+      _ => days.format(day),
+    };
+  }
+
+  void _open(String number) => openReport(
+    context,
+    state,
+    store: widget.store,
+    number: number,
+    fromLog: true,
+  );
 
   Widget _blocked(BlockEntry e, DateFormat hours) {
     final l = context.l;
     final c = state.callerOf(e.number);
     return ListTile(
-      leading: const IconBadge(Icons.phone_disabled),
+      leading: const IconBadge(Icons.block),
       title: Text(callerTitle(l, c, e.number)),
       subtitle: Text(
         [
@@ -175,7 +194,7 @@ class _LogTabState extends State<LogTab> {
           l.logRule(hours.format(e.time), formatPhone(e.pattern)),
         ].join('\n'),
       ),
-      onTap: () => openReport(context, state, number: e.number, fromLog: true),
+      onTap: () => _open(e.number),
       trailing: state.whitelist.contains(e.number)
           ? null
           : IconButton(
@@ -199,7 +218,7 @@ class _LogTabState extends State<LogTab> {
     final ring =
         e.pattern == null || e.pattern == 'off' || e.pattern == 'allow';
     return ListTile(
-      leading: IconBadge(ring ? Icons.call_received : Icons.phone_disabled),
+      leading: IconBadge(ring ? Icons.call_received : Icons.block),
       title: Text(known ? callerTitle(l, c, number) : l.seenNoNumber),
       subtitle: Text(
         [
@@ -208,9 +227,7 @@ class _LogTabState extends State<LogTab> {
         ].join('\n'),
       ),
       trailing: known ? const Icon(Icons.edit_outlined) : null,
-      onTap: known
-          ? () => openReport(context, state, number: number, fromLog: true)
-          : null,
+      onTap: known ? () => _open(number) : null,
     );
   }
 }

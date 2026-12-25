@@ -50,7 +50,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final t = Theme.of(context);
+    final small = Theme.of(context).textTheme.bodySmall;
     final store = widget.store;
     return SafeArea(
       child: SingleChildScrollView(
@@ -60,23 +60,25 @@ class _PaywallSheetState extends State<PaywallSheet> {
           builder: (_, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: IconBadge(Icons.star_outline, size: 56),
-              ),
+              const Center(child: SolidIcon('shield', size: 120)),
               const SizedBox(height: 16),
-              Text(l.proTitle, style: t.textTheme.headlineSmall),
-              const SizedBox(height: 12),
               if (widget.state.pro) ...[
-                Text(l.proActive),
-                const SizedBox(height: 16),
+                Headline(l.proActive, l.proHint, center: true),
+                const SizedBox(height: 10),
+                Text(l.proActiveBody, textAlign: TextAlign.center),
+                const SizedBox(height: 24),
                 OutlinedButton(
                   onPressed: () =>
                       widget.state.native.openUrl(ProStore.manageUrl),
                   child: Text(l.proManage),
                 ),
               ] else ...[
-                Text(l.proBody(AppState.freeRules, AppState.freePresets)),
+                Headline(l.proTitle, l.proHint, center: true),
+                const SizedBox(height: 10),
+                Text(
+                  l.proBody(AppState.freeRules, AppState.freePresets),
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 24),
                 FutureBuilder(
                   future: _plans,
@@ -85,24 +87,27 @@ class _PaywallSheetState extends State<PaywallSheet> {
                       return const Center(child: CircularProgressIndicator());
                     }
                     final plans = snap.data ?? const <ProPlan>[];
-                    if (plans.isEmpty || store == null) {
-                      return Text(l.proUnavailable);
-                    }
+                    if (plans.isEmpty || store == null) return _closed(context);
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (final p in plans)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: FilledButton(
-                              onPressed: () => _run(() => store.buy(p)),
-                              child: Text(switch (p.period) {
-                                ProPeriod.month => l.proBuyMonth(p.price),
-                                ProPeriod.year => l.proBuyYear(p.price),
-                              }),
-                            ),
+                            padding: const EdgeInsets.only(bottom: 12),
+                            // Gói năm là nút chính.
+                            child: switch (p.period) {
+                              ProPeriod.month => OutlinedButton(
+                                onPressed: () => _run(() => store.buy(p)),
+                                child: Text(l.proBuyMonth(p.price)),
+                              ),
+                              ProPeriod.year => FilledButton(
+                                onPressed: () => _run(() => store.buy(p)),
+                                child: Text(l.proBuyYear(p.price)),
+                              ),
+                            },
                           ),
-                        Text(l.proRenews, style: t.textTheme.bodySmall),
+                        Text(l.proRenews, style: small),
+                        const SizedBox(height: 4),
                         TextButton(
                           onPressed: () => _run(() => _restore(store)),
                           child: Text(l.proRestore),
@@ -116,6 +121,36 @@ class _PaywallSheetState extends State<PaywallSheet> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Chưa hỏi được Google Play: nêu giá niêm yết, không có nút mua.
+  Widget _closed(BuildContext context) {
+    final l = context.l;
+    final t = Theme.of(context).textTheme;
+    Widget plan(String name, String price) => Card(
+      elevation: 0,
+      color: context.colors.field,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text(name, style: t.bodySmall),
+            Text(price, style: t.titleLarge),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ButtonPair(
+          secondary: plan(l.proMonth, l.proListMonth),
+          primary: plan(l.proYear, l.proListYear),
+        ),
+        const SizedBox(height: 14),
+        Text(l.proUnavailable, style: t.bodySmall, textAlign: TextAlign.center),
+      ],
     );
   }
 }

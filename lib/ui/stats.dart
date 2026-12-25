@@ -36,7 +36,7 @@ class _StatsScreenState extends State<StatsScreen> {
       body: ListView(
         padding: pagePadding(context),
         children: [
-          _WeekCard(widget.state.log),
+          _Week(widget.state.log),
           SectionTitle(l.statsWeekly),
           card(
             FutureBuilder(
@@ -51,26 +51,19 @@ class _StatsScreenState extends State<StatsScreen> {
                       for (final (d, n) in weeks) (date.format(d), n),
                     ]),
                     const SizedBox(height: 8),
-                    Text(
-                      l.statsWeekHint,
-                      style: t.textTheme.bodySmall!.copyWith(
-                        color: t.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    Text(l.statsWeekHint, style: t.textTheme.bodySmall),
                   ],
                 );
               },
             ),
           ),
           SectionTitle(l.statsTop),
-          card(
-            FutureBuilder(
-              future: _top,
-              builder: (_, s) => _Bars([
-                for (final (p, n) in s.data ?? const <(String, int)>[])
-                  (formatPhone(p), n),
-              ]),
-            ),
+          FutureBuilder(
+            future: _top,
+            builder: (_, s) => _Bars([
+              for (final (p, n) in s.data ?? const <(String, int)>[])
+                (formatPhone(p), n),
+            ]),
           ),
         ],
       ),
@@ -79,41 +72,25 @@ class _StatsScreenState extends State<StatsScreen> {
 }
 
 /// Số cuộc gọi bị chặn trong 7 ngày, tính cả hôm nay.
-class _WeekCard extends StatelessWidget {
-  const _WeekCard(this.log);
+class _Week extends StatelessWidget {
+  const _Week(this.log);
   final List<BlockEntry> log;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+    final l = context.l;
     final weekday = DateFormat.E(
       Localizations.localeOf(context).toLanguageTag(),
     );
     final days = lastDays(log, DateTime.now());
     final total = days.fold(0, (s, d) => s + d.$2);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            MergeSemantics(
-              child: Row(
-                children: [
-                  const IconBadge(Icons.bar_chart),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(context.l.weekTitle, style: t.titleSmall),
-                  ),
-                  const SizedBox(width: 12),
-                  Text('$total', style: t.titleLarge),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            ColumnChart([for (final (d, n) in days) (weekday.format(d), n)]),
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Headline(l.weekCount(total), l.weekTitle),
+        const SizedBox(height: 20),
+        ColumnChart([for (final (d, n) in days) (weekday.format(d), n)]),
+      ],
     );
   }
 }
@@ -138,18 +115,18 @@ class _Bars extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(child: Text(label)),
-                      Text('$n'),
+                      Text(
+                        context.l.weekCount(n),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   ExcludeSemantics(
                     child: LinearProgressIndicator(
                       value: n / max,
-                      minHeight: 10,
-                      borderRadius: BorderRadius.circular(5),
-                      backgroundColor: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
+                      minHeight: 4,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ],

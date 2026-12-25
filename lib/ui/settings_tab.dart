@@ -23,9 +23,17 @@ import 'url_warning.dart';
 import 'theme.dart';
 
 class SettingsTab extends StatelessWidget {
-  const SettingsTab({super.key, required this.state, this.store});
+  const SettingsTab({
+    super.key,
+    required this.state,
+    this.store,
+    required this.onShowLog,
+  });
   final AppState state;
   final ProStore? store;
+
+  /// Mở tab Nhật ký.
+  final VoidCallback onShowLog;
 
   Future<void> _export() async {
     final dir = await getTemporaryDirectory();
@@ -90,15 +98,9 @@ class SettingsTab extends StatelessWidget {
     return ListView(
       padding: pagePadding(context),
       children: [
-        Card(
-          child: ListTile(
-            leading: const IconBadge(Icons.star_outline),
-            title: Text(l.pro),
-            subtitle: state.pro ? Text(l.proActive) : null,
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => openPaywall(context, state, store),
-          ),
-        ),
+        Headline(l.tabSettings, l.headSettingsHint),
+        const SizedBox(height: 20),
+        _ProCard(state, onTap: () => openPaywall(context, state, store)),
         SectionTitle(l.settingsCalls),
         TileGroup([
           SwitchListTile(
@@ -121,7 +123,10 @@ class SettingsTab extends StatelessWidget {
           link(
             Icons.check_circle_outline,
             l.whitelist,
-            () => _push(context, WhitelistScreen(state: state)),
+            () => _push(
+              context,
+              WhitelistScreen(state: state, onShowLog: onShowLog),
+            ),
           ),
           ListTile(
             leading: const IconBadge(Icons.picture_in_picture_alt_outlined),
@@ -133,7 +138,10 @@ class SettingsTab extends StatelessWidget {
           link(
             Icons.badge_outlined,
             l.callers,
-            () => _push(context, CallersScreen(state: state)),
+            () => _push(
+              context,
+              CallersScreen(state: state, store: store, onShowLog: onShowLog),
+            ),
           ),
         ]),
         SectionTitle(l.settingsLink),
@@ -149,7 +157,7 @@ class SettingsTab extends StatelessWidget {
           link(
             Icons.flag_outlined,
             state.communityOn ? l.reportTitle : l.reportTitleLocal,
-            () => openReport(context, state),
+            () => openReport(context, state, store: store),
           ),
           if (state.communityOn) ...[
             ListTile(
@@ -273,8 +281,15 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 }
 
 class CallersScreen extends StatelessWidget {
-  const CallersScreen({super.key, required this.state});
+  const CallersScreen({
+    super.key,
+    required this.state,
+    this.store,
+    required this.onShowLog,
+  });
   final AppState state;
+  final ProStore? store;
+  final VoidCallback onShowLog;
 
   @override
   Widget build(BuildContext context) {
@@ -285,9 +300,10 @@ class CallersScreen extends StatelessWidget {
         listenable: state,
         builder: (_, _) => state.callers.isEmpty
             ? EmptyState(
-                icon: Icons.badge_outlined,
+                icon: 'desk',
                 title: l.callersEmptyTitle,
                 body: l.callersEmpty,
+                action: _OpenLog(onShowLog),
               )
             : ListView(
                 padding: pagePadding(context),
@@ -297,7 +313,13 @@ class CallersScreen extends StatelessWidget {
                       ListTile(
                         title: Text(callerTitle(l, c, c.so)),
                         subtitle: Text(callerSubtitle(l, c)),
-                        onTap: () => openReport(context, state, number: c.so),
+                        leading: const IconBadge(Icons.person_outline),
+                        onTap: () => openReport(
+                          context,
+                          state,
+                          store: store,
+                          number: c.so,
+                        ),
                         trailing: IconButton(
                           tooltip: l.delete,
                           icon: const Icon(Icons.delete_outline),
@@ -313,8 +335,13 @@ class CallersScreen extends StatelessWidget {
 }
 
 class WhitelistScreen extends StatelessWidget {
-  const WhitelistScreen({super.key, required this.state});
+  const WhitelistScreen({
+    super.key,
+    required this.state,
+    required this.onShowLog,
+  });
   final AppState state;
+  final VoidCallback onShowLog;
 
   @override
   Widget build(BuildContext context) {
@@ -325,9 +352,10 @@ class WhitelistScreen extends StatelessWidget {
         listenable: state,
         builder: (_, _) => state.whitelist.isEmpty
             ? EmptyState(
-                icon: Icons.check_circle_outline,
+                icon: 'headset',
                 title: l.whitelistEmptyTitle,
                 body: l.whitelistEmpty,
+                action: _OpenLog(onShowLog),
               )
             : ListView(
                 padding: pagePadding(context),
@@ -335,6 +363,7 @@ class WhitelistScreen extends StatelessWidget {
                   TileGroup([
                     for (final n in state.whitelist)
                       ListTile(
+                        leading: const IconBadge(Icons.check_circle_outline),
                         title: Text(formatPhone(n)),
                         trailing: IconButton(
                           tooltip: l.delete,
@@ -348,4 +377,54 @@ class WhitelistScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ProCard extends StatelessWidget {
+  const _ProCard(this.state, {required this.onTap});
+  final AppState state;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final t = Theme.of(context).textTheme;
+    final tone = context.colors.brand;
+    return ToneCard(
+      tone: tone,
+      padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.pro, style: t.titleMedium!.copyWith(color: tone.ink)),
+                Text(
+                  state.pro ? l.proActive : l.proShort,
+                  style: t.bodySmall!.copyWith(color: tone.muted),
+                ),
+              ],
+            ),
+          ),
+          const SolidIcon('shield', size: 64),
+        ],
+      ),
+    );
+  }
+}
+
+/// Đóng trang con rồi mở tab Nhật ký.
+class _OpenLog extends StatelessWidget {
+  const _OpenLog(this.onShowLog);
+  final VoidCallback onShowLog;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: () {
+      Navigator.pop(context);
+      onShowLog();
+    },
+    child: Text(context.l.openLog),
+  );
 }

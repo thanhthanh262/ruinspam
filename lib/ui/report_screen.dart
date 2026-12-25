@@ -7,10 +7,12 @@ import '../models/community.dart';
 import '../models/phone.dart';
 import '../services/auth.dart';
 import '../services/report.dart';
+import '../services/store.dart';
 import 'account_screen.dart';
 import 'common.dart';
 import 'complaint_screen.dart';
 import 'legal.dart';
+import 'lookup.dart';
 import 'theme.dart';
 
 /// Chỉ nêu loại khi quá nửa số người báo chọn nó: 3 trong 10 người nói lừa đảo
@@ -23,11 +25,12 @@ String spamTitle(AppLocalizations l, CommunityNumber n) => n.quaBan
 const oldReportDays = 180;
 
 /// Tỉ lệ, mức bằng chứng và lần báo gần nhất, mỗi thứ một dòng.
-String spamDetail(AppLocalizations l, CommunityNumber n) {
+/// [share] tắt khi tỉ lệ đã được vẽ riêng.
+String spamDetail(AppLocalizations l, CommunityNumber n, {bool share = true}) {
   final days = DateTime.now().difference(n.capNhat).inDays;
   final same = n.cungNhan;
   return [
-    if (same != null && same < n.soNguoiBao)
+    if (share && same != null && same < n.soNguoiBao)
       l.communityShare(same, n.soNguoiBao, kindLabel(l, n.nhan)),
     n.laSpam ? l.communityStrong : l.communityWeak,
     days < 1 ? l.communityToday : l.communityDaysAgo(days),
@@ -70,13 +73,20 @@ String callerSubtitle(AppLocalizations l, Caller c) => [
 Future<void> openReport(
   BuildContext context,
   AppState state, {
+  ProStore? store,
   String? number,
   bool fromLog = false,
+  bool fromLookup = false,
 }) => Navigator.push<void>(
   context,
   MaterialPageRoute(
-    builder: (_) =>
-        ReportScreen(state: state, number: number, fromLog: fromLog),
+    builder: (_) => ReportScreen(
+      state: state,
+      store: store,
+      number: number,
+      fromLog: fromLog,
+      fromLookup: fromLookup,
+    ),
   ),
 );
 
@@ -176,13 +186,19 @@ class ReportScreen extends StatefulWidget {
   const ReportScreen({
     super.key,
     required this.state,
+    this.store,
     this.number,
     this.fromLog = false,
+    this.fromLookup = false,
   });
 
   final AppState state;
+  final ProStore? store;
   final String? number;
   final bool fromLog;
+
+  /// Mở từ kết quả tra cứu chính số này: nút tra cứu chỉ cần quay lại.
+  final bool fromLookup;
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -269,8 +285,25 @@ class _ReportScreenState extends State<ReportScreen> {
     if (ok && mounted) Navigator.pop(context);
   }
 
+  /// Xem số này là ai trước khi đặt tên hoặc báo.
+  void _lookUp() {
+    if (widget.fromLookup) return Navigator.pop(context);
+    final so = normalizePhone(_number.text);
+    if (so.length < 3 || so.length > 15) {
+      return context.toast(context.l.reportBadNumber);
+    }
+    openLookup(
+      context,
+      widget.state,
+      store: widget.store,
+      number: so,
+      fromReport: widget.number != null,
+    );
+  }
+
   Widget _chips(List<String> kinds) => Wrap(
     spacing: 8,
+    runSpacing: 4,
     children: [
       for (final k in kinds)
         ChoiceChip(
@@ -291,13 +324,21 @@ class _ReportScreenState extends State<ReportScreen> {
       body: ListView(
         padding: pagePadding(context),
         children: [
-          TextField(
-            controller: _number,
-            readOnly: widget.number != null,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: l.reportNumber),
-            onChanged: (_) => setState(_fill),
-          ),
+          if (widget.number case final number?)
+            Semantics(
+              header: true,
+              child: Text(
+                formatPhone(number),
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+            )
+          else
+            TextField(
+              controller: _number,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(labelText: l.reportNumber),
+              onChanged: (_) => setState(_fill),
+            ),
           FutureBuilder(
             future: _community,
             builder: (_, s) {
@@ -313,13 +354,16 @@ class _ReportScreenState extends State<ReportScreen> {
               return text == null
                   ? const SizedBox.shrink()
                   : Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                      padding: const EdgeInsets.only(top: 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(text),
+                          Text(text, style: small),
                           if (s.data?.$1 != null)
                             TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                              ),
                               onPressed: () => openComplaint(
                                 context,
                                 widget.state,
@@ -333,6 +377,12 @@ class _ReportScreenState extends State<ReportScreen> {
             },
           ),
           const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _lookUp,
+            icon: const Icon(Icons.search),
+            label: Text(l.lookupThis),
+          ),
+          const SizedBox(height: 16),
           TextField(
             controller: _name,
             maxLength: Caller.maxName,
@@ -343,12 +393,12 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            padding: const EdgeInsets.only(top: 8),
             child: Text(l.reportNameNote, style: small),
           ),
+          if (on) ...[SectionTitle(l.reportSpamKind), _chips(spamKinds)],
           SectionTitle(l.reportCallerKind),
           _chips(callerKinds),
-          if (on) ...[SectionTitle(l.reportSpamKind), _chips(spamKinds)],
           if (on && _kind != null) ...[
             const SizedBox(height: 16),
             TextField(
@@ -360,26 +410,29 @@ class _ReportScreenState extends State<ReportScreen> {
               decoration: InputDecoration(labelText: l.reportDetail),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              padding: const EdgeInsets.only(top: 4),
               child: Text(l.reportDetailNote, style: small),
             ),
           ],
           const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _sending ? null : _saveLocal,
-            child: Text(l.reportSaveLocal),
-          ),
-          if (on) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _sending || _kind == null ? null : _send,
-              child: _sending
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l.reportSend),
+          if (!on)
+            FilledButton(onPressed: _saveLocal, child: Text(l.reportSaveLocal))
+          else ...[
+            ButtonPair(
+              secondary: OutlinedButton(
+                onPressed: _sending ? null : _saveLocal,
+                child: Text(l.reportSaveLocal),
+              ),
+              primary: FilledButton(
+                onPressed: _sending || _kind == null ? null : _send,
+                child: _sending
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(l.reportSend),
+              ),
             ),
             const SizedBox(height: 16),
             Text(l.reportNote, style: small),

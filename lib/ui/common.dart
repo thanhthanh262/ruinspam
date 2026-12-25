@@ -40,10 +40,14 @@ class EmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
+    this.action,
   });
-  final IconData icon;
+
+  /// Tên biểu tượng khối, xem [SolidIcon].
+  final String icon;
   final String title;
   final String body;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +57,7 @@ class EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(32),
         child: Column(
           children: [
-            IconBadge(icon, size: 88),
+            SolidIcon(icon, size: 116),
             const SizedBox(height: 16),
             Text(
               title,
@@ -66,6 +70,10 @@ class EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(color: t.colorScheme.onSurfaceVariant),
             ),
+            if (action case final action?) ...[
+              const SizedBox(height: 24),
+              SizedBox(width: double.infinity, child: action),
+            ],
           ],
         ),
       ),

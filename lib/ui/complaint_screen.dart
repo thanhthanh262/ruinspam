@@ -114,7 +114,6 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
             child: Text(
               formatPhone(_so),
               style: Theme.of(context).textTheme.headlineMedium,
-              textAlign: TextAlign.center,
             ),
           ),
           if (_sent) ...[
