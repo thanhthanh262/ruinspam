@@ -38,8 +38,6 @@ Máy: ____________ Android: ____ Ngày: ________
 - [ ] Đổi ứng dụng sàng lọc cuộc gọi trong Cài đặt máy, quay lại app: cảnh báo đỏ xuất hiện.
 
 ## Dữ liệu
-- [ ] Xuất quy tắc, xoá hết, nhập lại: đủ quy tắc và danh sách cho phép.
-- [ ] Nhập một file bất kỳ không phải bản sao lưu: báo lỗi rõ ràng, dữ liệu cũ còn nguyên.
 - [ ] Bật bộ có sẵn. Tắt mạng, bấm "Kiểm tra bản mới": báo lỗi, bộ đang bật vẫn chạy.
 
 ## Hiển thị

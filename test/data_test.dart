@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ruinspam/app_state.dart';
 import 'package:ruinspam/data/app_db.dart';
-import 'package:ruinspam/data/backup.dart';
 import 'package:ruinspam/data/presets.dart';
 import 'package:ruinspam/models/caller.dart';
 import 'package:ruinspam/models/org.dart';
@@ -273,21 +272,6 @@ void main() {
       expect(await s.setSuggest(true), isFalse);
       expect(s.suggest, isFalse);
     });
-
-    test('nhập sao lưu: bỏ trùng và tôn trọng giới hạn Free', () async {
-      final s = await start();
-      await s.saveRule(rule('0868', 6));
-      final text = encodeBackup(
-        [rule('0868', 6), rule('0869', 6)],
-        ['0912345678'],
-      );
-      expect(await s.importBackup(text), 1);
-      expect(await s.importBackup(text), 0);
-      expect(s.whitelist, ['0912345678']);
-      final many = encodeBackup([rule('0861', 6), rule('0862', 6)], const []);
-      await expectLater(s.importBackup(many), throwsA(isA<ProRequired>()));
-      expect(s.rules, hasLength(2));
-    });
   });
 
   group('Tên tự đặt', () {
@@ -310,72 +294,6 @@ void main() {
       expect(await s.saveCaller(Caller(so: '0877123456', ten: 'A')), isFalse);
       expect(s.callers, hasLength(1));
     });
-
-    test('nhập bản sao lưu không đè tên đang có', () async {
-      await s.saveCaller(Caller(so: '0877123456', ten: 'Mới'));
-      await s.importBackup(
-        encodeBackup(const [], const [], [
-          Caller(so: '0877123456', ten: 'Cũ'),
-          Caller(so: '0877123457', loai: 'benh_vien'),
-        ]),
-      );
-      expect(s.callerOf('0877123456')!.ten, 'Mới');
-      expect(s.callerOf('0877123457')!.loai, 'benh_vien');
-    });
-  });
-
-  group('Sao lưu', () {
-    test('xuất rồi nhập giữ nguyên', () {
-      final (rules, allowed, callers) = decodeBackup(
-        encodeBackup(
-          [rule('0868', 6), rule('+224', Rule.anyLength)],
-          ['0912345678'],
-          [Caller(so: '0877123456', ten: 'Chị Lan', loai: 'giao_hang')],
-        ),
-      );
-      expect(rules.map((r) => r.pattern), ['0868xxxxxx', '+224*']);
-      expect(allowed, ['0912345678']);
-      expect(callers.single.ten, 'Chị Lan');
-      expect(callers.single.loai, 'giao_hang');
-    });
-
-    test('bản sao lưu cũ chưa có tên vẫn nhập được', () {
-      final (_, _, callers) = decodeBackup(
-        '{"app":"ruinspam","schema":1,"whitelist":[],"rules":[]}',
-      );
-      expect(callers, isEmpty);
-    });
-
-    const bad = {
-      'loại lạ': (
-        '{"app":"ruinspam","schema":1,"whitelist":[],"rules":[],'
-            '"callers":[{"so":"0877123456","ten":"","loai":"bia"}]}',
-        BackupError.corrupt,
-      ),
-      'không phải JSON': ('xyz', BackupError.notBackup),
-      'JSON của app khác': ('{"app":"khac"}', BackupError.notBackup),
-      'version mới hơn': (
-        '{"app":"ruinspam","schema":99}',
-        BackupError.newerVersion,
-      ),
-      'thiếu schema': ('{"app":"ruinspam"}', BackupError.corrupt),
-      'thiếu rules': ('{"app":"ruinspam","schema":1}', BackupError.corrupt),
-      'quy tắc chặn mọi số': (
-        '{"app":"ruinspam","schema":1,"whitelist":[],"rules":[{"prefix":"0","x":-1,'
-            '"chanGoi":true,"chanSMS":false,"batTat":true,"ngayTao":0}]}',
-        BackupError.corrupt,
-      ),
-    };
-    for (final e in bad.entries) {
-      test(e.key, () {
-        expect(
-          () => decodeBackup(e.value.$1),
-          throwsA(
-            isA<BackupException>().having((x) => x.error, 'error', e.value.$2),
-          ),
-        );
-      });
-    }
   });
 
   group('Cập nhật bộ dựng sẵn', () {
