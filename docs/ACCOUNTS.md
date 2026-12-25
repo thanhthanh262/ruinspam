@@ -5,7 +5,7 @@
 ```
 App ──► Firebase Auth (đăng ký, đăng nhập, xác minh email, quên mật khẩu)
 App ──► Firestore ◄── firestore.rules kiểm từng lần ghi
-              └──► job hằng ngày chấm điểm ──► community.json trên Pages
+              └──► job hằng ngày chấm điểm ──► kho/cong_dong trong Firestore
 ```
 
 App gọi thẳng REST API, không có Firebase SDK. Mật khẩu không lưu trên máy, chỉ lưu refresh token trong SQLite riêng của app.
@@ -26,7 +26,7 @@ npx firebase-tools@latest deploy --project ruinspam --only firestore:rules
 
 **Chưa làm bước 6 thì đừng phát hành**: rules là lớp bảo vệ duy nhất.
 
-7. Service account trong secret `FIREBASE_SERVICE_ACCOUNT` cần vai trò **Cloud Datastore Viewer** để job chấm điểm đọc được báo cáo.
+7. Service account trong secret `FIREBASE_SERVICE_ACCOUNT` cần vai trò **Cloud Datastore User** để job chấm điểm đọc báo cáo và ghi kho.
 
 ## Rules bảo đảm điều gì
 
@@ -36,6 +36,8 @@ npx firebase-tools@latest deploy --project ruinspam --only firestore:rules
 | Mỗi tài khoản một báo cáo cho mỗi số | Id là `<uid>_<số>` |
 | Tối đa 10 báo cáo trong 24 giờ | Bộ đếm `accounts/<uid>` phải tăng trong cùng commit với báo cáo |
 | Không khai gian ngày giờ | `ngay`, `moc`, `tao` phải bằng giờ server |
+| Kho số chỉ cho tài khoản đã xác minh | `kho/` chỉ mở `get`, app không ghi được |
+| Có bằng chứng đồng ý | `dong_y/<uid>` ghi giờ server, không xoá được |
 | Không đọc được báo cáo của người khác | Chỉ chủ báo cáo mới đọc và xoá được |
 
 Hạn mức nằm ở hai nơi, sửa thì sửa cả hai: `firestore.rules` và `toiDaMoiNgay` trong `lib/services/report.dart`.
@@ -57,4 +59,4 @@ Trên Windows, emulator Firestore tắt ngay khi thư mục dự án có dấu t
 - **Email dùng một lần vẫn lọt.** Tạo ba tài khoản khó hơn không cần xác minh, nhưng không phải là không làm được. Đặt `tin_cay` nhỏ trong `accounts/<uid>` bằng tay để giảm trọng số người phá.
 - **Xoá tài khoản để lại bản ghi `accounts/<uid>`** gồm mã người dùng, ngày tạo và bộ đếm, không có email hay số điện thoại. Cho xoá nốt thì ai cũng tự đặt lại được hạn mức.
 - **Hạn mức miễn phí dùng chung cho cả project.** Hết thì người dùng thấy lỗi mạng tới ngày hôm sau, không phát sinh tiền.
-- Google Play còn đòi một **trang web để yêu cầu xoá tài khoản**. Chưa làm.
+- Trang web để yêu cầu xoá tài khoản mà Google Play đòi: `site/delete-account.html`.

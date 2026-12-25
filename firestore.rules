@@ -55,6 +55,22 @@ service cloud.firestore {
       );
     }
 
+    // Kho số đã chấm điểm, do tool/community.py ghi. Không cho list và không ai
+    // ghi được từ app.
+    match /kho/{id} {
+      allow get: if request.auth != null && daXacMinh();
+    }
+
+    // Bằng chứng người dùng đã đồng ý (Điều 6 Nghị định 356/2025). Không cho xoá.
+    match /dong_y/{uid} {
+      allow get: if laChu(uid);
+      allow create, update: if laChu(uid)
+        && request.resource.data.keys().hasOnly(['ban', 'luc'])
+        && request.resource.data.ban is string
+        && request.resource.data.ban.size() <= 20
+        && request.resource.data.luc == request.time;
+    }
+
     // Mỗi tài khoản một báo cáo cho mỗi số: id là <uid>_<số>.
     match /reports/{id} {
       function hopLe(d) {
