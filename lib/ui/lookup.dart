@@ -106,10 +106,22 @@ class _LookupTabState extends State<LookupTab> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               labelText: l.lookupHint,
-              suffixIcon: IconButton(
-                tooltip: l.lookupTitle,
-                icon: const Icon(Icons.search),
-                onPressed: _search,
+              fillColor: Theme.of(context).colorScheme.surface,
+              suffixIcon: Padding(
+                padding: const EdgeInsets.all(8),
+                child: IconButton(
+                  tooltip: l.lookupTitle,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(48),
+                    backgroundColor: context.colors.badge,
+                    foregroundColor: context.colors.onBadge,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  icon: const Icon(Icons.search),
+                  onPressed: _search,
+                ),
               ),
             ),
             onSubmitted: (_) => _search(),
@@ -120,7 +132,9 @@ class _LookupTabState extends State<LookupTab> {
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
               l.lookupPrivacy,
-              style: Theme.of(context).textTheme.bodySmall,
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           if (state.orgs.version == 0) ...[
@@ -195,6 +209,8 @@ class _LookupTabState extends State<LookupTab> {
         r.spam != null ||
         r.kind != null ||
         tt != null;
+    void report() => openReport(context, state, number: so);
+    final reportLabel = state.communityOn ? l.lookupReport : l.reportTitleLocal;
     final other = [
       if (mine != null)
         ListTile(
@@ -224,13 +240,27 @@ class _LookupTabState extends State<LookupTab> {
         ),
     ];
     return [
-      const SizedBox(height: 24),
+      const SizedBox(height: 40),
+      _Orb(
+        icon: org != null
+            ? Icons.business
+            : r.kind != null
+            ? Icons.groups_outlined
+            : Icons.help_outline,
+        warning: fake != null || org == null && (r.spam != null || tt != null),
+        count: fake != null || org != null
+            ? null
+            : r.spam?.soNguoiBao ?? tt?.nhanXet,
+      ),
+      const SizedBox(height: 16),
       Semantics(
         header: true,
-        child: Text(
-          formatPhone(so),
-          style: Theme.of(context).textTheme.headlineMedium,
-          textAlign: TextAlign.center,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            formatPhone(so),
+            style: Theme.of(context).textTheme.displaySmall,
+          ),
         ),
       ),
       const SizedBox(height: 16),
@@ -263,7 +293,7 @@ class _LookupTabState extends State<LookupTab> {
           const SizedBox(height: 12),
         ],
       ] else if (r.spam case final s?) ...[
-        _Warning(title: spamTitle(l, s), body: spamDetail(l, s)),
+        _Verdict(title: spamTitle(l, s), body: spamDetail(l, s)),
         const SizedBox(height: 12),
       ],
       if (r.kind case final k?) ...[
@@ -276,41 +306,30 @@ class _LookupTabState extends State<LookupTab> {
         const SizedBox(height: 12),
       ],
       if (tt != null && org == null) ...[
-        Card(
-          child: ListTile(
-            leading: const IconBadge(Icons.flag_outlined),
-            title: Text(l.lookupTrangTrang(tt.nhanXet, tt.loai)),
-            subtitle: Text(
-              l.lookupTrangTrangNote(_day(r.trangTrang.ngayQuet) ?? ''),
-            ),
-          ),
+        _Verdict(
+          title: l.lookupTrangTrang(tt.nhanXet, tt.loai),
+          body: l.lookupTrangTrangNote(_day(r.trangTrang.ngayQuet) ?? ''),
         ),
         const SizedBox(height: 12),
       ],
       if (!known) ...[
-        Card(
-          child: ListTile(
-            leading: const IconBadge(Icons.help_outline),
-            title: Text(l.lookupNone),
-            subtitle: Text(l.lookupNoneBody),
-          ),
-        ),
+        _Verdict(title: l.lookupNone, body: l.lookupNoneBody),
         const SizedBox(height: 12),
       ],
       if (other.isNotEmpty) ...[SectionTitle(l.lookupOther), TileGroup(other)],
       const SizedBox(height: 24),
-      FilledButton(
-        onPressed: () => openReport(context, state, number: so),
-        child: Text(state.communityOn ? l.lookupReport : l.reportTitleLocal),
-      ),
+      // Số chưa bị chặn thì chặn là việc chính, còn lại là đặt tên.
       if (rule == null && !allowed) ...[
-        const SizedBox(height: 12),
-        OutlinedButton(
+        FilledButton.icon(
           onPressed: () =>
               openRuleEditor(context, state, widget.store, number: so),
-          child: Text(l.lookupBlock),
+          icon: const Icon(Icons.block),
+          label: Text(l.lookupBlock),
         ),
-      ],
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: report, child: Text(reportLabel)),
+      ] else
+        FilledButton(onPressed: report, child: Text(reportLabel)),
       if (state.communityOn && (r.spam != null || tt != null)) ...[
         const SizedBox(height: 12),
         TextButton(
@@ -319,6 +338,120 @@ class _LookupTabState extends State<LookupTab> {
         ),
       ],
     ];
+  }
+}
+
+/// Khối tròn đầu kết quả. Màu đỏ chỉ dành cho cảnh báo.
+class _Orb extends StatelessWidget {
+  const _Orb({required this.icon, required this.warning, this.count});
+  final IconData icon;
+  final bool warning;
+
+  /// Số lượt báo cáo.
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final c = t.colorScheme;
+    final count = this.count;
+    // Con số đã có trong thẻ kết luận ngay bên dưới.
+    return ExcludeSemantics(
+      child: CustomPaint(
+        painter: _Ripples(context.colors.barMuted),
+        child: Center(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Material(
+                color: c.surface,
+                shape: const CircleBorder(),
+                elevation: 10,
+                shadowColor: const Color(0x66033236),
+                child: SizedBox.square(
+                  dimension: warning ? 128 : 88,
+                  child: Center(
+                    child: warning
+                        ? const SolidIcon('alert', size: 76)
+                        : Icon(icon, size: 40, color: context.colors.onBadge),
+                  ),
+                ),
+              ),
+              if (count != null)
+                Positioned(
+                  right: -6,
+                  bottom: 0,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 46,
+                      minHeight: 46,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: context.colors.panel,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      '$count',
+                      textScaler: TextScaler.noScaling,
+                      style: t.textTheme.titleLarge!.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Các vòng mờ dần quanh khối tròn.
+class _Ripples extends CustomPainter {
+  const _Ripples(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (r, a) in const [(14.0, 0.42), (27.0, 0.28), (40.0, 0.16)]) {
+      canvas.drawCircle(
+        size.center(Offset.zero),
+        size.height / 2 + r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = color.withValues(alpha: a),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ripples old) => old.color != color;
+}
+
+/// Kết luận chính về một số.
+class _Verdict extends StatelessWidget {
+  const _Verdict({required this.title, required this.body});
+  final String title, body;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Text(title, style: t.titleLarge),
+            Text(body, style: t.bodyLarge),
+          ],
+        ),
+      ),
+    );
   }
 }
 

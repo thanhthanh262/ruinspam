@@ -95,7 +95,8 @@ void main() {
     await tap(t, find.text('Lưu'));
     expect(find.text('0868 xxx xxx'), findsOneWidget);
 
-    await tap(t, find.byTooltip('Xoá'));
+    await tap(t, find.text('0868 xxx xxx'));
+    await tap(t, find.text('Xoá quy tắc'));
     expect(find.text('Chưa có quy tắc nào'), findsOneWidget);
     await tap(t, find.text('Hoàn tác'));
     expect(state.rules.single.pattern, '0868xxxxxx');
@@ -105,6 +106,44 @@ void main() {
     await pump(t, rules: ['0868']);
     await tap(t, find.byType(Switch).last);
     expect(state.rules.single.batTat, isFalse);
+  });
+
+  testWidgets('đổi kiểu xem, vẫn nhớ sau khi mở lại app', (t) async {
+    await pump(t, rules: ['0868', '1900']);
+    await t.runAsync(() async {
+      final now = DateTime.now();
+      await state.db.addLog(BlockEntry('0868123456', now, '0868xxxxxx'));
+      await state.resume();
+    });
+    await t.pumpAndSettle();
+    expect(find.text('1 cuộc đã chặn'), findsOneWidget);
+    expect(find.text('Chưa chặn cuộc nào'), findsOneWidget);
+    expect(find.byType(Dismissible), findsNothing);
+
+    await tap(t, find.byTooltip('Xem dạng danh sách'));
+    expect(find.byType(Dismissible), findsNWidgets(2));
+    expect(find.text('1 cuộc đã chặn'), findsOneWidget);
+    expect((await t.runAsync(state.db.settings))!['rules_list'], '1');
+
+    await tap(t, find.byTooltip('Xem dạng lưới'));
+    expect(find.byType(Dismissible), findsNothing);
+  });
+
+  testWidgets('chưa cấp quyền thì không ghi là đang chặn', (t) async {
+    native.role = RoleStatus.missing;
+    await pump(t);
+    expect(find.text('Đang chặn cuộc gọi'), findsNothing);
+    expect(find.text('Chưa chặn được'), findsOneWidget);
+  });
+
+  test('đếm theo quy tắc chỉ tính 7 ngày gần nhất', () {
+    final n = blockedByRule([
+      BlockEntry('1', DateTime(2026, 3, 2), 'a'),
+      BlockEntry('2', DateTime(2026, 2, 24), 'a'),
+      BlockEntry('3', DateTime(2026, 2, 23, 23, 59), 'a'),
+      BlockEntry('4', DateTime(2026, 3, 1), 'b'),
+    ], DateTime(2026, 3, 2, 12));
+    expect(n, {'a': 2, 'b': 1});
   });
 
   testWidgets('quy tắc trùng không lưu được', (t) async {
@@ -359,12 +398,34 @@ void main() {
       ]) {
         await tap(
           t,
-          find.descendant(of: find.byType(PillNav), matching: find.text(tab)),
+          find.descendant(of: find.byType(BottomNav), matching: find.text(tab)),
         );
         await expectLater(t, meetsGuideline(androidTapTargetGuideline));
         await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(t, meetsGuideline(textContrastGuideline));
       }
+      await tap(t, find.text('Quy tắc'));
+      for (final view in ['Xem dạng danh sách', 'Xem dạng lưới']) {
+        await t.ensureVisible(find.byTooltip(view));
+        await t.pumpAndSettle();
+        await tap(t, find.byTooltip(view));
+        expect(state.rulesAsList, view == 'Xem dạng danh sách');
+        await t.scrollUntilVisible(
+          find.text('Thêm quy tắc'),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.pumpAndSettle();
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(t, meetsGuideline(textContrastGuideline));
+        await t.scrollUntilVisible(
+          find.byTooltip(view),
+          -150,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
+      await tap(t, find.text('Cài đặt'));
       for (final (page, delta) in [
         ('Thống kê', 150.0),
         ('Chẩn đoán', 150.0),

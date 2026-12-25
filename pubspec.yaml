@@ -34,6 +34,7 @@ flutter:
     - assets/presets.json
     - assets/trang-trang.json
     - assets/fonts/OFL.txt
+    - assets/icons/
   fonts:
     - family: BeVietnamPro
       fonts:

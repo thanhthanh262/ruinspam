@@ -15,6 +15,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -102,24 +103,44 @@ object CallerOverlay {
         }
         val texts = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            addView(line(c.getString(R.string.app_name), 12f))
+            addView(line(c.getString(R.string.app_name), 14f))
             addView(line(title, 20f, bold = true).apply { maxLines = 2 })
             addView(line(text, 14f))
         }
         val close = line("✕", 18f).apply {
             gravity = Gravity.CENTER
             contentDescription = c.getString(R.string.overlay_close)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(0x29FFFFFF)
+            }
             setOnClickListener { hide?.invoke() }
+        }
+        val icon = ImageView(c).apply {
+            setImageResource(if (spam) R.drawable.ic_overlay_warning else R.drawable.ic_overlay_person)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (spam) Color.WHITE else 0xFFD3E7E4.toInt())
+            }
         }
         val card = LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), dp(12), dp(4), dp(12))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(20).toFloat()
-                // Cố ý không có màu xanh lá: app không xác nhận được số nào an toàn.
-                setColor(if (spam) 0xFF8C1D18.toInt() else 0xFF023336.toInt())
-            }
-            addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            setPadding(dp(16), dp(14), dp(12), dp(14))
+            // Màu thương hiệu, không phải dấu an toàn: app không xác nhận được số nào an toàn.
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                if (spam) intArrayOf(0xFFA32A21.toInt(), 0xFF8E1B17.toInt())
+                else intArrayOf(0xFF1D5F60.toInt(), 0xFF033236.toInt()),
+            ).apply { cornerRadius = dp(28).toFloat() }
+            addView(icon, LinearLayout.LayoutParams(dp(44), dp(44)))
+            addView(
+                texts,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(12)
+                    marginEnd = dp(8)
+                },
+            )
             addView(close, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
         return LinearLayout(c).apply {

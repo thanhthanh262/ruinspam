@@ -2,27 +2,35 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _ink = Color(0xFF033236);
-const _radius = 24.0;
+const _radius = 28.0;
 
-/// Màu ngoài ColorScheme: nền gradient và thanh điều hướng.
+/// Màu ngoài ColorScheme: nền, quầng màu đầu trang và thanh điều hướng.
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
-    required this.glowTop,
-    required this.background,
-    required this.glowBottom,
-    required this.nav,
-    required this.onNav,
+    required this.top,
+    required this.bottom,
+    required this.glow,
+    required this.glowCore,
+    required this.panel,
+    required this.onPanel,
     required this.navSelected,
-    required this.onNavSelected,
     required this.badge,
     required this.onBadge,
     required this.barMuted,
+    required this.rail,
+    required this.button,
   });
 
-  /// Nền [background], ánh màu [glowTop] ở góc trên trái và [glowBottom] ở góc
-  /// dưới phải.
-  final Color glowTop, background, glowBottom;
-  final Color nav, onNav, navSelected, onNavSelected;
+  /// Nền trang, từ trên xuống dưới.
+  final Color top, bottom;
+
+  /// Quầng màu sau phần đầu màn Quy tắc: [glowCore] ở tâm, [glow] ở ngoài. Chữ
+  /// trên quầng luôn màu trắng.
+  final Color glow, glowCore;
+
+  /// Khối nền đậm nằm giữa trang.
+  final Color panel, onPanel;
+  final Color navSelected;
 
   /// Vòng tròn sau biểu tượng.
   final Color badge, onBadge;
@@ -30,30 +38,40 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Cột biểu đồ không được nhấn mạnh.
   final Color barMuted;
 
+  /// Phần còn trống của vòng tròn trên thẻ quy tắc.
+  final Color rail;
+
+  /// Hai đầu dải màu của nút chính.
+  final (Color, Color) button;
+
   static const light = AppColors(
-    glowTop: Color(0xFFBDD5B7),
-    background: Color(0xFFE2EDE6),
-    glowBottom: Color(0xFFB9D9D1),
-    nav: _ink,
-    onNav: Color(0xFFD5E4E2),
-    navSelected: Colors.white,
-    onNavSelected: _ink,
+    top: Color(0xFFDDEBE0),
+    bottom: Color(0xFFF3F8F5),
+    glow: Color(0xFF2A6C6D),
+    glowCore: Color(0xFF0C4448),
+    panel: _ink,
+    onPanel: Color(0xFFD5E4E2),
+    navSelected: _ink,
     badge: Color(0xFFD3E7E4),
     onBadge: _ink,
     barMuted: Color(0xFF6A9C97),
+    rail: Color(0xFFDDEAE6),
+    button: (Color(0xFF1D5F60), _ink),
   );
 
   static const dark = AppColors(
-    glowTop: Color(0xFF17302A),
-    background: Color(0xFF0A1B1B),
-    glowBottom: Color(0xFF0D2B2B),
-    nav: Color(0xFF0F4247),
-    onNav: Color(0xFFCFE3E0),
-    navSelected: Color(0xFFE4F4EF),
-    onNavSelected: _ink,
+    top: Color(0xFF0D2B2B),
+    bottom: Color(0xFF0A1B1B),
+    glow: Color(0xFF17504F),
+    glowCore: Color(0xFF1D6664),
+    panel: Color(0xFF0F4247),
+    onPanel: Color(0xFFCFE3E0),
+    navSelected: Color(0xFFA5E3D0),
     badge: Color(0xFF234A4A),
     onBadge: Color(0xFFBFEBDD),
     barMuted: Color(0xFF4F8580),
+    rail: Color(0xFF2B4747),
+    button: (Color(0xFFC6F2E4), Color(0xFFA5E3D0)),
   );
 
   @override
@@ -68,12 +86,13 @@ extension ThemeX on BuildContext {
   AppColors get colors => Theme.of(this).extension<AppColors>()!;
 }
 
-SystemUiOverlayStyle _overlay(Brightness b) {
+/// [onGlow]: thanh trạng thái nằm trên quầng màu đậm nên biểu tượng phải trắng.
+SystemUiOverlayStyle _overlay(Brightness b, {bool onGlow = false}) {
   final icons = b == Brightness.light ? Brightness.dark : Brightness.light;
   return SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: icons,
-    statusBarBrightness: b,
+    statusBarIconBrightness: onGlow ? Brightness.light : icons,
+    statusBarBrightness: onGlow ? Brightness.dark : b,
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarIconBrightness: icons,
   );
@@ -106,32 +125,49 @@ ThemeData appTheme(Brightness b) {
   final base = ThemeData(
     colorScheme: c,
     fontFamily: 'BeVietnamPro',
-    scaffoldBackgroundColor: light
-        ? const Color(0xFFDDEADB)
-        : const Color(0xFF0C1F1E),
+    scaffoldBackgroundColor: light ? AppColors.light.top : AppColors.dark.top,
   );
   final shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(_radius),
   );
-  // ThemeData.textTheme chưa có cỡ chữ; cỡ chữ nằm trong typography.
-  final text = base.typography.englishLike
-      .merge(base.textTheme)
-      .apply(letterSpacingFactor: 0);
-  TextStyle bold(TextStyle? s, FontWeight w) => s!.copyWith(fontWeight: w);
-  final label = TextStyle(
+  // Năm cỡ chữ, ba độ đậm. Cỡ 40 chỉ dùng một lần mỗi màn, cho điều quan trọng
+  // nhất. Dòng thoáng hơn mặc định vì dấu tiếng Việt chồng cao.
+  TextStyle style(double size, double line, FontWeight w) => TextStyle(
     fontFamily: 'BeVietnamPro',
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
+    fontSize: size,
+    height: line / size,
+    fontWeight: w,
+    letterSpacing: 0,
+    color: c.onSurface,
   );
-  const button = Size(64, 52);
+  const strong = FontWeight.w700;
+  const medium = FontWeight.w600;
+  const regular = FontWeight.w400;
+  final hero = style(40, 48, strong);
+  final title = style(20, 27, strong);
+  final label = style(16, 24, medium);
+  final body = style(16, 24, regular);
+  final small = style(14, 20, regular);
+  final tiny = style(12, 16, regular);
+  const button = Size(64, 56);
   return base.copyWith(
     extensions: [light ? AppColors.light : AppColors.dark],
-    textTheme: text.copyWith(
-      headlineMedium: bold(text.headlineMedium, FontWeight.w700),
-      headlineSmall: bold(text.headlineSmall, FontWeight.w700),
-      titleLarge: bold(text.titleLarge, FontWeight.w700),
-      titleMedium: bold(text.titleMedium, FontWeight.w600),
-      titleSmall: bold(text.titleSmall, FontWeight.w600),
+    textTheme: TextTheme(
+      displayLarge: hero,
+      displayMedium: hero,
+      displaySmall: hero,
+      headlineLarge: hero,
+      headlineMedium: hero,
+      headlineSmall: title,
+      titleLarge: title,
+      titleMedium: label,
+      titleSmall: style(14, 20, medium),
+      bodyLarge: body,
+      bodyMedium: body,
+      bodySmall: small,
+      labelLarge: style(14, 20, medium),
+      labelMedium: tiny,
+      labelSmall: tiny,
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -141,22 +177,27 @@ ThemeData appTheme(Brightness b) {
     ),
     cardTheme: CardThemeData(
       color: c.surface,
-      elevation: 0,
+      elevation: 6,
+      shadowColor: Color(light ? 0x40033236 : 0x66000000),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: shape,
     ),
     listTileTheme: ListTileThemeData(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      titleTextStyle: text.bodyLarge!.copyWith(
-        color: c.onSurface,
-        fontWeight: FontWeight.w600,
-        fontSize: 15,
+      titleTextStyle: label,
+      subtitleTextStyle: small.copyWith(color: c.onSurfaceVariant),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? c.onPrimary : Colors.white,
       ),
-      subtitleTextStyle: text.bodyMedium!.copyWith(
-        color: c.onSurfaceVariant,
-        fontSize: 13,
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? c.primary
+            : Color(light ? 0xFF7E908E : 0xFF5C7674),
       ),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
@@ -171,8 +212,20 @@ ThemeData appTheme(Brightness b) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: button,
+        // Style của nút tự tô màu chữ.
         textStyle: label,
         shape: const StadiumBorder(),
+        backgroundBuilder: (context, states, child) {
+          if (states.contains(WidgetState.disabled)) return child!;
+          final (from, to) = context.colors.button;
+          return DecoratedBox(
+            decoration: ShapeDecoration(
+              gradient: LinearGradient(colors: [from, to]),
+              shape: const StadiumBorder(),
+            ),
+            child: child,
+          );
+        },
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -191,16 +244,28 @@ ThemeData appTheme(Brightness b) {
         textStyle: label,
       ),
     ),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: c.primary,
-      foregroundColor: c.onPrimary,
-      elevation: 2,
-      shape: const StadiumBorder(),
-      extendedTextStyle: label,
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+        side: const WidgetStatePropertyAll(BorderSide.none),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? c.primary
+              : Color.alphaBlend(c.primary.withValues(alpha: 0.1), c.surface),
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? c.onPrimary
+              : c.onSurfaceVariant,
+        ),
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
+      backgroundColor: light ? _ink : AppColors.dark.panel,
+      contentTextStyle: body.copyWith(color: Colors.white),
+      actionTextColor: AppColors.dark.navSelected,
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     dialogTheme: DialogThemeData(backgroundColor: c.surface, shape: shape),
     bottomSheetTheme: BottomSheetThemeData(
@@ -226,24 +291,26 @@ class AppPage extends StatelessWidget {
     this.root = false,
     required this.body,
     this.bottomBar,
-    this.fab,
+    this.onGlow = false,
   });
 
   /// null: không có thanh tiêu đề.
   final String? title;
 
-  /// Trang gốc dùng tiêu đề lớn căn trái, trang con có nút quay lại.
+  /// Trang gốc không có nút quay lại.
   final bool root;
   final Widget body;
   final Widget? bottomBar;
-  final Widget? fab;
+
+  /// Đầu trang tự vẽ quầng màu đậm, xem [HeroGlow].
+  final bool onGlow;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final title = this.title;
     return AnnotatedRegion(
-      value: _overlay(t.brightness),
+      value: _overlay(t.brightness, onGlow: onGlow),
       child: _Background(
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -253,53 +320,84 @@ class AppPage extends StatelessWidget {
               : AppBar(
                   automaticallyImplyLeading: false,
                   toolbarHeight: 68,
-                  centerTitle: !root,
-                  titleSpacing: root ? 20 : 8,
+                  centerTitle: true,
                   leadingWidth: 72,
                   leading: root ? null : const Center(child: _BackButton()),
-                  title: Text(
-                    title,
-                    style: root
-                        ? t.textTheme.headlineMedium
-                        : t.textTheme.titleMedium,
-                  ),
+                  title: Text(title, style: t.textTheme.titleMedium),
                 ),
           body: body,
           bottomNavigationBar: bottomBar,
-          floatingActionButton: fab,
         ),
       ),
     );
   }
 }
 
-/// Hai gradient hai màu chồng nhau. Một gradient nhiều màu bị lốm đốm ở chỗ nối
-/// màu trên một số GPU.
 class _Background extends StatelessWidget {
   const _Background({required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    Widget glow(Color color, Alignment from, Widget child) => DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: from,
-          end: Alignment.center,
-          colors: [color, color.withValues(alpha: 0)],
-        ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [context.colors.top, context.colors.bottom],
       ),
-      child: child,
-    );
-    return ColoredBox(
-      color: c.background,
-      child: glow(
-        c.glowTop,
-        Alignment.topLeft,
-        glow(c.glowBottom, Alignment.bottomRight, child),
-      ),
-    );
+    ),
+    child: child,
+  );
+}
+
+/// Quầng màu sau phần đầu trang, cuộn cùng nội dung. Cao theo [headerHeight] để
+/// chữ trắng luôn nằm trên nền đậm, kể cả khi chữ được phóng to.
+class HeroGlow extends Decoration {
+  const HeroGlow(this.colors, this.headerHeight);
+  final AppColors colors;
+
+  /// Đọc lúc vẽ, vì chiều cao chỉ biết sau khi dàn trang.
+  final ValueGetter<double> headerHeight;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _GlowPainter(this);
+}
+
+class _GlowPainter extends BoxPainter {
+  _GlowPainter(this.glow);
+  final HeroGlow glow;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final w = configuration.size!.width;
+    final h = glow.headerHeight();
+    if (h <= 0) return;
+    // Hai gradient hai màu chồng nhau. Một gradient nhiều màu bị lốm đốm ở chỗ
+    // nối màu trên một số GPU.
+    void ring(Color color, double rx, double ry, double solid) {
+      final area = Rect.fromCenter(
+        center: offset + Offset(w * 0.1, h * 0.5),
+        width: rx * 2,
+        height: ry * 2,
+      );
+      canvas
+        ..save()
+        ..translate(area.center.dx, area.center.dy)
+        ..scale(rx, ry)
+        ..drawCircle(
+          Offset.zero,
+          1,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [color, color.withValues(alpha: 0)],
+              stops: [solid, 1],
+            ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1)),
+        )
+        ..restore();
+    }
+
+    ring(glow.colors.glow, w * 1.45, h * 1.15, 0.62);
+    ring(glow.colors.glowCore, w * 0.95, h * 0.85, 0);
   }
 }
 
@@ -379,9 +477,9 @@ class TileGroup extends StatelessWidget {
   );
 }
 
-/// Thanh điều hướng nổi dạng viên thuốc.
-class PillNav extends StatelessWidget {
-  const PillNav({
+/// Thanh điều hướng dưới cùng. Nội dung cuộn mờ dần phía sau thanh.
+class BottomNav extends StatelessWidget {
+  const BottomNav({
     super.key,
     required this.selected,
     required this.onSelected,
@@ -392,40 +490,33 @@ class PillNav extends StatelessWidget {
   final List<(IconData, String)> items;
 
   Widget _item(BuildContext context, int i) {
-    final c = context.colors;
+    final t = Theme.of(context);
     final (icon, label) = items[i];
     final on = i == selected;
-    final color = on ? c.onNavSelected : c.onNav;
+    final color = on
+        ? context.colors.navSelected
+        : t.colorScheme.onSurfaceVariant;
     return MergeSemantics(
       child: Semantics(
         button: true,
         selected: on,
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          borderRadius: BorderRadius.circular(16),
           onTap: () => onSelected(i),
-          child: AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
-            height: 60,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: ShapeDecoration(
-              color: c.navSelected.withValues(alpha: on ? 1 : 0),
-              shape: const StadiumBorder(),
-            ),
+          child: SizedBox(
+            height: 56,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 20, color: color),
-                const SizedBox(height: 3),
+                Icon(icon, size: 22, color: color),
+                const SizedBox(height: 4),
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                      style: t.textTheme.labelMedium!.copyWith(
+                        fontWeight: on ? FontWeight.w700 : null,
                         color: color,
                       ),
                     ),
@@ -440,33 +531,27 @@ class PillNav extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    // Nội dung cuộn mờ dần phía sau thanh, không lộ ra bên dưới.
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        stops: const [0, 0.7],
-        colors: [
-          context.colors.glowBottom.withValues(alpha: 0),
-          context.colors.glowBottom,
-        ],
+  Widget build(BuildContext context) {
+    final c = context.colors.bottom;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.24],
+          colors: [c.withValues(alpha: 0), c],
+        ),
       ),
-    ),
-    child: SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        // Như NavigationBar chuẩn: nhãn chỉ phóng tới 1,3 lần.
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: Material(
-            color: context.colors.nav,
-            shape: const StadiumBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.all(4),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 20, 8, 0),
+          // Như NavigationBar chuẩn: nhãn chỉ phóng tới 1,3 lần.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Material(
+              type: MaterialType.transparency,
               child: Row(
                 children: [
                   for (var i = 0; i < items.length; i++)
@@ -477,7 +562,23 @@ class PillNav extends StatelessWidget {
           ),
         ),
       ),
-    ),
+    );
+  }
+}
+
+/// Biểu tượng khối trong assets/icons.
+class SolidIcon extends StatelessWidget {
+  const SolidIcon(this.name, {super.key, required this.size});
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/icons/$name.png',
+    width: size,
+    height: size,
+    filterQuality: FilterQuality.medium,
+    excludeFromSemantics: true,
   );
 }
 

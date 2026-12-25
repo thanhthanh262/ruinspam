@@ -34,6 +34,25 @@ Future<void> openRuleEditor(
   );
 }
 
+/// Xoá và cho hoàn tác.
+Future<void> deleteRule(BuildContext context, AppState state, Rule rule) async {
+  final l = context.l;
+  final messenger = ScaffoldMessenger.of(context);
+  await state.deleteRule(rule);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l.ruleDeleted(formatPhone(rule.pattern))),
+        persist: false,
+        action: SnackBarAction(
+          label: l.undo,
+          onPressed: () => state.restoreRule(rule),
+        ),
+      ),
+    );
+}
+
 class RuleEditScreen extends StatefulWidget {
   const RuleEditScreen({
     super.key,
@@ -176,11 +195,11 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
           const SizedBox(height: 12),
           if (rule.prefix.isNotEmpty)
             Card(
-              color: context.colors.nav,
+              color: context.colors.panel,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: DefaultTextStyle.merge(
-                  style: TextStyle(color: context.colors.onNav),
+                  style: TextStyle(color: context.colors.onPanel),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -222,6 +241,19 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
             onPressed: blocked || _saving ? null : _save,
             child: Text(l.save),
           ),
+          if (widget.rule case final r?) ...[
+            const SizedBox(height: 12),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: t.colorScheme.error),
+              onPressed: _saving
+                  ? null
+                  : () {
+                      Navigator.pop(context);
+                      deleteRule(context, widget.state, r);
+                    },
+              child: Text(l.ruleDelete),
+            ),
+          ],
         ],
       ),
     );

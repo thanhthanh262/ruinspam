@@ -74,6 +74,9 @@ class AppState extends ChangeNotifier {
   bool get suggest => _settings['suggest'] == '1';
   bool get onboarded => _settings['onboarded'] == '1';
   bool get pro => _settings['pro'] == '1';
+
+  /// Xem quy tắc dạng danh sách thay cho lưới.
+  bool get rulesAsList => _settings['rules_list'] == '1';
   bool get canAddRule => pro || rules.length < freeRules;
 
   /// Email đang đăng nhập, null nếu chưa.
@@ -349,6 +352,13 @@ class AppState extends ChangeNotifier {
   Future<void> _set(String key, bool v) async {
     await db.setSetting(key, v ? '1' : '0');
     await _reload();
+  }
+
+  /// Chỉ là cách hiển thị nên không cần báo service đọc lại quy tắc.
+  Future<void> setRulesAsList(bool v) async {
+    _settings = {..._settings, 'rules_list': v ? '1' : '0'};
+    notifyListeners();
+    await db.setSetting('rules_list', v ? '1' : '0');
   }
 
   Future<void> setEnabled(bool v) => _set('enabled', v);

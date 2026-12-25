@@ -95,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final l = context.l;
     final titles = [
-      l.appTitle,
+      null, // Màn Quy tắc tự vẽ đầu trang.
       l.lookupTitle,
       l.tabPresets,
       l.tabLog,
@@ -104,6 +104,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return AppPage(
       title: titles[_tab],
       root: true,
+      onGlow: _tab == 0,
       body: switch (_tab) {
         0 => RulesTab(state: _s, store: widget.store),
         1 => LookupTab(state: _s, store: widget.store),
@@ -111,14 +112,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         3 => LogTab(state: _s),
         _ => SettingsTab(state: _s, store: widget.store),
       },
-      fab: _tab != 0
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => openRuleEditor(context, _s, widget.store),
-              icon: const Icon(Icons.add),
-              label: Text(l.ruleAdd),
-            ),
-      bottomBar: PillNav(
+      bottomBar: BottomNav(
         selected: _tab,
         onSelected: (i) => setState(() => _tab = i),
         items: [

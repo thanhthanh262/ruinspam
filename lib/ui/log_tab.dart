@@ -39,6 +39,17 @@ List<(DateTime, int)> lastDays(
   ];
 }
 
+/// Số cuộc mỗi quy tắc đã chặn trong 7 ngày gần nhất, theo [BlockEntry.pattern].
+Map<String, int> blockedByRule(Iterable<BlockEntry> log, DateTime now) {
+  final from = DateTime(now.year, now.month, now.day - 6);
+  final out = <String, int>{};
+  for (final e in log) {
+    if (e.time.isBefore(from)) continue;
+    out.update(e.pattern, (n) => n + 1, ifAbsent: () => 1);
+  }
+  return out;
+}
+
 class LogTab extends StatefulWidget {
   const LogTab({super.key, required this.state});
   final AppState state;
@@ -101,8 +112,8 @@ class _LogTabState extends State<LogTab> {
               child: SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: false, label: Text(l.logBlocked)),
-                  ButtonSegment(value: true, label: Text(l.logAll)),
+                  ButtonSegment(value: false, label: _segment(l.logBlocked)),
+                  ButtonSegment(value: true, label: _segment(l.logAll)),
                 ],
                 selected: {_all},
                 onSelectionChanged: (s) => setState(() => _all = s.single),
@@ -147,6 +158,10 @@ class _LogTabState extends State<LogTab> {
       ),
     );
   }
+
+  /// Chữ phóng to thì thu lại cho vừa nửa màn hình, không cắt mất dòng.
+  Widget _segment(String text) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, softWrap: false));
 
   Widget _blocked(BlockEntry e, DateFormat hours) {
     final l = context.l;

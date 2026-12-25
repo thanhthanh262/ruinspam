@@ -217,6 +217,13 @@ void main() {
       bool orgs = true,
       FakeReports? reports,
     }) async {
+      // Mặc định của flutter_test là 800x600, thấp hơn mọi điện thoại. Test a11y
+      // đặt màn hình nhỏ trước khi gọi vào đây.
+      if (t.view.physicalSize == const Size(2400, 1800)) {
+        t.view.physicalSize = const Size(412, 915) * t.view.devicePixelRatio;
+        addTearDown(t.view.reset);
+      }
+
       final db = (await t.runAsync(memoryDb))!;
       addTearDown(db.db.close);
       native = FakeNative();
@@ -568,6 +575,8 @@ void main() {
           100,
           scrollable: find.byType(Scrollable).first,
         );
+        await t.ensureVisible(find.text(label));
+        await t.pumpAndSettle();
         await t.tap(find.text(label));
         await t.pumpAndSettle();
       }

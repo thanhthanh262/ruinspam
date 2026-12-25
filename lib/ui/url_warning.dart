@@ -100,7 +100,7 @@ class UrlWarningScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     SelectableText(
                       check.raw,
-                      style: const TextStyle(fontSize: 13, height: 1.4),
+                      style: const TextStyle(fontSize: 14, height: 1.4),
                     ),
                   ],
                 ),

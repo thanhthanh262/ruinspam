@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../app_state.dart';
+import '../data/app_db.dart';
 import '../models/phone.dart';
 import 'common.dart';
+import 'log_tab.dart';
 import 'theme.dart';
 
 class StatsScreen extends StatefulWidget {
@@ -34,6 +36,7 @@ class _StatsScreenState extends State<StatsScreen> {
       body: ListView(
         padding: pagePadding(context),
         children: [
+          _WeekCard(widget.state.log),
           SectionTitle(l.statsWeekly),
           card(
             FutureBuilder(
@@ -70,6 +73,46 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Số cuộc gọi bị chặn trong 7 ngày, tính cả hôm nay.
+class _WeekCard extends StatelessWidget {
+  const _WeekCard(this.log);
+  final List<BlockEntry> log;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final weekday = DateFormat.E(
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    final days = lastDays(log, DateTime.now());
+    final total = days.fold(0, (s, d) => s + d.$2);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            MergeSemantics(
+              child: Row(
+                children: [
+                  const IconBadge(Icons.bar_chart),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(context.l.weekTitle, style: t.titleSmall),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('$total', style: t.titleLarge),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            ColumnChart([for (final (d, n) in days) (weekday.format(d), n)]),
+          ],
+        ),
       ),
     );
   }
