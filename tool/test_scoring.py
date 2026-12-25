@@ -103,6 +103,22 @@ class TestTongHop(unittest.TestCase):
             scoring.tong_hop("0877123456", rs, NOW)["nhan"], "lua_dao"
         )
 
+    def test_dem_nguoi_chon_nhan_nhieu_nhat(self):
+        rs = [bao("a", nhan="lua_dao"), bao("b", nhan="lua_dao"),
+              bao("c", nhan="quang_cao"), bao("d", nhan="doi_no"),
+              bao("e", nhan="khac")]
+        r = scoring.tong_hop("0877123456", rs, NOW)
+        self.assertEqual((r["nhan"], r["cung_nhan"], r["nguoi_bao"]),
+                         ("lua_dao", 2, 5))
+
+    def test_lan_bao_gan_nhat_bo_qua_khieu_nai_va_loai(self):
+        rs = [bao(c, ngay=NOW - 9 * NGAY) for c in "abcde"]
+        rs += [bao("f", ngay=NOW - 5 * NGAY),
+               bao("g", phan_bien=True, nhan="khac"),
+               bao("h", phan_bien=True, nhan="giao_hang")]
+        self.assertEqual(scoring.tong_hop("0877123456", rs, NOW)["cap_nhat"],
+                         NOW - 5 * NGAY)
+
     def test_nhan_la_bi_quy_ve_khac(self):
         rs = [bao(c, nhan="bia-dat") for c in "abc"]
         self.assertEqual(scoring.tong_hop("0877123456", rs, NOW)["nhan"], "khac")
@@ -169,19 +185,68 @@ class TestLoai(unittest.TestCase):
             scoring.tong_hop(self.SO, rs + self.phieu("gh", "loai_khac"), NOW))
 
     def test_chi_tiet_khong_ra_kho_cong_khai(self):
-        rs = [bao(c, so="0877000001", chi_tiet="bi mat") for c in "abc"]
+        rs = [bao(c, so="0877000001", nhan="lua_dao", chi_tiet="bi mat")
+              for c in "abc"]
         rs += [{**b, "so": "0877000002", "chi_tiet": "bi mat"}
                for b in self.phieu("abc")]
         numbers, loai = community.dung_kho(rs, NOW)
-        self.assertEqual((len(numbers), len(loai)), (1, 1))
+        self.assertEqual((len(numbers), len(loai)), (1, 0))
         self.assertNotIn("bi mat", repr((numbers, loai)))
 
-    def test_dung_kho_tach_spam_va_loai(self):
-        rs = [bao(c, so="0877000001") for c in "abc"]
-        rs += [{**b, "so": "0877000002"} for b in self.phieu("abc")]
+    def test_chi_cong_bo_so_da_so_noi_lua_dao(self):
+        rs = []
+        for so, nhans in {
+            "0877000001": ["lua_dao"] * 3,
+            "0877000002": ["quang_cao"] * 6,
+            "0877000003": ["doi_no"] * 6,
+            "0877000004": ["khac"] * 6,
+            # Lừa đảo nhiều phiếu nhất nhưng chỉ đúng một nửa.
+            "0877000005": ["lua_dao"] * 3 + ["quang_cao"] * 2 + ["khac"],
+        }.items():
+            rs += [bao(str(i), so=so, nhan=n) for i, n in enumerate(nhans)]
+        rs += [{**b, "so": "0877000006"} for b in self.phieu("abc")]
         numbers, loai = community.dung_kho(rs, NOW)
         self.assertEqual([n["so"] for n in numbers], ["0877000001"])
-        self.assertEqual([n["so"] for n in loai], ["0877000002"])
+        self.assertEqual(loai, [])
+
+    def test_version_chi_tang_khi_noi_dung_doi(self):
+        kho = community.kho_moi(None, [], [])
+        self.assertEqual(kho["version"], 2)
+        self.assertIsNone(community.kho_moi(kho, [], []))
+        self.assertEqual(community.kho_moi(kho, [{"so": "1"}], [])["version"], 3)
+
+
+class TestKhieuNai(unittest.TestCase):
+    SO = "0877123456"
+
+    def khieu(self, tks, **kw):
+        return [bao(c, nhan="khac", phan_bien=True, so=self.SO, **kw)
+                for c in tks]
+
+    def bao3(self):
+        return [bao(c, so=self.SO) for c in "abc"]
+
+    def test_hai_nguoi_tung_nghe_may_thi_het_nhan(self):
+        mot = scoring.tong_hop(self.SO, self.bao3() + self.khieu("d"), NOW)
+        self.assertEqual(mot["diem"], 2.2)
+        self.assertEqual(mot["nguoi_bao"], 3)
+        self.assertIsNone(
+            scoring.tong_hop(self.SO, self.bao3() + self.khieu("de"), NOW))
+
+    def test_tai_khoan_moi_nhap_tay_kho_xoa_nhan(self):
+        """Kẻ gian lập 10 tài khoản mới để tự gỡ nhãn cho số của mình."""
+        rs = self.bao3() + self.khieu(
+            "defghijklm", nguon="nhap_tay", tai_khoan_tao=NOW)
+        self.assertIsNotNone(scoring.tong_hop(self.SO, rs, NOW))
+
+    def test_duyet_go_thi_bo_bao_cao_cu_nhung_van_tinh_bao_cao_moi(self):
+        go = {self.SO: NOW - NGAY}
+        cu = [{**b, "ngay": NOW - 2 * NGAY} for b in self.bao3()]
+        khac = bao("a", so="0877000001", ngay=NOW - 2 * NGAY)
+        self.assertEqual(community.bo_da_go(cu + [khac], go), [khac])
+        moi = [bao(c, so="+84877123456", nhan="lua_dao") for c in "abc"]
+        numbers, _ = community.dung_kho(community.bo_da_go(cu + moi, go), NOW)
+        self.assertEqual([n["so"] for n in numbers], [self.SO])
 
 
 class TestDanhSachLoai(unittest.TestCase):
