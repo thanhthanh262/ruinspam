@@ -44,7 +44,7 @@ Truecaller.
 | S4 | Kiểm tra liên kết lạ, hoàn toàn offline | Đã chạy (Android) |
 | S5 | Báo cáo spam của người dùng + chấm điểm tập trung | Đã chạy |
 | S6 | Hiển thị nhận diện lúc chuông đổ (cửa sổ nổi) | **Mới, chưa làm** |
-| S7 | Pro theo năm | **Thay cho `pro_lifetime`, chưa làm** |
+| S7 | Pro theo năm | Đã làm (Android), chưa thử mua thật trên Play |
 | S8 | Bản iOS | Chưa làm, phạm vi khác hẳn — xem `functional-ios.md` |
 | S9 | Quảng cáo ở bản miễn phí | **Mới, chưa làm** |
 | S11 | Tab Tra cứu số lạ: tra số, hướng dẫn, báo sai | Đợt 1 đã làm. Chiêu trò, mức bằng chứng, số mới bị báo: chưa |

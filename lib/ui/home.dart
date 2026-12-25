@@ -38,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (mounted) context.toast(context.l.proFailed);
       },
     );
+    _checkPro();
     _s.native.listen(
       onShared: _openShared,
       onUrl: _openUrl,
@@ -58,7 +59,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _s.resume();
+    if (state != AppLifecycleState.resumed) return;
+    _s.resume();
+    _checkPro();
+  }
+
+  /// Thuê bao có thể hết hạn, bị huỷ hoặc gia hạn lúc app không mở.
+  Future<void> _checkPro() async {
+    final store = widget.store;
+    if (store != null) await _s.syncPro(await store.active());
   }
 
   /// Văn bản được chia sẻ tới, hoặc đoạn chữ người dùng bôi đen rồi chọn app

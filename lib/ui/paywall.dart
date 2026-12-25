@@ -39,6 +39,15 @@ class _PaywallSheetState extends State<PaywallSheet> {
     }
   }
 
+  Future<void> _restore(ProStore store) async {
+    final active = await store.active();
+    await widget.state.syncPro(active);
+    if (!mounted || active == true) return;
+    context.toast(
+      active == null ? context.l.proUnavailable : context.l.proNone,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
@@ -59,9 +68,15 @@ class _PaywallSheetState extends State<PaywallSheet> {
               const SizedBox(height: 16),
               Text(l.proTitle, style: t.textTheme.headlineSmall),
               const SizedBox(height: 12),
-              if (widget.state.pro)
-                Text(l.proActive)
-              else ...[
+              if (widget.state.pro) ...[
+                Text(l.proActive),
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  onPressed: () =>
+                      widget.state.native.openUrl(ProStore.manageUrl),
+                  child: Text(l.proManage),
+                ),
+              ] else ...[
                 Text(l.proBody(AppState.freeRules, AppState.freePresets)),
                 const SizedBox(height: 24),
                 FutureBuilder(
@@ -81,8 +96,13 @@ class _PaywallSheetState extends State<PaywallSheet> {
                           onPressed: () => _run(() => store.buy(p)),
                           child: Text(l.proBuy(p.price)),
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l.proRenews(p.price),
+                          style: t.textTheme.bodySmall,
+                        ),
                         TextButton(
-                          onPressed: () => _run(store.restore),
+                          onPressed: () => _run(() => _restore(store)),
                           child: Text(l.proRestore),
                         ),
                       ],

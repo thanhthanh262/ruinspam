@@ -119,15 +119,15 @@ giới *mềm* — tệp nằm trên URL công khai. Chấp nhận có chủ ý:
 
 | Việc | Cách làm |
 |---|---|
-| Sản phẩm | Đổi `pro_lifetime` (non-consumable) sang **thuê bao năm** trên Play Console |
-| Kiểm trạng thái | `restorePurchases()` lúc mở app và định kỳ; Google Play là nguồn sự thật |
+| Sản phẩm | Gói thuê bao năm `pro_yearly` trên Play Console |
+| Kiểm trạng thái | `ProStore.active()` hỏi Google Play mỗi lần mở hoặc quay lại app; Play là nguồn sự thật |
 | Hết hạn | Khoá bộ số uy tín và chống giả mạo. **Không** xoá quy tắc người dùng đã tạo |
-| Vượt hạn mức sau khi hết hạn | Quy tắc thứ 4 trở đi chuyển sang tắt, không xoá |
-| Khôi phục | `restorePurchases()` thủ công trong Cài đặt |
+| Vượt hạn mức sau khi hết hạn | Quy tắc thứ 4 và bộ có sẵn thứ 2 trở đi chuyển sang tắt, không xoá; gia hạn thì bật lại |
+| Khôi phục | Nút ở màn Pro, cũng gọi `ProStore.active()` |
 
-Cờ `settings.pro` cục bộ **không còn đủ**: thuê bao cần biết còn hạn hay không, mà cờ không
-có ngày hết hạn. Phải lưu thêm thời điểm hết hạn và thời điểm kiểm lần cuối, và coi Play là
-nguồn sự thật chứ không phải SQLite.
+`settings.pro` chỉ là bản nhớ của câu trả lời gần nhất từ Play, kèm `settings.pro_checked` là lúc
+hỏi được. Play không cho app biết ngày hết hạn nếu không có server, nên app không lưu ngày đó:
+Play thôi trả về thuê bao là đã hết hạn. Không hỏi được Play quá 14 ngày thì khoá Pro.
 
 ## Quảng cáo và lý do mở app
 
@@ -160,7 +160,7 @@ Vì vậy **màn thống kê (BR-28) là điều kiện cần của chân quản
 |---|---|---|
 | Bộ dựng sẵn | `assets/presets.json`, 1 bộ nháp "nháy máy quốc tế", nạp vào `rules` để **chặn** | Thành bộ số uy tín, bảng riêng, để **nhận diện** |
 | Giới hạn miễn phí | 3 quy tắc, 1 bộ dựng sẵn | 2–3 quy tắc, tiền tố ≥ 3–4 chữ số, 0 bộ uy tín |
-| Pro | `pro_lifetime`, cờ cục bộ không hạn | Thuê bao năm, có ngày hết hạn, hỏi Play |
+| Pro | Thuê bao năm, hỏi Play mỗi lần mở app | Đã xong |
 | Hiển thị | Chỉ thông báo | Cửa sổ nổi, thông báo là dự phòng |
 | Chống giả mạo | Chưa có | Mới hoàn toàn, **ưu tiên cao nhất** |
 | Quảng cáo | Không có | Thêm ở màn quản lý, gỡ khi có Pro |

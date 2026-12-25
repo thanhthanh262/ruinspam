@@ -32,6 +32,67 @@ void main() {
     return s;
   }
 
+  group('Pro theo năm', () {
+    Future<AppState> proState() async {
+      final s = await start();
+      await s.unlockPro();
+      for (final p in ['0861', '0862', '0863', '0864', '0865']) {
+        await s.saveRule(rule(p, 6));
+      }
+      for (final p in s.presets.sets) {
+        await s.setPreset(p, true);
+      }
+      return s;
+    }
+
+    int on(AppState s) => s.rules.where((r) => r.batTat).length;
+
+    test('hết hạn thì tắt phần vượt mức, gia hạn thì bật lại', () async {
+      final s = await proState();
+      await s.syncPro(false);
+      expect((s.pro, s.rules.length, on(s)), (false, 5, 3));
+      expect(s.presets.sets.where(s.presetOn), hasLength(1));
+      expect(s.ruleFor('0888123456'), isNull);
+
+      final locked = s.rules.firstWhere((r) => !r.batTat);
+      await expectLater(
+        s.saveRule(locked.copyWith(batTat: true)),
+        throwsA(isA<ProRequired>()),
+      );
+      // Tắt một quy tắc khác thì có chỗ để bật quy tắc này.
+      final first = s.rules.firstWhere((r) => r.batTat);
+      await s.saveRule(first.copyWith(batTat: false));
+      await s.saveRule(locked.copyWith(batTat: true));
+      expect(on(s), 3);
+
+      await s.syncPro(true);
+      expect((s.pro, on(s)), (true, 4));
+      expect(s.presets.sets.where(s.presetOn), hasLength(2));
+      expect(s.ruleFor('0888123456'), isNotNull);
+    });
+
+    test('không hỏi được Play thì giữ Pro tối đa 14 ngày', () async {
+      final s = await proState();
+      await s.syncPro(null);
+      expect(s.pro, isTrue);
+      final old = DateTime.now().subtract(const Duration(days: 15));
+      await db.setSetting('pro_checked', '${old.millisecondsSinceEpoch}');
+      await s.syncPro(null);
+      expect(s.pro, isFalse);
+    });
+
+    test('bản miễn phí có nhiều quy tắc từ bản cũ không bị đụng tới', () async {
+      native.old = (true, ['0861', '0862', '0863', '0864']);
+      final s = await start();
+      await s.syncPro(false);
+      expect(on(s), 4);
+      final r = s.rules.first;
+      await s.saveRule(r.copyWith(batTat: false));
+      await s.saveRule(r.copyWith(batTat: true));
+      expect(on(s), 4);
+    });
+  });
+
   group('SQLite', () {
     test('thêm, sửa, xoá quy tắc', () async {
       final id = await db.saveRule(rule('0868', 6));

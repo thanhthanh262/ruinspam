@@ -143,11 +143,12 @@ truyền, **không** chống việc chính kho phát hành bị đầu độc �
 
 | # | Bước | Kiểm quyền | Tác dụng phụ |
 |---|---|---|---|
-| 1 | `queryProductDetails({'pro_lifetime'})` | Google Play | — |
+| 1 | `queryProductDetails({'pro_yearly'})` | Google Play | — |
 | 2 | `buyNonConsumable` | Google Play xử lý thanh toán | Tính tiền |
 | 3 | `purchaseStream` báo `purchased`/`restored` | **Không xác minh biên nhận** | Gọi `onPro()` |
-| 4 | `unlockPro()` ghi `settings.pro = '1'` | Không | Ghi SQLite cục bộ |
+| 4 | `unlockPro()` ghi `settings.pro = '1'` | Không | Ghi SQLite cục bộ, bật lại phần đã tắt khi hết hạn |
 | 5 | `completePurchase(p)` | Bắt buộc, nếu không Google hoàn tiền sau 3 ngày | — |
+| 6 | Mỗi lần mở app: `ProStore.active()` rồi `syncPro()` | Hỏi Google Play | Hết hạn thì tắt phần vượt mức miễn phí |
 
 **Đây là rủi ro R1.** Không có server nào xác minh biên nhận, và trạng thái Pro chỉ là một
 dòng trong SQLite. Giới hạn bản miễn phí (3 quy tắc, 1 bộ dựng sẵn) được thực thi hoàn toàn

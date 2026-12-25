@@ -29,5 +29,5 @@ Repo là app Kotlin thuần (361 dòng): một màn hình, lưu bằng SharedPre
 - Thời gian khởi động trên máy thật.
 
 ## Giới hạn đã biết
-- Pro lưu trên máy và không tự khoá lại sau khi hoàn tiền.
+- Pro hỏi Google Play mỗi lần mở app và tự khoá khi hết hạn hoặc hoàn tiền. Không hỏi được Play thì giữ Pro thêm tối đa 14 ngày. Không có server xác minh biên nhận.
 - Thông báo gợi ý hiện ngay lúc có cuộc gọi đến, vì Android không báo cho app loại này khi cuộc gọi kết thúc.

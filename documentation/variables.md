@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | `firebaseApiKey` | `AIzaSyCaTG2mjAcfJZqKm4YiKg0awff0roYd158` | `lib/services/auth.dart` | Client | Chỉ cho biết gọi vào project nào. Quyền đọc ghi do `firestore.rules` quyết định. Nằm sẵn trong mọi APK — coi là bí mật là hiểu sai mô hình. |
 | `firebaseProjectId` | `ruinspam` | `lib/services/report.dart` | Client | Như trên. Không phải project number. |
-| `productId` | `pro_lifetime` | `lib/services/store.dart` | Client | Phải trùng Play Console |
+| `productId` | `pro_yearly` | `lib/services/store.dart` | Client | Phải trùng Play Console |
 | `manifestUrl` | `https://ruinspam.web.app/...` | `community.dart`, `presets.dart` | Client | Nội dung công khai, toàn vẹn kiểm bằng SHA-256 |
 
 Nếu `firebaseApiKey` để trống, app báo "tính năng tài khoản chưa bật" và vẫn chặn cuộc gọi
@@ -43,7 +43,7 @@ Keystore và service account JSON nằm ngoài repo, tại `C:\Users\thanh.ptt\K
 | Khoá / bảng | Nội dung | Nhạy cảm | Bảo vệ |
 |---|---|---|---|
 | `settings.session` | JSON `{email, refresh}` — **refresh token** | **Có** | Chỉ `android:allowBackup="false"`. **Không mã hoá** — xem R2 |
-| `settings.pro` | `'1'` nếu đã mua | Không | Không — xem R1 |
+| `settings.pro`, `pro_checked`, `pro_off` | Pro còn hiệu lực, lúc hỏi Play gần nhất, những gì bị tắt vì hết Pro | Không | Không — xem R1 |
 | `block_log`, `seen_log` | Số điện thoại + thời điểm. `seen_log` giữ 50 dòng gần nhất | **Có** | Không rời máy. Nằm trong sao lưu thủ công của người dùng (`lib/data/backup.dart`) |
 | `whitelist` | Số người dùng tự thêm | **Có** | Như trên |
 | `callers` | Tên và loại người dùng tự ghi cho một số | **Có** | Như trên. Tên không có đường gửi đi |

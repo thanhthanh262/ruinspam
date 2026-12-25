@@ -34,6 +34,9 @@ class AppState extends ChangeNotifier {
   static const freeRules = 3;
   static const freePresets = 1;
 
+  /// Không hỏi được Google Play quá lâu thì coi như Pro đã hết hạn.
+  static const proOffline = Duration(days: 14);
+
   final AppDb db;
   final Native native;
   final PresetRepository presetRepo;
@@ -314,7 +317,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> saveRule(Rule r) async {
-    if (r.id == null && !canAddRule) throw ProRequired();
+    if (r.id == null && !canAddRule || _overFree(r)) throw ProRequired();
     await db.saveRule(r);
     await _reload();
   }
@@ -364,7 +367,70 @@ class AppState extends ChangeNotifier {
   Future<void> setEnabled(bool v) => _set('enabled', v);
   Future<void> setSkipCallLog(bool v) => _set('skip_call_log', v);
   Future<void> finishOnboarding() => _set('onboarded', true);
-  Future<void> unlockPro() => _set('pro', true);
+
+  /// Ghi nhận thuê bao còn hiệu lực. Bật lại những gì [_lockPro] đã tắt.
+  Future<void> unlockPro() async {
+    await db.setSetting('pro_checked', '${_now()}');
+    if (pro) return;
+    final off = _proOff;
+    for (final r in _all.where((r) => off.contains('${r.id}'))) {
+      await db.saveRule(r.copyWith(batTat: true));
+    }
+    for (final s in presets.sets.where((s) => off.contains(_key(s)))) {
+      await db.replaceSource(s.source, s.rules);
+      await db.setSetting(_key(s), '${presets.version}');
+    }
+    await db.setSetting('pro_off', '');
+    await _set('pro', true);
+  }
+
+  /// Khớp trạng thái Pro với Google Play. [active] là null khi không hỏi được
+  /// Play: giữ nguyên Pro tối đa [proOffline] kể từ lần hỏi được gần nhất.
+  Future<void> syncPro(bool? active) async {
+    if (active == true) return unlockPro();
+    if (!pro) return;
+    if (active == null) {
+      final last = int.tryParse((await db.settings())['pro_checked'] ?? '');
+      if (last == null) {
+        await db.setSetting('pro_checked', '${_now()}');
+        return;
+      }
+      if (_now() - last < proOffline.inMilliseconds) return;
+    }
+    await _lockPro();
+  }
+
+  /// Hết Pro: tắt phần vượt mức miễn phí chứ không xoá, và nhớ lại để bật khi
+  /// người dùng gia hạn.
+  Future<void> _lockPro() async {
+    final rulesOff = rules.where((r) => r.batTat).skip(freeRules).toList();
+    final presetsOff = presets.sets.where(presetOn).skip(freePresets).toList();
+    final off = [
+      for (final r in rulesOff) '${r.id}',
+      for (final s in presetsOff) _key(s),
+    ];
+    for (final r in rulesOff) {
+      await db.saveRule(r.copyWith(batTat: false));
+    }
+    for (final s in presetsOff) {
+      await db.replaceSource(s.source, const []);
+      await db.setSetting(_key(s), '0');
+    }
+    await db.setSetting('pro_off', off.join(','));
+    await _set('pro', false);
+  }
+
+  Set<String> get _proOff => (_settings['pro_off'] ?? '').split(',').toSet();
+
+  /// Quy tắc bị tắt vì hết Pro chỉ bật lại được khi còn chỗ miễn phí. Không áp
+  /// cho quy tắc khác: người nâng cấp từ bản cũ có thể đang có nhiều hơn mức đó.
+  bool _overFree(Rule r) =>
+      !pro &&
+      r.batTat &&
+      _proOff.contains('${r.id}') &&
+      rules.where((e) => e.batTat && e.id != r.id).length >= freeRules;
+
+  int _now() => DateTime.now().millisecondsSinceEpoch;
 
   /// false nếu người dùng từ chối quyền thông báo.
   Future<bool> setSuggest(bool v) async {
