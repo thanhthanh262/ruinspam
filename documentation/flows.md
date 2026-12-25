@@ -125,7 +125,7 @@ Kho cộng đồng đi đường khác: `CommunityRepository` đọc `kho/cong_d
 
 | # | Bước | Kiểm | Tác dụng phụ |
 |---|---|---|---|
-| 1 | `GET manifest.json` từ GitHub Pages | HTTPS; kiểm `version` là int, `sha256` là string | — |
+| 1 | `GET manifest.json` từ Firebase Hosting | HTTPS; kiểm `version` là int, `sha256` là string | — |
 | 2 | Bỏ qua nếu `version <= current` | — | — |
 | 3 | `GET` file dữ liệu | **Đối chiếu SHA-256 với manifest** | — |
 | 4 | Kiểm schema và `version` khớp manifest | Ném `FormatException` nếu lệch | — |

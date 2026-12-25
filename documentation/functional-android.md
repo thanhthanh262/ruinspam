@@ -107,7 +107,7 @@ cho đỏ và để thực thi BR-07 (không bao giờ chặn số uy tín).
 
 ## Phân phối bộ số uy tín
 
-Dùng lại nguyên khuôn đã có của bộ dựng sẵn và kho cộng đồng: JSON trên GitHub Pages,
+Dùng lại nguyên khuôn đã có của bộ dựng sẵn và kho cộng đồng: JSON trên Firebase Hosting,
 `manifest.json` mang version + SHA-256, app đối chiếu băm rồi mới ghi cache, nạp vào SQLite.
 Lý do dùng lại: khuôn này đã được kiểm chứng, giữ chi phí bằng không (C1), và service Kotlin
 chỉ đọc được SQLite lúc có cuộc gọi nên mọi thứ buộc phải tải sẵn từ trước.

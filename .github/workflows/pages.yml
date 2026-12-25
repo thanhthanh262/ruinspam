@@ -1,4 +1,5 @@
-# Đưa thư mục site/ (bộ đầu số, chính sách) lên GitHub Pages.
+# Đưa thư mục site/ lên GitHub Pages cho các bản app cũ. Bản mới dùng hosting.yml.
+# Repo chuyển sang private thì xoá file này.
 # Cần bật một lần: Settings > Pages > Source: GitHub Actions.
 name: Pages
 on:

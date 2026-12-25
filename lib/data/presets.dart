@@ -57,7 +57,7 @@ class PresetFile {
   }
 }
 
-/// Bộ đầu số dựng sẵn: kèm trong app, cập nhật qua GitHub Pages, cache trên máy.
+/// Bộ đầu số dựng sẵn: kèm trong app, cập nhật qua Firebase Hosting, cache trên máy.
 class PresetRepository {
   PresetRepository({
     required this.cacheDir,

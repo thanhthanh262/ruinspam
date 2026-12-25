@@ -2,7 +2,7 @@
 
 ## Đây không phải SPA
 
-`site/` là các file HTML tĩnh, viết tay, đẩy lên GitHub Pages. Không có JavaScript dựng nội
+`site/` là các file HTML tĩnh, viết tay, đẩy lên Firebase Hosting. Không có JavaScript dựng nội
 dung, không có prerender, không có edge function, không có phân luồng bot và người. Mọi thứ
 bot thấy đúng bằng thứ người thấy. Đó là lý do phần lớn rủi ro SEO của ứng dụng hiện đại
 không áp dụng ở đây.

@@ -7,7 +7,7 @@
 | `firebaseApiKey` | `AIzaSyCaTG2mjAcfJZqKm4YiKg0awff0roYd158` | `lib/services/auth.dart` | Client | Chỉ cho biết gọi vào project nào. Quyền đọc ghi do `firestore.rules` quyết định. Nằm sẵn trong mọi APK — coi là bí mật là hiểu sai mô hình. |
 | `firebaseProjectId` | `ruinspam` | `lib/services/report.dart` | Client | Như trên. Không phải project number. |
 | `productId` | `pro_lifetime` | `lib/services/store.dart` | Client | Phải trùng Play Console |
-| `manifestUrl` | `https://thanhthanh262.github.io/ruinspam/...` | `community.dart`, `presets.dart` | Client | Nội dung công khai, toàn vẹn kiểm bằng SHA-256 |
+| `manifestUrl` | `https://ruinspam.web.app/...` | `community.dart`, `presets.dart` | Client | Nội dung công khai, toàn vẹn kiểm bằng SHA-256 |
 
 Nếu `firebaseApiKey` để trống, app báo "tính năng tài khoản chưa bật" và vẫn chặn cuộc gọi
 bình thường. Tính năng tài khoản là tuỳ chọn, không phải điều kiện.

@@ -5,7 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 /// Nơi app tải mọi dữ liệu dùng chung, mỗi kho một thư mục có manifest.json.
-final pagesRoot = Uri.parse('https://thanhthanh262.github.io/ruinspam/');
+final pagesRoot = Uri.parse('https://ruinspam.web.app/');
 
 /// Tải [path] (ví dụ `to-chuc/to-chuc.json`) nếu manifest cùng thư mục có
 /// version cao hơn [current], ngược lại trả null. Chỉ ghi [cache] khi SHA-256
