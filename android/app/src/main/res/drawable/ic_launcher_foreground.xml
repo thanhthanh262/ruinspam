@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Chữ R ôm khiên. Các lớp tối bên dưới tạo độ dày. -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7" android:translateX="1.54" android:translateY="2.1">
+        <path android:pathData="M59 64L71 78" android:strokeColor="#02262A" android:strokeWidth="13" android:strokeLineCap="round" />
+        <path android:pathData="M33 31a6 6 0 0 1 6-6H56a20 20 0 0 1 0 40H46V78a6.500 6.500 0 0 1-13 0ZM56 34c3 2 6 2.900 9.300 3 .4 9.500-2.600 15.500-9.300 19.300-6.700-3.800-9.700-9.800-9.300-19.300C50 36.900 53 36 56 34Z" android:fillType="evenOdd" android:fillColor="#02262A" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7" android:translateX="1.155" android:translateY="1.575">
+        <path android:pathData="M59 64L71 78" android:strokeColor="#02262A" android:strokeWidth="13" android:strokeLineCap="round" />
+        <path android:pathData="M33 31a6 6 0 0 1 6-6H56a20 20 0 0 1 0 40H46V78a6.500 6.500 0 0 1-13 0ZM56 34c3 2 6 2.900 9.300 3 .4 9.500-2.600 15.500-9.300 19.300-6.700-3.800-9.700-9.800-9.300-19.300C50 36.900 53 36 56 34Z" android:fillType="evenOdd" android:fillColor="#02262A" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7" android:translateX="0.77" android:translateY="1.05">
+        <path android:pathData="M59 64L71 78" android:strokeColor="#02262A" android:strokeWidth="13" android:strokeLineCap="round" />
+        <path android:pathData="M33 31a6 6 0 0 1 6-6H56a20 20 0 0 1 0 40H46V78a6.500 6.500 0 0 1-13 0ZM56 34c3 2 6 2.900 9.300 3 .4 9.500-2.600 15.500-9.300 19.300-6.700-3.800-9.700-9.800-9.300-19.300C50 36.900 53 36 56 34Z" android:fillType="evenOdd" android:fillColor="#02262A" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7" android:translateX="0.385" android:translateY="0.525">
+        <path android:pathData="M59 64L71 78" android:strokeColor="#02262A" android:strokeWidth="13" android:strokeLineCap="round" />
+        <path android:pathData="M33 31a6 6 0 0 1 6-6H56a20 20 0 0 1 0 40H46V78a6.500 6.500 0 0 1-13 0ZM56 34c3 2 6 2.900 9.300 3 .4 9.500-2.600 15.500-9.300 19.300-6.700-3.800-9.700-9.800-9.300-19.300C50 36.900 53 36 56 34Z" android:fillType="evenOdd" android:fillColor="#02262A" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7" android:translateX="0" android:translateY="0">
+        <path android:pathData="M59 64L71 78" android:strokeWidth="13" android:strokeLineCap="round"><aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="30" android:startY="22" android:endX="74" android:endY="86" android:startColor="#D8FBFF" android:endColor="#7FDDEA" /></aapt:attr></path>
+        <path android:pathData="M33 31a6 6 0 0 1 6-6H56a20 20 0 0 1 0 40H46V78a6.500 6.500 0 0 1-13 0ZM56 34c3 2 6 2.900 9.300 3 .4 9.500-2.600 15.500-9.300 19.300-6.700-3.800-9.700-9.800-9.300-19.300C50 36.900 53 36 56 34Z" android:fillType="evenOdd"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="30" android:startY="22" android:endX="74" android:endY="86" android:startColor="#FFFFFF" android:endColor="#CFE8E1" /></aapt:attr></path>
+    </group>
+</vector>
