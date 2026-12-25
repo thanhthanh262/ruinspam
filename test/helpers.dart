@@ -15,6 +15,7 @@ class FakeNative implements Native {
   void Function()? onNumber;
   String? url;
   String? opened;
+  bool canOpenUrl = true;
   String? number;
   bool overlay = false;
 
@@ -70,7 +71,7 @@ class FakeNative implements Native {
   @override
   Future<bool> openUrl(String url) async {
     opened = url;
-    return true;
+    return canOpenUrl;
   }
 
   @override

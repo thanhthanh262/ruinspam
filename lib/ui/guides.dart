@@ -1,0 +1,215 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'common.dart';
+import 'theme.dart';
+
+/// Bài viết có sẵn trong app để đọc được khi mất mạng.
+class Guide {
+  const Guide({
+    required this.icon,
+    required this.title,
+    required this.intro,
+    required this.sections,
+  });
+  final IconData icon;
+  final String title;
+  final String intro;
+  final List<(String, List<String>)> sections;
+}
+
+const _baoCao =
+    'Gọi 156 để phản ánh cuộc gọi rác hoặc nghi lừa đảo, rồi báo số trong app.';
+
+const guides = [
+  Guide(
+    icon: Icons.local_police_outlined,
+    title: 'Giả danh công an, toà án',
+    intro:
+        'Người gọi nói bạn liên quan tới một vụ án rồi bắt chuyển tiền hoặc '
+        'cài app. Cơ quan công an không điều tra và không thu tiền qua điện '
+        'thoại.',
+    sections: [
+      (
+        'Dấu hiệu',
+        [
+          'Doạ bắt, doạ khoá tài khoản nếu không làm ngay.',
+          'Bắt giữ bí mật, không cho kể với người nhà.',
+          'Đòi gọi video, gửi ảnh căn cước, cài app lạ.',
+          'Đòi chuyển tiền vào "tài khoản tạm giữ" để xác minh.',
+        ],
+      ),
+      (
+        'Làm gì',
+        [
+          'Cúp máy. Không cần giải thích.',
+          'Kể ngay cho một người thân.',
+          'Muốn kiểm tra thì tới công an phường, xã nơi bạn ở.',
+          _baoCao,
+        ],
+      ),
+    ],
+  ),
+  Guide(
+    icon: Icons.account_balance_outlined,
+    title: 'Giả danh ngân hàng',
+    intro:
+        'Người gọi báo tài khoản có giao dịch lạ hoặc sắp bị khoá để lấy mã '
+        'OTP. Nhân viên ngân hàng không hỏi OTP, mật khẩu hay mã PIN.',
+    sections: [
+      (
+        'Dấu hiệu',
+        [
+          'Hỏi mã OTP, mật khẩu, số thẻ hoặc mã sau thẻ.',
+          'Gửi link để "xác thực" hay "nâng hạn mức".',
+          'Giục làm ngay trong vài phút.',
+          'Số hiển thị giống tổng đài thật. Số này có thể bị làm giả.',
+        ],
+      ),
+      (
+        'Làm gì',
+        [
+          'Cúp máy, không bấm link.',
+          'Tự gọi lại số in trên thẻ hoặc trong app ngân hàng.',
+          'Đã đọc OTP thì khoá thẻ, khoá tài khoản ngay trong app.',
+          _baoCao,
+        ],
+      ),
+    ],
+  ),
+  Guide(
+    icon: Icons.local_shipping_outlined,
+    title: 'Giả danh shipper',
+    intro:
+        'Người gọi nói đã giao hàng và xin chuyển khoản, sau đó báo nhầm tài '
+        'khoản để dụ bạn bấm link huỷ.',
+    sections: [
+      (
+        'Dấu hiệu',
+        [
+          'Bạn không nhớ có đơn hàng nào.',
+          'Xin chuyển khoản khi bạn chưa cầm hàng.',
+          'Báo chuyển nhầm nên bạn "bị đăng ký hội viên", phải huỷ qua link.',
+        ],
+      ),
+      (
+        'Làm gì',
+        [
+          'Mở app mua hàng để xem đơn và số tiền.',
+          'Chỉ trả tiền khi đã nhận hàng.',
+          'Không bấm link huỷ và không gọi số "chăm sóc khách hàng" họ gửi.',
+          _baoCao,
+        ],
+      ),
+    ],
+  ),
+  Guide(
+    icon: Icons.gpp_maybe_outlined,
+    title: 'Đã lỡ lộ thông tin hoặc chuyển tiền',
+    intro: 'Làm càng sớm càng tốt, theo đúng thứ tự dưới đây.',
+    sections: [
+      (
+        'Làm gì',
+        [
+          'Gọi ngân hàng qua số trên thẻ, xin khoá tài khoản và báo giao dịch '
+              'lừa đảo.',
+          'Đổi mật khẩu ngân hàng, email và Zalo trên một máy khác.',
+          'Đã cài app lạ thì tắt mạng trên máy đó, đừng mở app ngân hàng.',
+          'Lưu lại số gọi, tin nhắn, biên lai chuyển tiền.',
+          'Mang bằng chứng tới công an phường, xã để trình báo.',
+          'Báo người thân để họ không bị mượn tiền dưới tên bạn.',
+        ],
+      ),
+      (
+        'Coi chừng bị lừa lần hai',
+        ['Ai hứa lấy lại tiền rồi thu phí trước đều là lừa đảo.'],
+      ),
+    ],
+  ),
+  Guide(
+    icon: Icons.phone_missed_outlined,
+    title: 'Nhá máy hoặc gọi mà im lặng',
+    intro:
+        'Có thể là máy gọi tự động dò xem số nào còn dùng, hoặc dụ bạn gọi '
+        'lại một số tính cước cao. Cũng có khi chỉ là sóng kém.',
+    sections: [
+      (
+        'Làm gì',
+        [
+          'Không gọi lại số lạ, nhất là số nước ngoài bắt đầu bằng dấu +.',
+          'Người cần gặp bạn thật sẽ gọi lại hoặc nhắn tin.',
+          'Nghe máy mà im lặng thì cúp, không cần nói gì.',
+          'Bị gọi nhiều lần thì chặn số hoặc chặn cả đầu số.',
+        ],
+      ),
+    ],
+  ),
+];
+
+/// Phải khớp functions/scoring.py. Đổi ngưỡng ở đó thì sửa ở đây.
+const howItWorks = Guide(
+  icon: Icons.info_outline,
+  title: 'RuinSpam tính số bị báo thế nào',
+  intro:
+      'Kết quả là thông tin tham khảo từ người dùng và từ nguồn công khai, '
+      'không phải kết luận về chủ số.',
+  sections: [
+    (
+      'Khi nào một số bị gắn cảnh báo',
+      [
+        'Có ít nhất 3 tài khoản khác nhau báo số đó.',
+        'Báo từ cuộc gọi thật nặng hơn báo bằng cách nhập tay.',
+        'Báo cáo cũ nhẹ dần, sau 90 ngày chỉ còn một nửa.',
+        'Người khác báo "không phải spam" thì điểm giảm.',
+      ],
+    ),
+    (
+      'App làm gì với số đó',
+      [
+        'Chỉ cảnh báo. App không tự chặn số nào vì người khác báo.',
+        'Tên tổ chức đã có nguồn luôn đứng trước số lượt báo.',
+        'Số chưa có thông tin không có nghĩa là an toàn.',
+      ],
+    ),
+    (
+      'Riêng tư',
+      [
+        'Tra số chạy ngay trên máy, số bạn nhập không gửi đi đâu.',
+        'App không biết chủ số là ai.',
+      ],
+    ),
+  ],
+);
+
+Future<void> openGuide(BuildContext context, Guide guide) =>
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => GuideScreen(guide)),
+    );
+
+class GuideScreen extends StatelessWidget {
+  const GuideScreen(this.guide, {super.key});
+  final Guide guide;
+
+  @override
+  Widget build(BuildContext context) => AppPage(
+    title: context.l.lookupGuide,
+    body: ListView(
+      padding: pagePadding(context),
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            guide.title,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(guide.intro),
+        for (final (title, lines) in guide.sections) ...[
+          SectionTitle(title),
+          TileGroup([for (final line in lines) ListTile(title: Text(line))]),
+        ],
+      ],
+    ),
+  );
+}

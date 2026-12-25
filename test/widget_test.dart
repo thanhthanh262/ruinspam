@@ -290,7 +290,13 @@ void main() {
         await state.resume();
       });
       await t.pumpAndSettle();
-      for (final tab in ['Quy tắc', 'Bộ có sẵn', 'Nhật ký', 'Cài đặt']) {
+      for (final tab in [
+        'Quy tắc',
+        'Tra cứu',
+        'Bộ có sẵn',
+        'Nhật ký',
+        'Cài đặt',
+      ]) {
         await tap(
           t,
           find.descendant(of: find.byType(PillNav), matching: find.text(tab)),

@@ -141,6 +141,14 @@ class MainActivity : FlutterActivity() {
      */
     private fun openUrl(url: String?): Boolean {
         val uri = url?.let { Uri.parse(it) } ?: return false
+        if (uri.scheme == "mailto") {
+            return try {
+                startActivity(Intent(Intent.ACTION_SENDTO, uri))
+                true
+            } catch (e: android.content.ActivityNotFoundException) {
+                false
+            }
+        }
         if (uri.scheme != "http" && uri.scheme != "https") return false
         val view = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
         val chooser = Intent.createChooser(view, null).putExtra(

@@ -10,20 +10,13 @@ import '../models/phone.dart';
 import '../models/trang_trang.dart';
 import '../services/store.dart';
 import 'common.dart';
+import 'guides.dart';
 import 'report_screen.dart';
 import 'rule_edit.dart';
 import 'theme.dart';
 
-Future<void> openLookup(
-  BuildContext context,
-  AppState state,
-  ProStore? store,
-) => Navigator.push<void>(
-  context,
-  MaterialPageRoute(
-    builder: (_) => LookupScreen(state: state, store: store),
-  ),
-);
+/// Nơi nhận yêu cầu báo sai và gỡ số, hiện công khai trong app.
+const contactEmail = 'luclethanh38@gmail.com';
 
 /// "2025-07-14" -> "14/07/2025", null nếu không phải ngày đầy đủ.
 String? _day(String iso) {
@@ -50,16 +43,16 @@ typedef _Result = ({
 });
 
 /// Tra một số trong mọi dữ liệu đã có trên máy. Không gửi số đi đâu.
-class LookupScreen extends StatefulWidget {
-  const LookupScreen({super.key, required this.state, this.store});
+class LookupTab extends StatefulWidget {
+  const LookupTab({super.key, required this.state, this.store});
   final AppState state;
   final ProStore? store;
 
   @override
-  State<LookupScreen> createState() => _LookupScreenState();
+  State<LookupTab> createState() => _LookupTabState();
 }
 
-class _LookupScreenState extends State<LookupScreen> {
+class _LookupTabState extends State<LookupTab> {
   final _text = TextEditingController();
 
   /// Kết quả đang hiện, null khi chưa tra hoặc đang sửa số.
@@ -101,62 +94,105 @@ class _LookupScreenState extends State<LookupScreen> {
     if (!ok && mounted) context.toast(context.l.errorGeneric);
   }
 
+  /// Mở app email với thư soạn sẵn. Không có app email thì vẫn cho người dùng
+  /// thấy địa chỉ để tự gửi.
+  Future<void> _dispute(String so) async {
+    final l = context.l;
+    final uri = Uri(
+      scheme: 'mailto',
+      path: contactEmail,
+      query:
+          'subject=${Uri.encodeComponent(l.lookupDisputeSubject(so))}'
+          '&body=${Uri.encodeComponent(l.lookupDisputeBody)}',
+    );
+    final ok = await state.native.openUrl('$uri');
+    if (!ok && mounted) context.toast(l.lookupDisputeNoApp(contactEmail));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    return AppPage(
-      title: l.lookupTitle,
-      body: ListenableBuilder(
-        listenable: state,
-        builder: (context, _) => ListView(
-          padding: pagePadding(context),
-          children: [
-            TextField(
-              controller: _text,
-              autofocus: true,
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                labelText: l.lookupHint,
-                suffixIcon: IconButton(
-                  tooltip: l.lookupTitle,
-                  icon: const Icon(Icons.search),
-                  onPressed: _search,
-                ),
-              ),
-              onSubmitted: (_) => _search(),
-              // Không để kết quả của số cũ nằm dưới số mới.
-              onChanged: (_) => setState(() => _result = null),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-              child: Text(
-                l.lookupPrivacy,
-                style: Theme.of(context).textTheme.bodySmall,
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => ListView(
+        padding: pagePadding(context),
+        children: [
+          TextField(
+            controller: _text,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              labelText: l.lookupHint,
+              suffixIcon: IconButton(
+                tooltip: l.lookupTitle,
+                icon: const Icon(Icons.search),
+                onPressed: _search,
               ),
             ),
-            if (state.orgs.version == 0) ...[
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  title: Text(l.lookupNoOrgs),
-                  trailing: TextButton(
-                    onPressed: () async {
-                      final ok = await state.updateOrgs();
-                      if (!ok && context.mounted) {
-                        context.toast(l.authNetwork);
-                      }
-                    },
-                    child: Text(l.lookupReload),
-                  ),
+            onSubmitted: (_) => _search(),
+            // Không để kết quả của số cũ nằm dưới số mới.
+            onChanged: (_) => setState(() => _result = null),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              l.lookupPrivacy,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          if (state.orgs.version == 0) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                title: Text(l.lookupNoOrgs),
+                trailing: TextButton(
+                  onPressed: () async {
+                    final ok = await state.updateOrgs();
+                    if (!ok && context.mounted) {
+                      context.toast(l.authNetwork);
+                    }
+                  },
+                  child: Text(l.lookupReload),
                 ),
               ),
-            ],
-            if (_result case final r?) ..._show(context, r),
+            ),
           ],
-        ),
+          if (_result case final r?)
+            ..._show(context, r)
+          else
+            ..._help(context),
+        ],
       ),
     );
+  }
+
+  /// Lúc chưa tra số nào.
+  List<Widget> _help(BuildContext context) {
+    final l = context.l;
+    Widget guide(Guide g) => ListTile(
+      leading: IconBadge(g.icon),
+      title: Text(g.title),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => openGuide(context, g),
+    );
+    return [
+      SectionTitle(l.lookupNow),
+      TileGroup([
+        for (final (i, tip) in [
+          l.lookupTipOtp,
+          l.lookupTipSave,
+          l.lookupTipCheck,
+        ].indexed)
+          ListTile(
+            leading: CircleAvatar(child: Text('${i + 1}')),
+            title: Text(tip),
+          ),
+      ]),
+      SectionTitle(l.lookupGuides),
+      TileGroup([for (final g in guides) guide(g)]),
+      const SizedBox(height: 12),
+      Card(child: guide(howItWorks)),
+    ];
   }
 
   List<Widget> _show(BuildContext context, _Result r) {
@@ -224,12 +260,23 @@ class _LookupScreenState extends State<LookupScreen> {
         ),
         const SizedBox(height: 12),
       ],
-      if (r.spam case final s?) ...[
-        _Warning(title: l.communitySpam(s.soNguoiBao, kindLabel(l, s.nhan))),
-        const SizedBox(height: 12),
-      ],
+      // Tên tổ chức có nguồn đứng trước số lượt báo: tổng đài thật cũng hay bị
+      // báo nhầm, và kẻ gian giả được số hiển thị.
       if (org != null) ...[
         _OrgCard(org, onSource: () => _open(org.link)),
+        const SizedBox(height: 12),
+        if (r.spam != null || tt != null) ...[
+          Card(
+            child: ListTile(
+              leading: const IconBadge(Icons.forum_outlined),
+              title: Text(l.lookupOrgReported),
+              subtitle: Text(l.lookupOrgReportedBody),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ] else if (r.spam case final s?) ...[
+        _Warning(title: l.communitySpam(s.soNguoiBao, kindLabel(l, s.nhan))),
         const SizedBox(height: 12),
       ],
       if (r.kind case final k?) ...[
@@ -241,7 +288,7 @@ class _LookupScreenState extends State<LookupScreen> {
         ),
         const SizedBox(height: 12),
       ],
-      if (tt != null) ...[
+      if (tt != null && org == null) ...[
         Card(
           child: ListTile(
             leading: const IconBadge(Icons.flag_outlined),
@@ -277,6 +324,8 @@ class _LookupScreenState extends State<LookupScreen> {
           child: Text(l.lookupBlock),
         ),
       ],
+      const SizedBox(height: 12),
+      TextButton(onPressed: () => _dispute(so), child: Text(l.lookupDispute)),
     ];
   }
 }

@@ -47,6 +47,7 @@ Truecaller.
 | S7 | Pro theo năm | **Thay cho `pro_lifetime`, chưa làm** |
 | S8 | Bản iOS | Chưa làm, phạm vi khác hẳn — xem `functional-ios.md` |
 | S9 | Quảng cáo ở bản miễn phí | **Mới, chưa làm** |
+| S11 | Tab Tra cứu số lạ: tra số, hướng dẫn, báo sai | Đợt 1 đã làm. Chiêu trò, mức bằng chứng, số mới bị báo: chưa |
 | S10 | Màn thống kê liên lạc | **Mới, chưa làm** — điều kiện cần để S9 có doanh thu |
 
 **Ngoài phạm vi**
@@ -181,6 +182,18 @@ lượt hiển thị quảng cáo, bất kể đặt ở đâu. Truecaller kiế
 thay thế trình quay số và được mở mỗi ngày. Thống kê là cách rẻ nhất để tạo lý do mở app, vì
 dữ liệu đã nằm sẵn trong SQLite.
 
+### Tra cứu số lạ
+
+- **BR-30** Tra cứu là một tab riêng, chạy trên máy, dùng được khi mất mạng và chưa đăng nhập.
+- **BR-31** Tên tổ chức đã có nguồn đứng trước số lượt báo, và số đó không bị ghi là lừa đảo.
+- **BR-32** (chưa làm) Mức bằng chứng: `nghi_ngo` là Sớm, `spam` là Cao.
+- **BR-33** (chưa làm) Chọn tối đa 3 chiêu trò khi báo; từ 3 tài khoản mới công bố.
+- **BR-34** (chưa làm) Danh sách số mới bị báo trong 7 ngày, ẩn khi có dưới 20 số.
+- **BR-35** Có lối báo sai qua email. Gỡ số khỏi kho hiện làm bằng tay.
+- **BR-36** Bài hướng dẫn nằm sẵn trong app.
+
+Nhận xét công khai của người dùng vẫn ngoài phạm vi (Thanh chọn ngày 25/12/2026).
+
 ## 6. Ràng buộc
 
 | | Ràng buộc | Nguồn |
@@ -190,7 +203,7 @@ dữ liệu đã nằm sẵn trong SQLite.
 | C3 | Chỉ **một** app giữ được vai trò chặn cuộc gọi trên máy | Android RoleManager |
 | C4 | Hai nền tảng cần hai thiết kế chức năng khác nhau, không chuyển nguyên trạng | `docs/IOS.md` |
 | C5 | Android 10 trở lên | `CallScreeningService` |
-| C6 | Dữ liệu số điện thoại thuộc phạm vi Nghị định 13/2023 | Pháp lý VN |
+| C6 | Dữ liệu số điện thoại thuộc phạm vi Luật 91/2025/QH15 và Nghị định 356/2025: phản hồi yêu cầu xoá trong 2 ngày làm việc, thực hiện trong 20 ngày | Pháp lý VN |
 | C7 | Bộ số uy tín phải thu thập và kiểm chứng thủ công | Không có nguồn máy đọc được |
 
 ## 7. Chỉ số thành công

@@ -14,6 +14,8 @@ import 'package:ruinspam/models/community.dart';
 import 'package:ruinspam/models/org.dart';
 import 'package:ruinspam/models/rule.dart';
 import 'package:ruinspam/models/trang_trang.dart';
+import 'package:ruinspam/ui/guides.dart';
+import 'package:ruinspam/ui/lookup.dart';
 
 import 'helpers.dart';
 
@@ -205,7 +207,7 @@ void main() {
       });
       await t.pumpWidget(RuinSpamApp(state: state));
       await t.pumpAndSettle();
-      await t.tap(find.text('Tra cứu số điện thoại'));
+      await t.tap(find.text('Tra cứu'));
       await t.pumpAndSettle();
     }
 
@@ -245,6 +247,76 @@ void main() {
       await search(t, '0868123456');
       expect(find.text('5 người báo spam: Lừa đảo'), findsOneWidget);
       expect(find.textContaining('giả danh Ngân hàng X'), findsNothing);
+    });
+
+    testWidgets('số tổ chức bị báo: tên đứng trước, không gọi là lừa đảo', (
+      t,
+    ) async {
+      await open(t);
+      await t.runAsync(
+        () => state.db.replaceCommunity([
+          CommunityNumber(
+            so: '02473000001',
+            soNguoiBao: 5,
+            diem: 7,
+            trangThai: CommunityNumber.spam,
+            nhan: 'lua_dao',
+            capNhat: DateTime(2026),
+          ),
+        ]),
+      );
+      await search(t, '02473000001');
+      final org = t.getTopLeft(find.text('Ngân hàng A')).dy;
+      final reported = t.getTopLeft(find.textContaining('từng bị người')).dy;
+      expect(org, lessThan(reported));
+      expect(find.textContaining('Lừa đảo'), findsNothing);
+      expect(find.textContaining('báo spam'), findsNothing);
+    });
+
+    testWidgets('báo sai: soạn sẵn thư, không có app email thì hiện địa chỉ', (
+      t,
+    ) async {
+      await open(t);
+      await search(t, '0868123456');
+      final button = find.text('Số của bạn bị báo sai?');
+      await t.scrollUntilVisible(
+        button,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
+      await t.tap(button);
+      await t.pumpAndSettle();
+      final uri = Uri.parse(native.opened!);
+      expect((uri.scheme, uri.path), ('mailto', contactEmail));
+      expect(uri.queryParameters['subject'], 'Báo sai số 0868123456');
+      // Nhiều app email hiện nguyên dấu + thay vì khoảng trắng.
+      expect(native.opened, isNot(contains('+')));
+      expect(find.textContaining(contactEmail), findsNothing);
+
+      native.canOpenUrl = false;
+      await t.tap(button);
+      await t.pumpAndSettle();
+      expect(find.textContaining(contactEmail), findsOneWidget);
+    });
+
+    testWidgets('mở được mọi bài hướng dẫn, không cần mạng', (t) async {
+      await open(t, orgs: false);
+      for (final g in [...guides, howItWorks]) {
+        await t.scrollUntilVisible(
+          find.text(g.title),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.ensureVisible(find.text(g.title));
+        await t.pumpAndSettle();
+        await t.tap(find.text(g.title));
+        await t.pumpAndSettle();
+        expect(find.text(g.intro), findsOneWidget);
+        await t.tap(find.byIcon(Icons.arrow_back));
+        await t.pumpAndSettle();
+      }
     });
 
     testWidgets('không có dữ liệu thì không nói là an toàn', (t) async {
@@ -328,6 +400,8 @@ void main() {
         addTearDown(t.platformDispatcher.clearAllTestValues);
         final semantics = t.ensureSemantics();
         await open(t);
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(textContrastGuideline));
         for (final n in ['02473000001', '0868123456', '02877712345']) {
           await search(t, n);
           await expectLater(t, meetsGuideline(androidTapTargetGuideline));
