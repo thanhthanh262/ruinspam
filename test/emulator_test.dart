@@ -204,6 +204,15 @@ void main() {
           },
         ),
       ],
+      for (final (ten, v) in [
+        ('chi tiết quá dài', {'stringValue': 'a' * 1001}),
+        ('chi tiết rỗng', {'stringValue': ''}),
+        ('chi tiết không phải chữ', {'integerValue': '1'}),
+      ])
+        ten: [
+          dem,
+          reportWrite(t.uid, so, extra: {'chi_tiet': v}),
+        ],
       'thêm trường': [
         dem,
         reportWrite(
@@ -240,16 +249,30 @@ void main() {
     expect(r.statusCode, 200, reason: r.body);
   }, skip: skip);
 
-  test('gửi được mọi loại người gọi', () async {
+  test('gửi được mọi loại người gọi, kèm chi tiết', () async {
     final t = await verified();
-    // Quá 10 loại thì vướng hạn mức mỗi ngày, phải chia hai tài khoản.
-    expect(callerKinds.length, lessThanOrEqualTo(ReportClient.toiDaMoiNgay));
+    // Quá hạn mức mỗi ngày của một tài khoản nên phải chia hai lượt.
+    const luot = ReportClient.toiDaMoiNgay;
+    expect(callerKinds.length, lessThanOrEqualTo(2 * luot));
     for (final (i, k) in callerKinds.indexed) {
-      final r = await reports.report('087700010$i', nguon: 'cuoc_goi', nhan: k);
+      if (i == luot) {
+        final khac = newAuth();
+        await khac.signUp('loai$email', password);
+        await khac.sendVerification();
+        await verify('loai$email');
+        reports = ReportClient(khac, base: db);
+      }
+      final r = await reports.report(
+        '08770001${i.toString().padLeft(2, '0')}',
+        nguon: 'cuoc_goi',
+        nhan: k,
+        chiTiet: i == 0 ? 'ă' * ReportClient.chiTietToiDa : '',
+      );
       expect(r.ok, isTrue, reason: k);
     }
     final d = (await docs('reports'))['${t.uid}_0877000100'];
     expect(d['nhan'], {'stringValue': callerKinds.first});
+    expect(d['chi_tiet'], {'stringValue': 'ă' * ReportClient.chiTietToiDa});
   }, skip: skip);
 
   test('không đọc hay xoá được báo cáo của người khác', () async {

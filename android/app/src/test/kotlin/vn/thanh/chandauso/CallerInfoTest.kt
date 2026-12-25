@@ -34,6 +34,13 @@ class CallerInfoTest {
     }
 
     @Test
+    fun loaiKhacKhongCheThongTinCongDong() {
+        assertNull(CallerInfo(so, ownKind = "loai_khac").source)
+        assertEquals(Source.SPAM, CallerInfo(so, ownKind = "loai_khac", warn = spam).source)
+        assertEquals(Source.NAME, CallerInfo(so, name = "Anh Ba", ownKind = "loai_khac").source)
+    }
+
+    @Test
     fun loaiLaThiCoiNhuKhongBiet() {
         assertNull(CallerInfo(so, communityKind = "loai_moi", kindReports = 9).source)
         assertNotNull(CallerInfo.kindLabel("cua_hang"))

@@ -224,12 +224,42 @@ void main() {
     await tap(t, find.text('0877 123 456'));
     await t.enterText(find.widgetWithText(TextField, 'Tên bạn đặt'), 'Anh Ba');
     await tap(t, find.text('Giao hàng'));
-    await t.ensureVisible(find.text('Lưu trên máy'));
+    await t.scrollUntilVisible(
+      find.text('Lưu trên máy'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await t.pumpAndSettle();
     await tap(t, find.text('Lưu trên máy'));
     expect(find.text('Anh Ba'), findsOneWidget);
     expect(find.textContaining('0877 123 456 · Giao hàng'), findsOneWidget);
     expect(native.notificationRequests, 1);
+  });
+
+  testWidgets('chọn Khác thì có ô chi tiết, lưu xong vẫn hiện số', (t) async {
+    native.number = '0877123456';
+    await pump(t);
+    final detail = find.widgetWithText(
+      TextField,
+      'Chi tiết báo cáo (không bắt buộc)',
+    );
+    expect(detail, findsNothing);
+    await tap(t, find.text('Khác'));
+    await t.scrollUntilVisible(
+      detail,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.enterText(detail, 'Mời mua khoá học');
+    await t.scrollUntilVisible(
+      find.text('Lưu trên máy'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
+    await tap(t, find.text('Lưu trên máy'));
+    expect(find.textContaining('Đặt thêm tên'), findsOneWidget);
+    expect(state.callerOf('0877123456')!.loai, 'loai_khac');
   });
 
   testWidgets('bấm thông báo người gọi thì mở đúng số', (t) async {

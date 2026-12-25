@@ -18,7 +18,12 @@ const callerKinds = [
   'nha_mang',
   'tuyen_dung',
   'cua_hang',
+  loaiKhac,
 ];
+
+/// Không thuộc loại nào ở trên. Chỉ là ghi chú của người dùng: không hiện lúc
+/// có cuộc gọi, và cộng đồng không công bố vì "Khác" không giúp gì ai.
+const loaiKhac = 'loai_khac';
 
 /// Tên và loại người dùng tự ghi cho một số. Chỉ nằm trên máy, không cần
 /// danh bạ. Tên không bao giờ được gửi đi: nó có thể là tên người thật.

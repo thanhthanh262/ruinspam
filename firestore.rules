@@ -58,8 +58,9 @@ service cloud.firestore {
     // Mỗi tài khoản một báo cáo cho mỗi số: id là <uid>_<số>.
     match /reports/{id} {
       function hopLe(d) {
-        return d.keys().hasOnly(
-            ['so', 'tai_khoan', 'nguon', 'nhan', 'phan_bien', 'ngay'])
+        return d.keys().hasOnly(['so', 'tai_khoan', 'nguon', 'nhan',
+            'phan_bien', 'ngay', 'chi_tiet'])
+          && chiTietHopLe(d.get('chi_tiet', '-'))
           && laChu(d.tai_khoan)
           && soHopLe(d.so)
           && id == d.tai_khoan + '_' + d.so
@@ -74,7 +75,11 @@ service cloud.firestore {
       function laLoai(nhan) {
         return nhan in ['ngan_hang', 'chung_khoan', 'bao_hiem', 'bat_dong_san',
             'benh_vien', 'giao_hang', 'truong_hoc', 'nha_mang', 'tuyen_dung',
-            'cua_hang'];
+            'cua_hang', 'loai_khac'];
+      }
+      // Chữ người dùng tự gõ, không bắt buộc. App giới hạn 200 ký tự.
+      function chiTietHopLe(s) {
+        return s is string && s.size() > 0 && s.size() <= 1000;
       }
       function daDem(d) {
         return getAfter(/databases/$(database)/documents/accounts/$(d.tai_khoan))

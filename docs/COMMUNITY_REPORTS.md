@@ -95,6 +95,8 @@ Ngoài báo spam, người dùng báo được một số là ngân hàng, chứ
 - **Chấm:** `tong_hop_loai`. Cần 3 tài khoản cùng loại, trọng số từ 2, và chiếm ít nhất 75% trọng số tính cả báo spam. Số đã có nhãn spam thì không có loại.
 - **Xuất:** khoá `loai` trong `community.json`, tách khỏi `numbers` để bản app cũ vẫn đọc được. Trên máy là bảng `community_kinds`.
 - **Hiện:** luôn là "Có thể là", kèm số người báo và "chưa xác minh". Ba tài khoản giả vẫn đủ để gắn loại sai cho một số, nên không được trình bày như xác nhận an toàn.
+- **Khác** (`loai_khac`): không công bố và không hiện lúc có cuộc gọi, nhưng là phiếu chống khi chấm các loại còn lại.
+- **Chi tiết** (`chi_tiet`, không bắt buộc, mọi loại): chữ người dùng tự gõ, có thể chứa thông tin riêng. Chỉ chủ dự án đọc trong Firestore Console, không được xuất ra `community.json`.
 - Không có loại công an hay cơ quan nhà nước, vì đó là vai kẻ lừa đảo hay đóng nhất.
 
 Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy và trong file sao lưu, không có đường gửi lên server.

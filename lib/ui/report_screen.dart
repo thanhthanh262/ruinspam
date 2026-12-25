@@ -25,20 +25,21 @@ String kindLabel(AppLocalizations l, String kind) => switch (kind) {
   'nha_mang' => l.kindCarrier,
   'tuyen_dung' => l.kindRecruit,
   'cua_hang' => l.kindShop,
+  loaiKhac => l.kindOther,
   _ => l.reportOther,
 };
 
 /// Dòng chính của một số: tên đã đặt, không có thì loại, không có nữa thì số.
 String callerTitle(AppLocalizations l, Caller? c, String number) => switch (c) {
   Caller(:final ten) when ten.isNotEmpty => ten,
-  Caller(:final loai?) => kindLabel(l, loai),
+  Caller(:final loai?) when loai != loaiKhac => kindLabel(l, loai),
   _ => formatPhone(number),
 };
 
 /// Phần còn lại sau [callerTitle].
 String callerSubtitle(AppLocalizations l, Caller c) => [
-  formatPhone(c.so),
-  if (c.ten.isNotEmpty)
+  if (callerTitle(l, c, c.so) != formatPhone(c.so)) formatPhone(c.so),
+  if (c.ten.isNotEmpty || c.loai == loaiKhac)
     if (c.loai case final loai?) kindLabel(l, loai),
 ].join(' · ');
 
@@ -78,6 +79,7 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   late final _number = TextEditingController(text: widget.number ?? '');
   final _name = TextEditingController();
+  final _detail = TextEditingController();
   late final Future<(CommunityNumber?, CommunityKind?)>? _community =
       widget.number == null ? null : _lookup(widget.number!);
   String? _kind;
@@ -98,6 +100,7 @@ class _ReportScreenState extends State<ReportScreen> {
   void dispose() {
     _number.dispose();
     _name.dispose();
+    _detail.dispose();
     super.dispose();
   }
 
@@ -127,6 +130,8 @@ class _ReportScreenState extends State<ReportScreen> {
     context.toast(
       r.caller.isEmpty
           ? l.reportRemoved
+          : r.caller.ten.isEmpty && r.caller.loai == loaiKhac
+          ? l.reportSavedNoName
           : r.canNotify
           ? l.reportSavedLocal
           : l.reportSavedNoNotif,
@@ -152,6 +157,7 @@ class _ReportScreenState extends State<ReportScreen> {
       saved.caller.so,
       nguon: widget.fromLog ? ReportClient.tuCuocGoi : ReportClient.nhapTay,
       nhan: kind,
+      chiTiet: _detail.text,
     );
     if (!mounted) return;
     setState(() => _sending = false);
@@ -265,6 +271,21 @@ class _ReportScreenState extends State<ReportScreen> {
           _chips(callerKinds),
           SectionTitle(l.reportSpamKind),
           _chips(spamKinds),
+          if (_kind != null) ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: _detail,
+              maxLength: ReportClient.chiTietToiDa,
+              minLines: 1,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: l.reportDetail),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: Text(l.reportDetailNote, style: small),
+            ),
+          ],
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _sending ? null : _saveLocal,

@@ -28,7 +28,11 @@ class CallerInfo(
     }
 
     companion object {
-        /** Tên hiển thị của mã loại trong SQLite. Phía Dart: lib/models/caller.dart. */
+        /**
+         * Tên hiển thị của mã loại trong SQLite. Phía Dart: lib/models/caller.dart.
+         * Cố ý không có "loai_khac": chữ "Khác" lúc đổ chuông không giúp gì, mà lại
+         * che mất cảnh báo hay loại của cộng đồng.
+         */
         fun kindLabel(kind: String?): Int? = when (kind) {
             "quang_cao" -> R.string.kind_quang_cao
             "lua_dao" -> R.string.kind_lua_dao

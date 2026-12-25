@@ -34,6 +34,10 @@ class ReportClient {
   /// Phải trùng với firestore.rules.
   static const toiDaMoiNgay = 10;
 
+  /// Số ký tự tối đa người dùng gõ được. firestore.rules chặn ở mức rộng hơn
+  /// vì một emoji có thể tính là nhiều ký tự.
+  static const chiTietToiDa = 200;
+
   static const _root = 'projects/$firebaseProjectId/databases/(default)';
   static const _docs = '$_root/documents';
 
@@ -44,11 +48,13 @@ class ReportClient {
   /// Báo [number] là spam, hoặc thuộc một loại trong [callerKinds]. [phanBien]
   /// để nói ngược lại: không phải spam. Báo loại luôn đi kèm phản biện, nên dù
   /// bộ chấm điểm chưa biết loại thì cũng không tính nó thành báo spam.
+  /// [chiTiet] chỉ chủ dự án đọc, không bao giờ vào kho công khai.
   Future<ReportResult> report(
     String number, {
     required String nguon,
     String nhan = 'khac',
     bool phanBien = false,
+    String chiTiet = '',
   }) => _run(() async {
     var t = await tokens.token();
     // Người dùng có thể vừa bấm link xác minh: token cũ chưa biết điều đó.
@@ -57,6 +63,7 @@ class ReportClient {
     if (!t.verified) throw ReportError.chuaXacMinh;
 
     final so = normalizePhone(number);
+    final ghiChu = chiTiet.trim();
     await _post(t, ':commit', {
       'writes': [
         await _demThem(t, so),
@@ -71,6 +78,7 @@ class ReportClient {
               'phan_bien': {
                 'booleanValue': phanBien || callerKinds.contains(nhan),
               },
+              if (ghiChu.isNotEmpty) 'chi_tiet': {'stringValue': ghiChu},
             },
           },
           'updateTransforms': [_gioServer('ngay')],

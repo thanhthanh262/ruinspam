@@ -157,6 +157,25 @@ class TestLoai(unittest.TestCase):
             scoring.tong_hop(self.SO, rs, NOW),
             scoring.tong_hop(self.SO, rs + self.phieu("ghij"), NOW))
 
+    def test_khac_la_phieu_chong_va_khong_cong_bo(self):
+        self.assertIsNone(self.loai(self.phieu("abcdef", "loai_khac")))
+        self.assertIsNone(
+            self.loai(self.phieu("abc") + self.phieu("de", "loai_khac")))
+
+    def test_khac_khong_dung_vao_diem_spam(self):
+        rs = [bao(c) for c in "abcdef"]
+        self.assertEqual(
+            scoring.tong_hop(self.SO, rs, NOW),
+            scoring.tong_hop(self.SO, rs + self.phieu("gh", "loai_khac"), NOW))
+
+    def test_chi_tiet_khong_ra_kho_cong_khai(self):
+        rs = [bao(c, so="0877000001", chi_tiet="bi mat") for c in "abc"]
+        rs += [{**b, "so": "0877000002", "chi_tiet": "bi mat"}
+               for b in self.phieu("abc")]
+        numbers, loai = community.dung_kho(rs, NOW)
+        self.assertEqual((len(numbers), len(loai)), (1, 1))
+        self.assertNotIn("bi mat", repr((numbers, loai)))
+
     def test_dung_kho_tach_spam_va_loai(self):
         rs = [bao(c, so="0877000001") for c in "abc"]
         rs += [{**b, "so": "0877000002"} for b in self.phieu("abc")]
@@ -173,6 +192,11 @@ class TestDanhSachLoai(unittest.TestCase):
             text = (root / f).read_text("utf-8")
             for n in scoring.LOAI_HOP_LE + scoring.NHAN_HOP_LE:
                 self.assertRegex(text, f"['\"]{n}['\"]", f"{f}: {n}")
+
+    def test_khac_co_o_app_va_rules(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        for f in ("lib/models/caller.dart", "firestore.rules"):
+            self.assertIn(f"'{scoring.LOAI_KHAC}'", (root / f).read_text("utf-8"), f)
 
 
 class TestChuanHoa(unittest.TestCase):
