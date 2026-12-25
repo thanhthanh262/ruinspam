@@ -129,28 +129,11 @@ class AppDb {
         await b.commit(noResult: true);
       });
 
-  /// Nhập bản sao lưu: bỏ qua mục đã có. Hoặc vào hết, hoặc không vào gì.
-  Future<void> merge(
-    Iterable<Rule> rules,
-    Iterable<String> allowed, [
-    Iterable<Caller> callers = const [],
-  ]) => db.transaction((t) async {
+  /// Bỏ qua quy tắc đã có. Hoặc vào hết, hoặc không vào gì.
+  Future<void> addRules(Iterable<Rule> rules) => db.transaction((t) async {
     final b = t.batch();
     for (final r in rules) {
       b.insert('rules', r.toMap(), conflictAlgorithm: ConflictAlgorithm.ignore);
-    }
-    for (final n in allowed) {
-      b.insert('whitelist', {
-        'so': normalizePhone(n),
-        'ngay_them': _now(),
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
-    }
-    for (final c in callers) {
-      b.insert(
-        'callers',
-        c.toMap(),
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
     }
     await b.commit(noResult: true);
   });

@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../data/presets.dart';
-import '../models/phone.dart';
 import '../services/store.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -57,15 +55,12 @@ class _PresetsTabState extends State<PresetsTab> {
           _PresetCard(
             name: trusted.name,
             count: l.trustedCount(trusted.numbers.length, trusted.orgs.length),
-            description: '${trusted.description} ${l.trustedNote}',
+            description:
+                '${trusted.description} ${l.trustedNote} ${l.trustedWarn}',
             chips: [for (final o in trusted.orgs) o.$1],
             tone: context.colors.mint,
             on: s.trustedOn,
             onChanged: s.setTrusted,
-            onOpen: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => _TrustedScreen(trusted)),
-            ),
           ),
         ],
         SectionTitle(l.presetsBlock),
@@ -76,7 +71,6 @@ class _PresetsTabState extends State<PresetsTab> {
               name: p.name,
               count: l.presetRules(p.rules.length),
               description: p.description,
-              chips: [for (final r in p.rules) r.prefix],
               tone: i.isEven ? context.colors.sage : context.colors.mint,
               on: s.presetOn(p),
               onChanged: (v) =>
@@ -100,22 +94,21 @@ class _PresetCard extends StatelessWidget {
     required this.name,
     required this.count,
     required this.description,
-    required this.chips,
+    this.chips = const [],
     required this.tone,
     required this.on,
     required this.onChanged,
-    this.onOpen,
   });
   final String name;
   final String count;
   final String description;
+
+  /// Tên tổ chức trong bộ. Không đưa số vào đây: danh sách số không hiện cho
+  /// người dùng.
   final List<String> chips;
   final CardTone tone;
   final bool on;
   final ValueChanged<bool> onChanged;
-
-  /// Mở danh sách đầy đủ, null nếu thẻ đã đủ thông tin.
-  final VoidCallback? onOpen;
 
   /// Số ô hiện sẵn trên thẻ.
   static const _shown = 6;
@@ -171,41 +164,8 @@ class _PresetCard extends StatelessWidget {
               if (more > 0) chip('+$more'),
             ],
           ),
-          if (onOpen != null) ...[
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: onOpen,
-              style: TextButton.styleFrom(
-                foregroundColor: tone.ink,
-                padding: EdgeInsets.zero,
-              ),
-              child: Text(context.l.trustedList),
-            ),
-          ],
         ],
       ),
     );
   }
-}
-
-class _TrustedScreen extends StatelessWidget {
-  const _TrustedScreen(this.set);
-  final TrustedSet set;
-
-  @override
-  Widget build(BuildContext context) => AppPage(
-    title: set.name,
-    body: ListView(
-      padding: pagePadding(context),
-      children: [
-        NoteRow(Icons.info_outline, context.l.trustedWarn),
-        for (final (name, numbers) in set.orgs) ...[
-          SectionTitle(name),
-          TileGroup([
-            for (final n in numbers) ListTile(title: Text(formatPhone(n))),
-          ]),
-        ],
-      ],
-    ),
-  );
 }

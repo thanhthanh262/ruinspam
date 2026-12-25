@@ -110,12 +110,15 @@ extension RuleProblemSeverity on RuleProblem {
   bool get blocking => this != RuleProblem.unknownPrefix;
 }
 
+/// Đầu số ngắn hơn thì chặn quá rộng. Không tính dấu + của mã quốc gia.
+const minDigits = 3;
+
 /// Kiểm tra quy tắc trước khi lưu. [existing] là các quy tắc người dùng đã có.
 RuleProblem? checkRule(Rule r, Iterable<Rule> existing) {
   final p = r.prefix;
   if (p.isEmpty || p == '+') return RuleProblem.empty;
   if (!RegExp(r'^\+?\d+$').hasMatch(p)) return RuleProblem.empty;
-  if (p.length < 2) return RuleProblem.tooBroad;
+  if (p.replaceFirst('+', '').length < minDigits) return RuleProblem.tooBroad;
   final want = expectedLength(p);
   if (r.soChuSoX != Rule.anyLength) {
     final total = p.length + r.soChuSoX;
@@ -131,6 +134,6 @@ RuleProblem? checkRule(Rule r, Iterable<Rule> existing) {
       p.startsWith('+') ||
       p.startsWith('02') ||
       RegExp(r'^1[89]').hasMatch(p) ||
-      (p.length < 3 ? want != null : carrierOf(p) != null);
+      carrierOf(p) != null;
   return known ? null : RuleProblem.unknownPrefix;
 }

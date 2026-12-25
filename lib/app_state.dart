@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import 'data/app_db.dart';
-import 'data/backup.dart';
 import 'data/community.dart';
 import 'data/org.dart';
 import 'data/presets.dart';
@@ -299,10 +298,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> _importLegacy() async {
     final (enabled, prefixes) = await native.legacy();
-    await db.merge([
+    await db.addRules([
       for (final p in prefixes)
         Rule(prefix: p, soChuSoX: Rule.anyLength, ngayTao: DateTime.now()),
-    ], const []);
+    ]);
     if (!enabled) await db.setSetting('enabled', '0');
     await db.setSetting('legacy_imported', '1');
   }
@@ -494,24 +493,6 @@ class AppState extends ChangeNotifier {
       await db.replaceSource('preset:$id', s?.rules ?? const []);
       await db.setSetting(e.key, s == null ? '0' : '${presets.version}');
     }
-  }
-
-  String exportBackup() => encodeBackup(rules, whitelist, callers);
-
-  /// Trả về số quy tắc mới được thêm.
-  Future<int> importBackup(String text) async {
-    final (incoming, allowed, named) = decodeBackup(text);
-    final have = {for (final r in rules) r.pattern};
-    final fresh = {
-      for (final r in incoming)
-        if (!have.contains(r.pattern)) r.pattern: r,
-    }.values.toList();
-    if (!pro && fresh.isNotEmpty && rules.length + fresh.length > freeRules) {
-      throw ProRequired();
-    }
-    await db.merge(fresh, allowed, named);
-    await _reload();
-    return fresh.length;
   }
 
   /// Số được bộ số uy tín miễn chặn. Người dùng đã chặn đích danh số này thì ý
