@@ -308,7 +308,7 @@
   "complaintMailNote": "Kèm ảnh số điện thoại trên VNeID, ảnh trong app nhà mạng, hợp đồng hoặc hoá đơn cước. Được duyệt thì các báo cáo cũ bị bỏ hết. Không cần tài khoản.",
   "complaintMailSubject": "Khiếu nại số {so}",
   "@complaintMailSubject": { "placeholders": { "so": { "type": "String" } } },
-  "complaintMailBody": "Vì sao báo cáo về số này sai:\n\nTôi dùng số này từ ngày:\n\nĐính kèm một trong các bằng chứng sau:\n1. Ảnh màn Số điện thoại trong Ví giấy tờ của VNeID\n2. Ảnh thông tin thuê bao trong app nhà mạng\n3. Hợp đồng thuê bao hoặc hoá đơn cước\n\nHãy che số căn cước, địa chỉ, ngày sinh và các số điện thoại khác. Không gửi ảnh thẻ căn cước hay mã QR.\n",
+  "complaintMailBody": "Vì sao báo cáo về số này sai:\n\nTôi dùng số này từ ngày:\n\nĐính kèm một trong các bằng chứng sau:\n1. Ảnh màn Số điện thoại trong Ví giấy tờ của VNeID\n2. Ảnh thông tin thuê bao trong app nhà mạng\n3. Hợp đồng thuê bao hoặc hoá đơn cước\n\nHãy che số căn cước, địa chỉ, ngày sinh và các số điện thoại khác. Không gửi ảnh thẻ căn cước hay mã QR.\n\nRuinSpam chỉ dùng số điện thoại và ảnh bạn gửi để xét khiếu nại này, rồi xoá ảnh khi có kết quả. Bạn có quyền xem, sửa, xoá hoặc rút lại bất cứ lúc nào bằng cách trả lời thư này.\nNếu đồng ý, bạn tự gõ chữ ĐỒNG Ý vào đây: \n",
   "complaintNoMailApp": "Không mở được app email. Bạn hãy gửi tới {email}",
   "@complaintNoMailApp": { "placeholders": { "email": { "type": "String" } } },
   "lookupReport": "Đặt tên hoặc báo cáo",

@@ -194,6 +194,8 @@ dữ liệu đã nằm sẵn trong SQLite.
 - **BR-35a** Chủ số gửi bằng chứng qua email: ảnh số điện thoại trên VNeID, ảnh app nhà
   mạng, hợp đồng hoặc hoá đơn cước. Được duyệt thì bỏ mọi báo cáo trước lúc duyệt; báo cáo
   sau đó vẫn tính.
+- **BR-35b** Trả lời trong 2 ngày làm việc, có kết quả trong 10 ngày (Nghị định 356/2025/NĐ-CP,
+  Điều 5). Người gửi tự gõ đồng ý; ảnh bị xoá khi có kết quả; không nhận ảnh thẻ căn cước.
 - **BR-36** Bài hướng dẫn nằm sẵn trong app.
 
 Nhận xét công khai của người dùng vẫn ngoài phạm vi (Thanh chọn ngày 25/12/2026).
