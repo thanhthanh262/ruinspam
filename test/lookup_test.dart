@@ -430,6 +430,8 @@ void main() {
       expect((uri.scheme, uri.path), ('mailto', contactEmail));
       expect(uri.queryParameters['subject'], 'Khiếu nại số 0868123456');
       expect(uri.queryParameters['body'], contains('VNeID'));
+      // Luật cấm đặt sẵn mặc định đồng ý: người gửi phải tự gõ.
+      expect(uri.queryParameters['body']!.trimRight(), endsWith('vào đây:'));
       // Nhiều app email hiện nguyên dấu + thay vì khoảng trắng.
       expect(native.opened, isNot(contains('+')));
       native.canOpenUrl = false;

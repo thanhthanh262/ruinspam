@@ -108,9 +108,11 @@ Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy và
 ## Khiếu nại
 
 - **Trong app** (`lib/ui/complaint_screen.dart`): gửi báo cáo `nhan: khac`, `phan_bien: true`, lý do nằm trong `chi_tiet`. Trừ điểm theo công thức ở trên. Chỉ nặng 1,0 khi máy từng nhận cuộc gọi từ số đó và người gửi không nhận là chủ số.
-- **Chủ số gửi email kèm bằng chứng:** phản hồi trong 2 ngày làm việc, xử lý trong 20 ngày. Đồng ý gỡ thì vào Firestore Console, tạo document trong collection `go_nhan` với ID là số điện thoại (ví dụ `0877123456`), không cần trường nào. Lần chấm kế tiếp bỏ mọi báo cáo có trước lúc tạo. Muốn gỡ lần nữa thì xoá document rồi tạo lại.
+- **Chủ số gửi email kèm bằng chứng:** phản hồi trong 2 ngày làm việc, có kết quả trong 10 ngày, gia hạn một lần tối đa 10 ngày và phải báo lý do. Đây là mốc ngắn nhất (yêu cầu chỉnh sửa) ở Điều 5 Nghị định 356/2025/NĐ-CP; phản đối là 15 ngày, xoá là 20 ngày. Đồng ý gỡ thì vào Firestore Console, tạo document trong collection `go_nhan` với ID là số điện thoại (ví dụ `0877123456`), không cần trường nào. Lần chấm kế tiếp bỏ mọi báo cáo có trước lúc tạo. Muốn gỡ lần nữa thì xoá document rồi tạo lại.
 - Người dùng đọc điều kiện hợp lệ ở bài `validComplaint` trong `lib/ui/guides.dart`. Nhận ảnh màn Số điện thoại trên VNeID, ảnh thông tin thuê bao trong app nhà mạng, hợp đồng hoặc hoá đơn cước. Chỉ duyệt khi đọc rõ và ghi đúng số đang khiếu nại.
 - Ảnh chụp màn hình dễ bị sửa, và theo hướng dẫn công khai thì màn Số điện thoại trên VNeID chỉ hiện nhà mạng và số, không có tên. Trước khi duyệt nên gọi vào chính số đó để xác nhận người gửi email đang giữ số.
+- Chỉ mở ảnh khi người gửi đã tự gõ ĐỒNG Ý (Điều 6 cấm đặt sẵn mặc định đồng ý). Giữ lại thư đồng ý để chứng minh, xoá ảnh khi có kết quả. Ảnh thẻ căn cước là dữ liệu nhạy cảm (Điều 4): xoá, không dùng, xin bằng chứng khác.
+- Từ chối cũng phải trả lời kèm lý do.
 - Rules không mở `go_nhan`, nên app không đọc hay ghi được.
 - Khiếu nại không đổi số lượt lấy từ Trang Trắng, vì bộ đó chỉ để tra cứu và không qua bộ chấm điểm.
 

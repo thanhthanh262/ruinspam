@@ -208,6 +208,8 @@ const validComplaint = Guide(
             'email để được xét bỏ báo cáo cũ.',
         'Chỉ cần một trong các bằng chứng ở mục dưới.',
         'Viết vì sao báo cáo sai và bạn dùng số này từ khi nào.',
+        'Tự gõ chữ ĐỒNG Ý trong thư để cho phép chúng tôi dùng ảnh khi xét '
+            'khiếu nại.',
       ],
     ),
     (
@@ -229,7 +231,7 @@ const validComplaint = Guide(
         'Che số căn cước, địa chỉ, ngày sinh và các số điện thoại khác của '
             'bạn.',
         'Trên VNeID chỉ chụp màn Số điện thoại. Không gửi ảnh thẻ căn cước '
-            'hay mã QR.',
+            'hay mã QR, nếu nhận được chúng tôi sẽ xoá và không dùng.',
         'Không gửi mã OTP, mật khẩu hay thông tin thẻ. Chúng tôi không bao '
             'giờ hỏi những thứ này.',
       ],
@@ -248,6 +250,11 @@ const validComplaint = Guide(
       [
         'Điểm được tính lại mỗi ngày một lần. Một khiếu nại có thể chưa đủ để '
             'hết cảnh báo.',
+        'Với email, chúng tôi trả lời trong 2 ngày làm việc và có kết quả trong '
+            '10 ngày. Cần thêm thời gian thì chúng tôi báo lý do, thêm tối đa '
+            '10 ngày.',
+        'Ảnh chỉ dùng để xét khiếu nại và được xoá khi có kết quả. Bạn có thể '
+            'nhắn rút lại hoặc xoá sớm hơn.',
         'Bằng chứng được duyệt thì mọi báo cáo trước đó bị bỏ. Báo cáo mới sau '
             'đó vẫn được tính.',
         'Số lượt báo lấy từ nguồn công khai khác không đổi khi bạn khiếu nại.',
