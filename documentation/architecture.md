@@ -31,7 +31,7 @@ bắt buộc. Mọi tính năng chính chạy được khi chưa đăng nhập.
 | Lưu trữ cục bộ | SQLite qua `sqflite`, file `ruinspam.db` | `lib/data/app_db.dart`, đọc lại bởi `RuleStore.kt` |
 | Xác thực | Firebase Authentication **REST** (không dùng SDK) | `lib/services/auth.dart` |
 | Dữ liệu báo cáo | Firestore **REST** | `lib/services/report.dart` |
-| Phát hành dữ liệu | GitHub Pages (`site/`) | `.github/workflows/pages.yml` |
+| Phát hành dữ liệu | Firebase Hosting (`site/`) | `.github/workflows/hosting.yml` |
 | Chấm điểm cộng đồng | Python trong GitHub Actions | `tool/community.py` + `functions/scoring.py` |
 | Thanh toán | Google Play Billing qua `in_app_purchase` | `lib/services/store.dart` |
 
@@ -62,7 +62,7 @@ Phụ thuộc runtime cố ý giữ mỏng: `http`, `crypto`, `sqflite`, `path_p
 | App → Firestore | `ReportClient` | **`firestore.rules`** | Chủ sở hữu uid, `email_verified`, định dạng số, hạn mức 10/ngày |
 | App → Firebase Auth | `AuthClient` | Firebase | Mật khẩu, API key công khai |
 | GitHub Actions → Firestore | `tool/community.py` | Service account | Secret `FIREBASE_SERVICE_ACCOUNT`, quyền đọc |
-| GitHub Pages → app | `CommunityRepository`, `PresetRepository` | **App** | SHA-256 đối chiếu `manifest.json` + kiểm schema |
+| Firebase Hosting → app | `CommunityRepository`, `PresetRepository` | **App** | SHA-256 đối chiếu `manifest.json` + kiểm schema |
 | Google Play → app | `in_app_purchase` | **Không ai** | Xem *Rủi ro* |
 
 Điểm đáng chú ý: ranh giới duy nhất có kiểm soát truy cập thực sự là `firestore.rules`.

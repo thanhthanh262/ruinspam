@@ -1,7 +1,7 @@
 # Kho đầu số của tổ chức
 
 Số điện thoại các tổ chức đã công bố, chia theo nhóm ngành. App tải từ
-`https://thanhthanh262.github.io/ruinspam/to-chuc/manifest.json` rồi `to-chuc.json`,
+`https://ruinspam.web.app/to-chuc/manifest.json` rồi `to-chuc.json`,
 cùng cách với kho cộng đồng: so `version`, tải, kiểm `sha256`.
 
 **Có tên trong kho không có nghĩa cuộc gọi là thật.** Số hiển thị có thể bị làm giả, nên app

@@ -1,0 +1,39 @@
+# Đưa thư mục site/ (đầu số, số tổ chức, chính sách) lên Firebase Hosting.
+# Chạy được cả khi repo private, khác với GitHub Pages gói miễn phí.
+# Service account cần vai trò Firebase Hosting Admin, và phải bấm
+# Get started một lần ở mục Hosting trong Firebase Console.
+name: Firebase Hosting
+on:
+  push:
+    branches: [main]
+    paths: [site/**, firebase.json, .github/workflows/hosting.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: hosting
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/presets.py --check
+      - run: python3 tool/to_chuc.py --check
+      - name: Đưa lên Hosting
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -o pipefail
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@16 deploy --project ruinspam --only hosting \
+            --non-interactive 2>&1 | tee "$RUNNER_TEMP/deploy.log" || {
+            grep -i 'error' "$RUNNER_TEMP/deploy.log" | sed 's/^/::error::/'
+            exit 1
+          }
+      # App chỉ biết địa chỉ này, nên phải chắc nó đang phục vụ đúng bản vừa đưa.
+      - name: Kiểm tra trang đang chạy
+        run: |
+          for f in to-chuc/to-chuc.json to-chuc/manifest.json presets/presets.json privacy.html; do
+            curl -fsS --retry 5 --retry-all-errors "https://ruinspam.web.app/$f" | cmp - "site/$f"
+          done

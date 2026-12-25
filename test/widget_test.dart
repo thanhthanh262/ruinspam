@@ -213,7 +213,7 @@ void main() {
     expect(t.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     expect(t.widget<FilledButton>(button).onPressed, isNull);
     await tap(t, find.text('Chính sách quyền riêng tư'));
-    expect(native.opened, endsWith('/ruinspam/privacy.html'));
+    expect(native.opened, 'https://ruinspam.web.app/privacy.html');
     await tap(t, find.byType(Checkbox));
     expect(t.widget<FilledButton>(button).onPressed, isNotNull);
   });

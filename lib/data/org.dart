@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/org.dart';
 import 'pages.dart';
 
-/// Kho đầu số tổ chức đã công bố, tải từ GitHub Pages và cache trên máy. Giữ
+/// Kho đầu số tổ chức đã công bố, tải từ Firebase Hosting và cache trên máy. Giữ
 /// trong bộ nhớ chứ không vào SQLite: chỉ màn hình tra cứu đọc, service Kotlin
 /// không cần.
 class OrgRepository {
