@@ -103,6 +103,22 @@ class TestTongHop(unittest.TestCase):
             scoring.tong_hop("0877123456", rs, NOW)["nhan"], "lua_dao"
         )
 
+    def test_dem_nguoi_chon_nhan_nhieu_nhat(self):
+        rs = [bao("a", nhan="lua_dao"), bao("b", nhan="lua_dao"),
+              bao("c", nhan="quang_cao"), bao("d", nhan="doi_no"),
+              bao("e", nhan="khac")]
+        r = scoring.tong_hop("0877123456", rs, NOW)
+        self.assertEqual((r["nhan"], r["cung_nhan"], r["nguoi_bao"]),
+                         ("lua_dao", 2, 5))
+
+    def test_lan_bao_gan_nhat_bo_qua_khieu_nai_va_loai(self):
+        rs = [bao(c, ngay=NOW - 9 * NGAY) for c in "abcde"]
+        rs += [bao("f", ngay=NOW - 5 * NGAY),
+               bao("g", phan_bien=True, nhan="khac"),
+               bao("h", phan_bien=True, nhan="giao_hang")]
+        self.assertEqual(scoring.tong_hop("0877123456", rs, NOW)["cap_nhat"],
+                         NOW - 5 * NGAY)
+
     def test_nhan_la_bi_quy_ve_khac(self):
         rs = [bao(c, nhan="bia-dat") for c in "abc"]
         self.assertEqual(scoring.tong_hop("0877123456", rs, NOW)["nhan"], "khac")

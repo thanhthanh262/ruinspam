@@ -282,6 +282,44 @@ void main() {
       expect(find.textContaining('giả danh Ngân hàng X'), findsNothing);
     });
 
+    testWidgets('tỉ lệ, mức bằng chứng và lần báo gần nhất', (t) async {
+      await open(t);
+      Future<void> show(int cungNhan, String trangThai, int days) async {
+        await t.runAsync(
+          () => state.db.replaceCommunity([
+            CommunityNumber(
+              so: '0868123456',
+              soNguoiBao: 8,
+              cungNhan: cungNhan,
+              diem: 5,
+              trangThai: trangThai,
+              nhan: 'lua_dao',
+              capNhat: DateTime.now().subtract(Duration(days: days, hours: 1)),
+            ),
+          ]),
+        );
+        await search(t, '0868123456');
+      }
+
+      await show(5, CommunityNumber.spam, 3);
+      expect(find.text('8 người báo spam: Lừa đảo'), findsOneWidget);
+      expect(find.textContaining('5 trong 8 người chọn'), findsOneWidget);
+      expect(find.textContaining('nhiều bằng chứng'), findsOneWidget);
+      expect(find.textContaining('3 ngày trước'), findsOneWidget);
+      expect(find.textContaining('đã cũ'), findsNothing);
+
+      // Đúng một nửa thì chưa được gọi là lừa đảo.
+      await show(4, CommunityNumber.nghiNgo, 200);
+      expect(find.text('8 người báo spam'), findsOneWidget);
+      expect(find.textContaining('4 trong 8 người chọn'), findsOneWidget);
+      expect(find.textContaining('còn ít'), findsOneWidget);
+      expect(find.textContaining('đã cũ'), findsOneWidget);
+
+      await show(8, CommunityNumber.nghiNgo, 0);
+      expect(find.textContaining('trong 8 người'), findsNothing);
+      expect(find.textContaining('24 giờ qua'), findsOneWidget);
+    });
+
     testWidgets('số tổ chức bị báo: tên đứng trước, không gọi là lừa đảo', (
       t,
     ) async {

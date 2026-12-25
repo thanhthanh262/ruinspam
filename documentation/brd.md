@@ -186,7 +186,10 @@ dữ liệu đã nằm sẵn trong SQLite.
 
 - **BR-30** Tra cứu là một tab riêng, chạy trên máy, dùng được khi mất mạng và chưa đăng nhập.
 - **BR-31** Tên tổ chức đã có nguồn đứng trước số lượt báo, và số đó không bị ghi là lừa đảo.
-- **BR-32** (chưa làm) Mức bằng chứng: `nghi_ngo` là Sớm, `spam` là Cao.
+- **BR-32** Mức bằng chứng nói bằng câu thường: `nghi_ngo` là còn ít, `spam` là nhiều.
+- **BR-32a** Chỉ ghi tên loại ở tiêu đề khi quá nửa số người báo chọn loại đó. Có người chọn khác
+  thì ghi thêm tỉ lệ.
+- **BR-32b** Ghi lần báo gần nhất. Quá 180 ngày thì nhắc báo cáo đã cũ, số có thể đã đổi chủ.
 - **BR-33** (chưa làm) Chọn tối đa 3 chiêu trò khi báo; từ 3 tài khoản mới công bố.
 - **BR-34** (chưa làm) Danh sách số mới bị báo trong 7 ngày, ẩn khi có dưới 20 số.
 - **BR-35** Khiếu nại trong app là một phiếu phản biện, trừ 0,8 lần trọng số của người gửi. Mỗi

@@ -18,6 +18,7 @@ String body({
   String nhan = 'quang_cao',
   String trangThai = 'spam',
   String so = '0877123456',
+  int? cungNhan,
 }) {
   return jsonEncode({
     'schema': 1,
@@ -30,6 +31,7 @@ String body({
         'trang_thai': trangThai,
         'nhan': nhan,
         'cap_nhat': 1766000000000,
+        'cung_nhan': ?cungNhan,
       },
     ],
   });
@@ -131,6 +133,21 @@ void main() {
       expect(hit!.soNguoiBao, 5);
       expect(hit.nhan, 'quang_cao');
       expect(hit.laSpam, isTrue);
+    });
+
+    test('số người chọn cùng loại: ghi được, file cũ thì để trống', () async {
+      await db.replaceCommunity(CommunityFile.parse(body(cungNhan: 2)).numbers);
+      final it = await db.community('0877123456');
+      expect((it!.cungNhan, it.quaBan), (2, false));
+      await db.replaceCommunity(CommunityFile.parse(body()).numbers);
+      final cu = await db.community('0877123456');
+      expect((cu!.cungNhan, cu.quaBan), (null, true));
+      for (final sai in [0, 6]) {
+        expect(
+          () => CommunityFile.parse(body(cungNhan: sai)),
+          throwsFormatException,
+        );
+      }
     });
 
     test('số không có trong kho thì trả null', () async {

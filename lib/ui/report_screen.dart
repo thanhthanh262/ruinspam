@@ -12,6 +12,28 @@ import 'common.dart';
 import 'complaint_screen.dart';
 import 'theme.dart';
 
+/// Chỉ nêu loại khi quá nửa số người báo chọn nó: 3 trong 10 người nói lừa đảo
+/// thì chưa đủ để gọi số đó là lừa đảo.
+String spamTitle(AppLocalizations l, CommunityNumber n) => n.quaBan
+    ? l.communitySpam(n.soNguoiBao, kindLabel(l, n.nhan))
+    : l.communitySpamMixed(n.soNguoiBao);
+
+/// Quá chừng này ngày thì nhắc là báo cáo đã cũ. Số bị thu hồi rồi cấp lại.
+const oldReportDays = 180;
+
+/// Tỉ lệ, mức bằng chứng và lần báo gần nhất, mỗi thứ một dòng.
+String spamDetail(AppLocalizations l, CommunityNumber n) {
+  final days = DateTime.now().difference(n.capNhat).inDays;
+  final same = n.cungNhan;
+  return [
+    if (same != null && same < n.soNguoiBao)
+      l.communityShare(same, n.soNguoiBao, kindLabel(l, n.nhan)),
+    n.laSpam ? l.communityStrong : l.communityWeak,
+    days < 1 ? l.communityToday : l.communityDaysAgo(days),
+    if (days > oldReportDays) l.communityOld,
+  ].join('\n');
+}
+
 String kindLabel(AppLocalizations l, String kind) => switch (kind) {
   'quang_cao' => l.reportAds,
   'lua_dao' => l.reportScam,
@@ -270,10 +292,8 @@ class _ReportScreenState extends State<ReportScreen> {
             future: _community,
             builder: (_, s) {
               final text = switch (s.data) {
-                (final CommunityNumber n, _) => l.communitySpam(
-                  n.soNguoiBao,
-                  kindLabel(l, n.nhan),
-                ),
+                (final CommunityNumber n, _) =>
+                  '${spamTitle(l, n)}\n${spamDetail(l, n)}',
                 (_, final CommunityKind k) => l.communityKind(
                   k.soNguoiBao,
                   kindLabel(l, k.loai),

@@ -47,7 +47,8 @@ Bảng mới `community_numbers`:
 | `diem` | REAL | Điểm đã tính sẵn ở server |
 | `trang_thai` | TEXT | `nghi_ngo` hoặc `spam` |
 | `nhan` | TEXT | Nhãn nhiều phiếu nhất: quảng cáo, lừa đảo, đòi nợ, khác |
-| `cap_nhat` | INTEGER | millisecondsSinceEpoch |
+| `cap_nhat` | INTEGER | Lần báo spam gần nhất, millisecondsSinceEpoch. Khiếu nại và báo loại không tính |
+| `cung_nhan` | INTEGER | Bao nhiêu người báo chọn đúng `nhan`. Trống nếu file từ bộ chấm cũ |
 
 Flutter tạo và nâng cấp schema, Kotlin chỉ đọc — giữ đúng quy ước trong ARCHITECTURE.md. Kotlin tra bảng này sau khi `PrefixMatcher` không khớp quy tắc nào.
 

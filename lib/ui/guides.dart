@@ -160,6 +160,7 @@ const howItWorks = Guide(
         'Báo từ cuộc gọi thật nặng hơn báo bằng cách nhập tay.',
         'Báo cáo cũ nhẹ dần, sau 90 ngày chỉ còn một nửa.',
         'Người khác báo "không phải spam" thì điểm giảm.',
+        'Chỉ ghi tên loại, như lừa đảo, khi quá nửa số người báo chọn loại đó.',
       ],
     ),
     (

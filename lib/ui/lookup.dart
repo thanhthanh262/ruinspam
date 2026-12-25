@@ -259,7 +259,7 @@ class _LookupTabState extends State<LookupTab> {
           const SizedBox(height: 12),
         ],
       ] else if (r.spam case final s?) ...[
-        _Warning(title: l.communitySpam(s.soNguoiBao, kindLabel(l, s.nhan))),
+        _Warning(title: spamTitle(l, s), body: spamDetail(l, s)),
         const SizedBox(height: 12),
       ],
       if (r.kind case final k?) ...[
