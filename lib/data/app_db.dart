@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/backup.dart';
 import '../models/caller.dart';
 import '../models/community.dart';
 import '../models/phone.dart';
@@ -217,6 +218,48 @@ class AppDb {
           c.toMap(),
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
+
+  // ---- khôi phục bản sao lưu ----
+
+  /// Thêm những gì máy chưa có. Cái đã có trên máy luôn thắng, kể cả khi số đó
+  /// đang được cho phép ở đây mà bị chặn riêng trong [b], hoặc ngược lại.
+  Future<void> restore(Backup b) => db.transaction((t) async {
+    const skip = ConflictAlgorithm.ignore;
+    final allowed = {
+      for (final m in await t.query('whitelist')) m['so'] as String,
+    };
+    final blocked = {
+      for (final m in await t.query(
+        'rules',
+        where: 'nguon = ?',
+        whereArgs: [Rule.single],
+      ))
+        m['prefix'] as String,
+    };
+    final now = _now();
+    final w = t.batch();
+    for (final r in b.rules) {
+      if (r.nguon == Rule.single && allowed.contains(r.prefix)) continue;
+      w.insert('rules', r.withoutId().toMap(), conflictAlgorithm: skip);
+    }
+    for (final (i, so) in b.whitelist.indexed) {
+      if (blocked.contains(so)) continue;
+      w.insert('whitelist', {
+        'so': so,
+        'ngay_them': now - i,
+      }, conflictAlgorithm: skip);
+    }
+    for (final c in b.callers) {
+      if (!c.isEmpty) w.insert('callers', c.toMap(), conflictAlgorithm: skip);
+    }
+    for (final e in b.settings.entries) {
+      w.insert('settings', {
+        'khoa': e.key,
+        'gia_tri': e.value,
+      }, conflictAlgorithm: skip);
+    }
+    await w.commit(noResult: true);
+  });
 
   // ---- nhật ký ----
 

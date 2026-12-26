@@ -39,9 +39,19 @@ npx firebase-tools@latest deploy --project ruinspam --only firestore:rules
 | Không khai gian ngày giờ | `ngay`, `moc`, `tao` phải bằng giờ server |
 | Kho số chỉ cho tài khoản đã xác minh | `kho/` chỉ mở `get`, app không ghi được |
 | Có bằng chứng đồng ý | `dong_y/<uid>` ghi giờ server, không xoá được |
+| Không ai khác đọc được bản sao lưu | `sao_luu/<uid>` chỉ chủ đọc, ghi, xoá; tối đa 500.000 ký tự |
 | Không đọc được báo cáo của người khác | Chỉ chủ báo cáo mới đọc và xoá được |
 
 Hạn mức nằm ở hai nơi, sửa thì sửa cả hai: `firestore.rules` và `toiDaMoiNgay` trong `lib/services/report.dart`.
+
+## Sao lưu
+
+`AppState.syncBackup` giữ một bản sao lưu cho mỗi tài khoản: quy tắc tự đặt, số chặn riêng, số cho phép, tên đã đặt, cài đặt và các bộ đang bật. Không có nhật ký cuộc gọi.
+
+- **Khi nào gửi:** 3 giây sau thay đổi cuối, và khi mở lại app nếu còn thay đổi chưa gửi. Chỉ gửi khi người dùng đã đồng ý bản chính sách hiện tại.
+- **Khi nào lấy về:** lúc đăng nhập, và trước mỗi lần ghi nếu máy khác vừa ghi.
+- **Gộp:** cái đã có trên máy thắng, bản trên server chỉ thêm phần còn thiếu. Vì vậy hai máy cùng dùng một tài khoản thì quy tắc vừa xoá ở máy này có thể trở lại từ máy kia.
+- **Pro** không nằm trong bản sao lưu, Google Play giữ. Máy chưa có Pro nhận đủ quy tắc nhưng phần vượt mức miễn phí ở trạng thái tắt.
 
 ## Test rules
 

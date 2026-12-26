@@ -71,6 +71,18 @@ service cloud.firestore {
         && request.resource.data.luc == request.time;
     }
 
+    // Bản sao lưu quy tắc, tên và cài đặt, xem lib/models/backup.dart. Không đòi
+    // xác minh email: người quên xác minh vẫn phải lấy lại được dữ liệu của mình,
+    // và không ai khác đọc được bản này nên không hại ai.
+    match /sao_luu/{uid} {
+      allow get, delete: if laChu(uid);
+      allow create, update: if laChu(uid)
+        && request.resource.data.keys().hasOnly(['du_lieu', 'luc'])
+        && request.resource.data.du_lieu is string
+        && request.resource.data.du_lieu.size() <= 500000
+        && request.resource.data.luc == request.time;
+    }
+
     // Mỗi tài khoản một báo cáo cho mỗi số: id là <uid>_<số>.
     match /reports/{id} {
       function hopLe(d) {

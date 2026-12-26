@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
@@ -43,6 +44,44 @@ class SettingsTab extends StatelessWidget {
       message = authMessage(l, e.error);
     }
     if (context.mounted) context.toast(message);
+  }
+
+  Future<void> _setBackup(BuildContext context, bool on) async {
+    if (on) {
+      final consent = await ensureConsent(context, state);
+      if (consent == null) return;
+      if (!consent.ok) throw consent.error!;
+    } else {
+      final l = context.l;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(l.backupOffConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.backupOff),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    await state.setBackup(on);
+  }
+
+  String _backupStatus(BuildContext context) {
+    final l = context.l;
+    if (!state.backupOn) return l.backupBody;
+    if (state.backupFailed) return l.backupFailed;
+    final time = state.backupTime;
+    if (time == null) return l.backupPending;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return l.backupDone(DateFormat('HH:mm, d/M', locale).format(time));
   }
 
   void _push(BuildContext context, Widget page) =>
@@ -156,6 +195,13 @@ class SettingsTab extends StatelessWidget {
                   onPressed: () => run(state.signOut),
                   child: Text(l.accountSignOut),
                 ),
+              ),
+              SwitchListTile(
+                secondary: const IconBadge(Icons.cloud_outlined),
+                title: Text(l.backupTitle),
+                subtitle: Text(_backupStatus(context)),
+                value: state.backupOn,
+                onChanged: (v) => run(() => _setBackup(context, v)),
               ),
               link(
                 Icons.lock_outline,

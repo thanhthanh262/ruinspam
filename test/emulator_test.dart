@@ -7,12 +7,17 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:ruinspam/app_state.dart';
 import 'package:ruinspam/data/app_db.dart';
 import 'package:ruinspam/data/community.dart';
 import 'package:ruinspam/models/caller.dart';
+import 'package:ruinspam/models/rule.dart';
 import 'package:ruinspam/services/auth.dart';
+import 'package:ruinspam/services/backup.dart';
 import 'package:ruinspam/services/report.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'helpers.dart';
 
 void main() {
   final authHost = Platform.environment['FIREBASE_AUTH_EMULATOR_HOST'];
@@ -455,6 +460,109 @@ void main() {
     ]) {
       expect((await commit(t.value, [w])).statusCode, 403);
     }
+  }, skip: skip);
+
+  test('sao lưu: chưa xác minh vẫn lưu được, chỉ chủ đọc được', () async {
+    final mine = BackupClient(auth, base: db);
+    final uid = (await auth.token())!.uid;
+    expect(await reports.agreedVersion(), isNull);
+    await reports.recordConsent();
+    expect(await reports.agreedVersion(), ReportClient.banDongY);
+
+    expect(await mine.load(), isNull);
+    final t1 = await mine.save('{"ten":"Cô Lan"}');
+    final got = (await mine.load())!;
+    expect((got.data, got.time), ('{"ten":"Cô Lan"}', t1));
+    // Hai máy cùng ghi: máy cầm mốc cũ không đè được.
+    final t2 = await mine.save('b', replaces: t1);
+    await expectLater(mine.save('c'), throwsA(anything));
+    await expectLater(mine.save('c', replaces: t1), throwsA(anything));
+    expect((await mine.load())!.data, 'b');
+    await mine.save('x' * 500000, replaces: t2);
+
+    final khac = newAuth();
+    await khac.signUp('khac$email', password);
+    final b = (await khac.token())!;
+    final id = '$root/sao_luu/$uid';
+    for (final path in [id, '$root/sao_luu']) {
+      final r = await http.get(
+        Uri.parse('$db$path'),
+        headers: {'Authorization': 'Bearer ${b.value}'},
+      );
+      expect(r.statusCode, 403, reason: path);
+    }
+    Map<String, Object> write(String name, Map<String, Object> fields) => {
+      'update': {'name': name, 'fields': fields},
+      'updateTransforms': [
+        {'fieldPath': 'luc', 'setToServerValue': 'REQUEST_TIME'},
+      ],
+    };
+    const ok = {'stringValue': 'x'};
+    final cua = '$root/sao_luu/${b.uid}';
+    final cases = <String, Map<String, Object>>{
+      'ghi hộ người khác': write(id, {'du_lieu': ok}),
+      'xoá của người khác': {'delete': id},
+      'thêm trường': write(cua, {'du_lieu': ok, 'la': ok}),
+      'thiếu dữ liệu': write(cua, {}),
+      'quá dài': write(cua, {
+        'du_lieu': {'stringValue': 'x' * 500001},
+      }),
+    };
+    for (final c in cases.entries) {
+      expect((await commit(b.value, [c.value])).statusCode, 403, reason: c.key);
+    }
+    final r = await commit(b.value, [
+      write(cua, {'du_lieu': ok}),
+    ]);
+    expect(r.statusCode, 200, reason: r.body);
+
+    await mine.delete();
+    expect(await mine.load(), isNull);
+  }, skip: skip);
+
+  test('cài lại app rồi đăng nhập thì có lại quy tắc và tên', () async {
+    sqfliteFfiInit();
+    final dir = Directory.systemTemp.createTempSync('ruinspam');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    Future<AppState> phone(String name) async {
+      final may = await AppDb.open(
+        factory: databaseFactoryFfi,
+        path: '${dir.path}/$name.db',
+      );
+      final a = newAuth();
+      final s = AppState(
+        may,
+        FakeNative(),
+        presetRepo(),
+        auth: a,
+        reportClient: ReportClient(a, base: db),
+        backupClient: BackupClient(a, base: db),
+      );
+      addTearDown(may.db.close);
+      addTearDown(s.dispose);
+      await s.init();
+      return s;
+    }
+
+    final cu = await phone('cu');
+    await cu.signUp('cu$email', password);
+    await cu.saveRule(
+      Rule(prefix: '0868', soChuSoX: 6, ngayTao: DateTime(2026)),
+    );
+    await cu.saveCaller(Caller(so: '0901234567', ten: 'Cô Lan'));
+    expect(await cu.syncBackup(), BackupResult.khongDoi);
+    expect(cu.backupTime, isNotNull);
+
+    final moi = await phone('moi');
+    expect(await moi.signIn('cu$email', password), BackupResult.daKhoiPhuc);
+    expect(moi.rules.single.prefix, '0868');
+    expect(moi.callers.single.ten, 'Cô Lan');
+    expect(moi.backupOn, isTrue);
+
+    final uid = (await moi.auth!.token())!.uid;
+    expect((await docs('sao_luu')).keys, contains(uid));
+    expect((await moi.deleteAccount(password)).ok, isTrue);
+    expect((await docs('sao_luu')).keys, isNot(contains(uid)));
   }, skip: skip);
 
   test('không đọc hay xoá được báo cáo của người khác', () async {

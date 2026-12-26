@@ -9,6 +9,7 @@ import 'data/org.dart';
 import 'data/presets.dart';
 import 'l10n/app_localizations.dart';
 import 'services/auth.dart';
+import 'services/backup.dart';
 import 'services/native.dart';
 import 'services/report.dart';
 import 'services/store.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
     orgRepo: OrgRepository(cacheDir: dir.path),
     loadTrangTrang: () => rootBundle.loadString('assets/trang-trang.json'),
     reportClient: ReportClient(auth),
+    backupClient: communityEnabled ? BackupClient(auth) : null,
     auth: auth,
   );
   await state.init();

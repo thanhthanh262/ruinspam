@@ -1,17 +1,9 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
 import '../models/caller.dart';
 import '../models/phone.dart';
 import 'auth.dart';
+import 'firestore.dart';
 
-/// Project ID của Firebase, lấy ở Firebase Console > Project settings.
-/// KHÔNG phải project number (450142084174).
-const firebaseProjectId = 'ruinspam';
-
-/// Lý do báo cáo không gửi được, để giao diện nói cho người dùng.
-enum ReportError { chuaDangNhap, chuaXacMinh, quaHanMuc, khongHopLe, mang }
+export 'firestore.dart' show ReportError, firebaseProjectId;
 
 class ReportResult {
   const ReportResult(this.ok, [this.error]);
@@ -22,10 +14,8 @@ class ReportResult {
 /// Ghi báo cáo spam thẳng vào Firestore qua REST. Không có server riêng ở
 /// giữa: mọi điều kiện (đúng chủ, email đã xác minh, hạn mức mỗi ngày) do
 /// firestore.rules kiểm. Đổi cách ghi ở đây là phải đổi cả file đó.
-class ReportClient {
-  ReportClient(this.tokens, {Uri? base, http.Client? client})
-    : base = base ?? Uri.parse('https://firestore.googleapis.com/v1/'),
-      _client = client ?? http.Client();
+class ReportClient extends FirestoreClient {
+  ReportClient(super.tokens, {super.base, super.client});
 
   /// Báo gắn với cuộc gọi thật nặng gấp bốn lần số nhập tay khi chấm điểm.
   static const tuCuocGoi = 'cuoc_goi';
@@ -38,12 +28,7 @@ class ReportClient {
   /// vì một emoji có thể tính là nhiều ký tự.
   static const chiTietToiDa = 200;
 
-  static const _root = 'projects/$firebaseProjectId/databases/(default)';
-  static const _docs = '$_root/documents';
-
-  final TokenSource tokens;
-  final Uri base;
-  final http.Client _client;
+  static const _docs = FirestoreClient.docs;
 
   /// Báo [number] là spam, hoặc thuộc một loại trong [callerKinds]. [phanBien]
   /// để nói ngược lại: không phải spam. Báo loại luôn đi kèm phản biện, nên dù
@@ -64,7 +49,7 @@ class ReportClient {
 
     final so = normalizePhone(number);
     final ghiChu = chiTiet.trim();
-    await _post(t, ':commit', {
+    await post(t, ':commit', {
       'writes': [
         await _demThem(t, so),
         {
@@ -81,7 +66,7 @@ class ReportClient {
               if (ghiChu.isNotEmpty) 'chi_tiet': {'stringValue': ghiChu},
             },
           },
-          'updateTransforms': [_gioServer('ngay')],
+          'updateTransforms': [FirestoreClient.serverTime('ngay')],
         },
       ],
     });
@@ -89,13 +74,12 @@ class ReportClient {
 
   /// Bản điều khoản và chính sách người dùng đồng ý. Đổi nội dung quan trọng ở
   /// site/privacy.html hay terms.html thì đổi ngày này để app hỏi lại.
-  static const banDongY = '2026-12-26';
+  static const banDongY = '2026-12-27';
 
   /// Ghi lại việc người dùng vừa đồng ý, kèm giờ của server.
   Future<ReportResult> recordConsent() => _run(() async {
-    final t = await tokens.token();
-    if (t == null) throw ReportError.chuaDangNhap;
-    await _post(t, ':commit', {
+    final t = await signedIn();
+    await post(t, ':commit', {
       'writes': [
         {
           'update': {
@@ -104,19 +88,33 @@ class ReportClient {
               'ban': {'stringValue': banDongY},
             },
           },
-          'updateTransforms': [_gioServer('luc')],
+          'updateTransforms': [FirestoreClient.serverTime('luc')],
         },
       ],
     });
   });
 
+  /// Bản người dùng đã đồng ý, theo server. Để người cài lại app không bị hỏi
+  /// lại. null nếu chưa đồng ý lần nào hoặc không hỏi được.
+  Future<String?> agreedVersion() async {
+    try {
+      final t = await signedIn();
+      return switch (await read(t, 'dong_y/${t.uid}')) {
+        {'found': {'fields': {'ban': {'stringValue': final String ban}}}} =>
+          ban,
+        _ => null,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Xoá mọi báo cáo của người đang đăng nhập. Bản ghi hạn mức ở lại, chỉ xoá
   /// số điện thoại trong đó: xoá cả bản ghi thì ai cũng tự đặt lại được hạn mức.
   Future<ReportResult> deleteReports() => _run(() async {
-    final t = await tokens.token();
-    if (t == null) throw ReportError.chuaDangNhap;
+    final t = await signedIn();
     while (true) {
-      final rows = await _post(t, ':runQuery', {
+      final rows = await post(t, ':runQuery', {
         'structuredQuery': {
           'select': {
             'fields': [
@@ -141,14 +139,14 @@ class ReportClient {
           if (r case {'document': {'name': final String n}}) n,
       ];
       if (names.isEmpty) break;
-      await _post(t, ':commit', {
+      await post(t, ':commit', {
         'writes': [
           for (final n in names) {'delete': n},
         ],
       });
     }
     if ((await _taiKhoan(t)).fields != null) {
-      await _post(t, ':commit', {
+      await post(t, ':commit', {
         'writes': [
           {
             'update': {
@@ -180,7 +178,10 @@ class ReportClient {
     if (fields == null) {
       return {
         'update': doc(1),
-        'updateTransforms': [_gioServer('tao'), _gioServer('moc')],
+        'updateTransforms': [
+          FirestoreClient.serverTime('tao'),
+          FirestoreClient.serverTime('moc'),
+        ],
         'currentDocument': {'exists': false},
       };
     }
@@ -192,7 +193,7 @@ class ReportClient {
       return {
         'update': doc(1),
         'updateMask': mask,
-        'updateTransforms': [_gioServer('moc')],
+        'updateTransforms': [FirestoreClient.serverTime('moc')],
       };
     }
     final dem = int.parse((fields['dem'] as Map)['integerValue']);
@@ -205,40 +206,12 @@ class ReportClient {
   Future<({Map<String, Object?>? fields, DateTime now})> _taiKhoan(
     AuthToken t,
   ) async {
-    final rows = await _post(t, ':batchGet', {
-      'documents': ['$_docs/accounts/${t.uid}'],
-    });
-    final row = (rows as List).first as Map;
+    final row = await read(t, 'accounts/${t.uid}');
     return (
       fields: ((row['found'] as Map?)?['fields'] as Map?)
           ?.cast<String, Object?>(),
       now: DateTime.parse(row['readTime'] as String),
     );
-  }
-
-  static Map<String, String> _gioServer(String field) => {
-    'fieldPath': field,
-    'setToServerValue': 'REQUEST_TIME',
-  };
-
-  Future<Object?> _post(AuthToken t, String method, Object body) async {
-    final r = await _client
-        .post(
-          Uri.parse('$base$_docs$method'),
-          headers: {
-            'Authorization': 'Bearer ${t.value}',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 15));
-    return switch (r.statusCode) {
-      200 => jsonDecode(r.body),
-      401 => throw ReportError.chuaDangNhap,
-      // Hết hạn mức miễn phí của cả project, không phải của riêng người này.
-      429 || >= 500 => throw ReportError.mang,
-      _ => throw ReportError.khongHopLe,
-    };
   }
 
   Future<ReportResult> _run(Future<void> Function() f) async {

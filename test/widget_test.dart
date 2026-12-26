@@ -187,9 +187,12 @@ void main() {
     expect(find.text('Cấp quyền'), findsNothing);
   });
 
-  testWidgets('onboarding 3 bước', (t) async {
+  testWidgets('mở lần đầu: tài khoản đứng trước, bỏ qua được', (t) async {
     native.role = RoleStatus.missing;
     await pump(t, onboarded: false);
+    expect(find.text('Tạo tài khoản'), findsOneWidget);
+    expect(find.text('Đăng nhập'), findsOneWidget);
+    await tap(t, find.text('Để sau'));
     await tap(t, find.text('Tiếp tục'));
     await tap(t, find.text('Cấp quyền'));
     expect(find.text('Đã cấp quyền'), findsOneWidget);
@@ -197,6 +200,21 @@ void main() {
     await tap(t, find.text('Để sau'));
     expect(state.onboarded, isTrue);
     expect(find.text('Chưa có quy tắc nào'), findsOneWidget);
+  });
+
+  testWidgets('mở lần đầu: đăng nhập, đã có quy tắc thì khỏi thêm', (t) async {
+    await pump(t, onboarded: false, rules: ['0868']);
+    await tap(t, find.text('Đăng nhập'));
+    await t.enterText(find.widgetWithText(TextField, 'Email'), 'a@b.vn');
+    await t.enterText(
+      find.widgetWithText(TextField, 'Mật khẩu'),
+      'dung-mat-khau',
+    );
+    await tap(t, find.widgetWithText(FilledButton, 'Đăng nhập'));
+    expect(state.email, 'a@b.vn');
+    await tap(t, find.text('Tiếp tục'));
+    await tap(t, find.text('Tiếp tục'));
+    expect(state.onboarded, isTrue);
   });
 
   test('đếm cuộc gọi theo ngày, qua cả ranh giới tháng', () {
@@ -257,6 +275,11 @@ void main() {
     await t.pumpAndSettle();
     await tap(t, find.text('Chưa có tài khoản? Tạo tài khoản'));
     final button = find.widgetWithText(FilledButton, 'Tạo tài khoản');
+    await t.dragUntilVisible(
+      button,
+      find.byType(ListView),
+      const Offset(0, -100),
+    );
     expect(t.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     expect(t.widget<FilledButton>(button).onPressed, isNull);
     await tap(t, find.text('Chính sách quyền riêng tư'));

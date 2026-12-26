@@ -25,8 +25,9 @@ const callerKinds = [
 /// có cuộc gọi, và cộng đồng không công bố vì "Khác" không giúp gì ai.
 const loaiKhac = 'loai_khac';
 
-/// Tên và loại người dùng tự ghi cho một số. Chỉ nằm trên máy, không cần
-/// danh bạ. Tên không bao giờ được gửi đi: nó có thể là tên người thật.
+/// Tên và loại người dùng tự ghi cho một số. Không cần danh bạ.
+/// Tên có thể là tên người thật nên chỉ rời máy trong bản sao lưu của chính
+/// người dùng, không bao giờ đi cùng báo cáo.
 class Caller {
   Caller({required String so, String ten = '', this.loai})
     : so = normalizePhone(so),

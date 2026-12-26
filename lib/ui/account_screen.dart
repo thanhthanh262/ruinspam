@@ -129,8 +129,11 @@ class _PasswordFieldState extends State<PasswordField> {
 
 /// Đăng nhập hoặc tạo tài khoản. Trả về true qua Navigator khi xong.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.state});
+  const AccountScreen({super.key, required this.state, this.signUp = false});
   final AppState state;
+
+  /// Mở sẵn phần tạo tài khoản.
+  final bool signUp;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -139,7 +142,7 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> with AuthForm {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _signUp = false;
+  late bool _signUp = widget.signUp;
   bool _agree = false;
 
   @override
@@ -153,14 +156,27 @@ class _AccountScreenState extends State<AccountScreen> with AuthForm {
     final signUp = _signUp;
     // Bàn phím cũng gọi hàm này, không chỉ nút bấm.
     if (signUp && !_agree) return context.toast(context.l.consentNeeded);
-    final ok = await run(
-      () => signUp
-          ? widget.state.signUp(_email.text, _password.text)
-          : widget.state.signIn(_email.text, _password.text),
-    );
+    final s = widget.state;
+    var restored = BackupResult.khongDoi;
+    final ok = await run(() async {
+      if (signUp) {
+        await s.signUp(_email.text, _password.text);
+      } else {
+        restored = await s.signIn(_email.text, _password.text);
+      }
+    });
     if (!ok || !mounted) return;
-    if (signUp) context.toast(context.l.accountCreated);
-    Navigator.pop(context, true);
+    final l = context.l;
+    final message = switch (restored) {
+      _ when signUp => l.accountCreated,
+      BackupResult.daKhoiPhuc => l.backupRestored,
+      BackupResult.loi => l.backupRestoreFailed,
+      BackupResult.khongDoi => null,
+    };
+    if (message != null) context.toast(message);
+    // Người đồng ý với bản chính sách cũ chưa đồng ý cho sao lưu.
+    if (!signUp && s.backupClient != null) await ensureConsent(context, s);
+    if (mounted) Navigator.pop(context, true);
   }
 
   void _forgot() => Navigator.push<void>(

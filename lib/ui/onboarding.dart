@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../services/native.dart';
 import '../services/store.dart';
+import 'account_screen.dart';
 import 'common.dart';
 import 'rule_edit.dart';
 import 'theme.dart';
@@ -19,6 +20,35 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
 
+  /// Tài khoản đứng đầu: người cài lại app đăng nhập là có lại quy tắc cũ, khỏi
+  /// phải làm bước thêm quy tắc.
+  late final _steps = [
+    if (widget.state.communityOn && widget.state.email == null) _Step.account,
+    _Step.intro,
+    _Step.role,
+    _Step.rule,
+  ];
+
+  void _next() {
+    final s = widget.state;
+    final restored = s.rules.isNotEmpty || s.blockedNumbers.isNotEmpty;
+    if (_steps[_page + 1] == _Step.rule && restored) {
+      s.finishOnboarding();
+    } else {
+      setState(() => _page++);
+    }
+  }
+
+  Future<void> _account({required bool signUp}) async {
+    final ok = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AccountScreen(state: widget.state, signUp: signUp),
+      ),
+    );
+    if (ok == true && mounted) _next();
+  }
+
   Future<void> _addRule() async {
     await openRuleEditor(context, widget.state, widget.store);
     if (mounted && widget.state.rules.isNotEmpty) {
@@ -31,13 +61,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final l = context.l;
     final s = widget.state;
     final t = Theme.of(context);
-    void next() => setState(() => _page++);
+    final step = _steps[_page];
     final held = s.role == RoleStatus.held;
-    final (icon, title, hint, body) = [
-      ('mobile', l.onbTitle1, l.onbHint1, l.onbBody1),
-      ('shield', l.onbTitle2, l.onbHint2, l.onbBody2),
-      ('plus', l.onbTitle3, l.onbHint3, l.onbBody3),
-    ][_page];
+    final (icon, title, hint, body) = switch (step) {
+      _Step.account => (
+        'desk',
+        l.onbAccountTitle,
+        l.onbAccountHint,
+        l.onbAccountBody,
+      ),
+      _Step.intro => ('mobile', l.onbTitle1, l.onbHint1, l.onbBody1),
+      _Step.role => ('shield', l.onbTitle2, l.onbHint2, l.onbBody2),
+      _Step.rule => ('plus', l.onbTitle3, l.onbHint3, l.onbBody3),
+    };
     return PopScope(
       canPop: _page == 0,
       onPopInvokedWithResult: (popped, _) {
@@ -78,9 +114,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Dots(_page),
+                    _Dots(_page, _steps.length),
                     const SizedBox(height: 20),
-                    if (_page == 1 && held)
+                    if (step == _Step.role && held)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Text(
@@ -90,20 +126,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ),
                     FilledButton(
-                      onPressed: switch (_page) {
-                        0 => next,
-                        1 => held ? next : s.requestRole,
-                        _ => _addRule,
+                      onPressed: switch (step) {
+                        _Step.account => () => _account(signUp: true),
+                        _Step.role when !held => s.requestRole,
+                        _Step.rule => _addRule,
+                        _ => _next,
                       },
-                      child: Text(switch (_page) {
-                        1 when !held => l.roleGrant,
-                        2 => l.ruleAdd,
+                      child: Text(switch (step) {
+                        _Step.account => l.accountSignUp,
+                        _Step.role when !held => l.roleGrant,
+                        _Step.rule => l.ruleAdd,
                         _ => l.next,
                       }),
                     ),
-                    if (_page > 0)
+                    if (step == _Step.account) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () => _account(signUp: false),
+                        child: Text(l.accountSignIn),
+                      ),
+                    ],
+                    if (step != _Step.intro)
                       TextButton(
-                        onPressed: _page == 1 ? next : s.finishOnboarding,
+                        onPressed: step == _Step.rule
+                            ? s.finishOnboarding
+                            : _next,
                         child: Text(l.skip),
                       ),
                   ],
@@ -117,10 +164,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-/// Đang ở bước nào trong ba bước.
+enum _Step { account, intro, role, rule }
+
+/// Đang ở bước nào.
 class _Dots extends StatelessWidget {
-  const _Dots(this.page);
+  const _Dots(this.page, this.count);
   final int page;
+  final int count;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -128,7 +178,7 @@ class _Dots extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 8,
       children: [
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < count; i++)
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             width: i == page ? 22 : 6,

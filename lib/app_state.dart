@@ -1,9 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'data/app_db.dart';
 import 'data/community.dart';
 import 'data/org.dart';
 import 'data/presets.dart';
+import 'models/backup.dart';
 import 'models/caller.dart';
 import 'models/community.dart';
 import 'models/org.dart';
@@ -11,11 +17,15 @@ import 'models/phone.dart';
 import 'models/rule.dart';
 import 'models/trang_trang.dart';
 import 'services/auth.dart';
+import 'services/backup.dart';
 import 'services/native.dart';
 import 'services/report.dart';
 
 /// Người dùng bản Free vượt giới hạn; giao diện mở paywall.
 class ProRequired implements Exception {}
+
+/// Kết quả một lượt đồng bộ với bản sao lưu.
+enum BackupResult { khongDoi, daKhoiPhuc, loi }
 
 class AppState extends ChangeNotifier {
   AppState(
@@ -26,6 +36,7 @@ class AppState extends ChangeNotifier {
     this.orgRepo,
     this.loadTrangTrang,
     this.reportClient,
+    this.backupClient,
     this.auth,
     this.communityOn = true,
   });
@@ -46,6 +57,7 @@ class AppState extends ChangeNotifier {
   final OrgRepository? orgRepo;
   final Future<String> Function()? loadTrangTrang;
   final ReportClient? reportClient;
+  final BackupClient? backupClient;
   final AuthClient? auth;
 
   /// Tắt thì app không có tài khoản, báo cáo hay kho cộng đồng.
@@ -119,6 +131,7 @@ class AppState extends ChangeNotifier {
     await updateCommunity();
     await updateOrgs();
     await _askNotifications();
+    if (_backupDirty) await syncBackup();
   }
 
   /// Xin quyền thông báo một lần, khi kho cộng đồng bắt đầu có số để cảnh báo.
@@ -252,8 +265,24 @@ class AppState extends ChangeNotifier {
     await recordConsent();
   }
 
-  Future<void> signIn(String email, String password) =>
-      _auth((a) => a.signIn(email, password));
+  /// Đăng nhập rồi lấy lại dữ liệu đã sao lưu của tài khoản này, nếu có.
+  Future<BackupResult> signIn(String email, String password) async {
+    await _auth((a) => a.signIn(email, password));
+    if (backupClient == null) return BackupResult.khongDoi;
+    if (!consented &&
+        await reportClient?.agreedVersion() == ReportClient.banDongY) {
+      await _put('dong_y', _consent);
+    }
+    final r = await syncBackup();
+    // Gợi ý chặn và tên người gọi cần quyền thông báo, mà quyền mất khi gỡ app.
+    if (r == BackupResult.daKhoiPhuc &&
+        (suggest || callers.isNotEmpty) &&
+        !await native.requestNotifications() &&
+        suggest) {
+      await _set('suggest', false);
+    }
+    return r;
+  }
 
   /// Ném [AuthException] khi không được, giống [signIn].
   Future<void> changePassword(String current, String password) =>
@@ -263,7 +292,9 @@ class AppState extends ChangeNotifier {
       _auth((a) => a.sendPasswordReset(email));
 
   Future<void> signOut() async {
+    _backupTimer?.cancel();
     await _auth((a) => a.signOut());
+    backupFailed = false;
     await _clearCommunity();
   }
 
@@ -277,28 +308,34 @@ class AppState extends ChangeNotifier {
         await reportClient?.recordConsent() ??
         const ReportResult(false, ReportError.mang);
     if (r.ok) {
-      await db.setSetting('dong_y', _consent);
-      _settings = {..._settings, 'dong_y': _consent};
+      await _put('dong_y', _consent);
+      _backupSoon();
     }
     if (r.error == ReportError.chuaDangNhap) notifyListeners();
     return r;
   }
 
   /// Google Play bắt buộc với app có đăng nhập. Hỏi lại mật khẩu vì Firebase
-  /// chỉ cho xoá ngay sau khi đăng nhập. Báo cáo phải xoá trước: xoá tài khoản
-  /// rồi thì không còn quyền xoá báo cáo nữa.
+  /// chỉ cho xoá ngay sau khi đăng nhập. Dữ liệu phải xoá trước: xoá tài khoản
+  /// rồi thì không còn quyền xoá chúng nữa.
   Future<ReportResult> deleteAccount(String password) async {
     final c = reportClient;
     final e = email;
     if (c == null || e == null) {
       return const ReportResult(false, ReportError.chuaDangNhap);
     }
-    await signIn(e, password);
+    await _auth((a) => a.signIn(e, password));
     final r = await c.deleteReports();
-    if (r.ok) {
-      await _auth((a) => a.delete());
-      await _clearCommunity();
+    if (!r.ok) return r;
+    try {
+      await setBackup(false);
+    } catch (_) {
+      return const ReportResult(false, ReportError.mang);
     }
+    await _auth((a) => a.delete());
+    // Để tài khoản tạo sau này trên máy được sao lưu như bình thường.
+    await _put('sao_luu', '');
+    await _clearCommunity();
     return r;
   }
 
@@ -307,6 +344,182 @@ class AppState extends ChangeNotifier {
     if (a == null) throw const AuthException(AuthError.chuaCauHinh);
     await f(a);
     notifyListeners();
+  }
+
+  // ---- sao lưu theo tài khoản ----
+
+  Timer? _backupTimer;
+  Future<BackupResult>? _syncing;
+
+  /// Lượt đồng bộ gần nhất bị lỗi. Tự thử lại khi mở app.
+  bool backupFailed = false;
+
+  /// Đang sao lưu lên tài khoản. Chưa đồng ý bản chính sách hiện tại thì chỉ
+  /// lấy về chứ không gửi gì lên.
+  bool get backupOn =>
+      backupClient != null &&
+      email != null &&
+      consented &&
+      _settings['sao_luu'] != '0';
+
+  /// Lần gần nhất bản trên server khớp với máy, null nếu chưa lần nào.
+  DateTime? get backupTime {
+    final ms = int.tryParse(_settings['sao_luu_luc'] ?? '');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  /// Có thay đổi chưa gửi. `sao_luu_goc` là dấu vân tay của lần khớp gần nhất.
+  bool get _backupDirty =>
+      backupFailed ||
+      backupOn && _settings['sao_luu_goc'] != _digest(_backup.encode());
+
+  static String _digest(String s) => '${sha256.convert(utf8.encode(s))}';
+
+  Backup get _backup {
+    final off = _proOff;
+    return Backup(
+      pro: pro || off.isNotEmpty,
+      rules: [
+        for (final r in _all)
+          if (r.nguon == Rule.manual || r.nguon == Rule.single)
+            r.copyWith(batTat: r.batTat || off.contains('${r.id}')),
+      ],
+      whitelist: whitelist,
+      callers: callers,
+      settings: {
+        for (final MapEntry(key: k, value: v) in _settings.entries)
+          if (Backup.keeps(k))
+            k: !Backup.isPreset(k)
+                ? v
+                : v != '0' || off.contains(k)
+                ? Backup.presetOn
+                : '0',
+      },
+    );
+  }
+
+  /// Gộp các thay đổi liền nhau thành một lần gửi.
+  void _backupSoon() {
+    if (!backupOn) return;
+    _backupTimer?.cancel();
+    _backupTimer = Timer(const Duration(seconds: 3), () {
+      if (_backupDirty) syncBackup();
+    });
+  }
+
+  /// Bật thì gửi ngay. Tắt thì xoá bản trên server; ném lỗi nếu chưa xoá được,
+  /// và khi đó vẫn coi là đang bật.
+  Future<void> setBackup(bool on) async {
+    if (on) {
+      await _put('sao_luu', '1');
+      notifyListeners();
+      await syncBackup();
+      return;
+    }
+    final before = _settings['sao_luu'] ?? '';
+    // Tắt trước để lượt đang chạy không ghi lại sau khi đã xoá.
+    await _put('sao_luu', '0');
+    _backupTimer?.cancel();
+    while (_syncing != null) {
+      await _syncing;
+    }
+    try {
+      await backupClient?.delete();
+      await _forgetBackup();
+    } catch (_) {
+      await _put('sao_luu', before);
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> _forgetBackup() async {
+    backupFailed = false;
+    for (final k in ['sao_luu_ban', 'sao_luu_goc', 'sao_luu_luc']) {
+      await _put(k, '');
+    }
+  }
+
+  /// Lấy về phần máy chưa có, rồi gửi lên phần server chưa có. Không ném lỗi:
+  /// hỏng sao lưu không được ảnh hưởng tới việc chặn.
+  Future<BackupResult> syncBackup() async {
+    // Chờ rồi chạy lượt mới, vì lượt đang chạy có thể chưa thấy thay đổi vừa rồi.
+    while (_syncing != null) {
+      await _syncing;
+    }
+    final run = _syncing = _sync();
+    final r = await run;
+    _syncing = null;
+    notifyListeners();
+    return r;
+  }
+
+  Future<BackupResult> _sync() async {
+    final c = backupClient;
+    final who = email;
+    if (c == null || who == null) return BackupResult.khongDoi;
+    var result = BackupResult.khongDoi;
+    try {
+      final remote = await c.load();
+      if (email != who) return result;
+      final known = _settings['sao_luu_ban'] ?? '';
+      if (remote == null && known.startsWith('$who ')) {
+        // Người dùng đã tắt sao lưu ở máy khác: đừng lặng lẽ gửi lên lại.
+        await _forgetBackup();
+        await _put('sao_luu', '0');
+        return result;
+      }
+      // Máy mới cài, hoặc máy khác vừa ghi. Gộp trước khi ghi đè.
+      if (remote != null && known != '$who ${remote.time}') {
+        final before = _backup.encode();
+        await _restore(Backup.parse(remote.data));
+        if (_backup.encode() != before) result = BackupResult.daKhoiPhuc;
+        await _put('sao_luu_ban', '$who ${remote.time}');
+      }
+      if (backupOn && email == who) {
+        final data = _backup.encode();
+        if (data != remote?.data) {
+          final time = await c.save(data, replaces: remote?.time);
+          if (email != who) return result;
+          await _put('sao_luu_ban', '$who $time');
+        }
+        await _put('sao_luu_goc', _digest(data));
+        await _put('sao_luu_luc', '${_now()}');
+      }
+      backupFailed = false;
+      return result;
+    } catch (e) {
+      debugPrint('$e');
+      backupFailed = email == who;
+      return BackupResult.loi;
+    }
+  }
+
+  Future<void> _restore(Backup b) async {
+    int on(Iterable<Rule> all) =>
+        all.where((r) => r.nguon == Rule.manual && r.batTat).length;
+    // Bản sao lưu lúc còn Pro không được mở Pro cho máy đã hết hạn. Người có
+    // sẵn nhiều quy tắc từ bản cũ thì giữ nguyên số lượng đó.
+    final keep = b.pro ? freeRules : max(freeRules, max(on(_all), on(b.rules)));
+    await db.restore(b);
+    await _applyPresets();
+    await _reload();
+    if (!pro && (on(_all) > keep || _presetsOn.length > freePresets)) {
+      await _lockPro(keep);
+    }
+  }
+
+  /// Đổi một cài đặt mà service không cần biết.
+  Future<void> _put(String key, String value) async {
+    _settings = {..._settings, key: value};
+    await db.setSetting(key, value);
+  }
+
+  @override
+  void dispose() {
+    _backupTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _importLegacy() async {
@@ -332,6 +545,7 @@ class AppState extends ChangeNotifier {
     overlay = await native.canOverlay();
     await native.reload();
     notifyListeners();
+    _backupSoon();
   }
 
   Future<void> saveRule(Rule r) async {
@@ -389,17 +603,19 @@ class AppState extends ChangeNotifier {
 
   /// Chỉ là cách hiển thị nên không cần báo service đọc lại quy tắc.
   Future<void> setRulesAsList(bool v) async {
-    _settings = {..._settings, 'rules_list': v ? '1' : '0'};
+    final saved = _put('rules_list', v ? '1' : '0');
     notifyListeners();
-    await db.setSetting('rules_list', v ? '1' : '0');
+    await saved;
+    _backupSoon();
   }
 
   /// `sang`, `toi`, hoặc rỗng là theo cài đặt của máy.
   String get appearance => _settings['giao_dien'] ?? '';
   Future<void> setAppearance(String v) async {
-    _settings = {..._settings, 'giao_dien': v};
+    final saved = _put('giao_dien', v);
     notifyListeners();
-    await db.setSetting('giao_dien', v);
+    await saved;
+    _backupSoon();
   }
 
   Future<void> setEnabled(bool v) => _set('enabled', v);
@@ -440,13 +656,14 @@ class AppState extends ChangeNotifier {
 
   /// Hết Pro: tắt phần vượt mức miễn phí chứ không xoá, và nhớ lại để bật khi
   /// người dùng gia hạn.
-  Future<void> _lockPro() async {
-    final rulesOff = rules.where((r) => r.batTat).skip(freeRules).toList();
-    final presetsOff = presets.sets.where(presetOn).skip(freePresets).toList();
-    final off = [
+  Future<void> _lockPro([int keepRules = freeRules]) async {
+    final rulesOff = rules.where((r) => r.batTat).skip(keepRules).toList();
+    final presetsOff = _presetsOn.skip(freePresets).toList();
+    final off = {
+      ..._proOff,
       for (final r in rulesOff) '${r.id}',
       for (final s in presetsOff) _key(s),
-    ];
+    };
     for (final r in rulesOff) {
       await db.saveRule(r.copyWith(batTat: false));
     }
@@ -458,7 +675,12 @@ class AppState extends ChangeNotifier {
     await _set('pro', false);
   }
 
-  Set<String> get _proOff => (_settings['pro_off'] ?? '').split(',').toSet();
+  Set<String> get _proOff => {
+    for (final k in (_settings['pro_off'] ?? '').split(','))
+      if (k.isNotEmpty) k,
+  };
+
+  Iterable<PresetSet> get _presetsOn => presets.sets.where(presetOn);
 
   /// Quy tắc bị tắt vì hết Pro chỉ bật lại được khi còn chỗ miễn phí. Không áp
   /// cho quy tắc khác: người nâng cấp từ bản cũ có thể đang có nhiều hơn mức đó.
@@ -484,7 +706,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setPreset(PresetSet s, bool on) async {
-    if (on && !pro && presets.sets.where(presetOn).length >= freePresets) {
+    if (on && !pro && _presetsOn.length >= freePresets) {
       throw ProRequired();
     }
     await db.replaceSource(s.source, on ? s.rules : const []);
