@@ -1,6 +1,6 @@
 # Nhận diện
 
-Chủ dự án chọn tên **RuinSpam** và logo chữ R ôm khiên ngày 26/12/2026. Trên Google Play: "RuinSpam: Chặn cuộc gọi rác". Chưa tra cứu nhãn hiệu.
+Chủ dự án chọn tên **RuinSpam** và logo chữ R ôm khiên (bản thân dài, hai màu, chân liền thân) ngày 26/12/2026. Trên Google Play: "RuinSpam: Chặn cuộc gọi rác". Chưa tra cứu nhãn hiệu.
 
 ## Các phương án cũ
 
