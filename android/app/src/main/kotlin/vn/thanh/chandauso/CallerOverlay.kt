@@ -103,44 +103,41 @@ object CallerOverlay {
         }
         val texts = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            addView(line(c.getString(R.string.app_name), 12f))
-            addView(line(title, 18f, medium = true).apply { maxLines = 2 })
-            addView(line(text, 14f))
+            addView(line(title, 14f, medium = true).apply { maxLines = 2 })
+            // Ghi tên app để người dùng biết thẻ này của ai.
+            val from = listOf(c.getString(R.string.app_name), text).filter { it.isNotEmpty() }
+            addView(line(from.joinToString(" · "), 12f).apply { maxLines = 2 })
         }
-        val close = line("✕", 18f).apply {
+        val close = line("✕", 15f).apply {
             gravity = Gravity.CENTER
             contentDescription = c.getString(R.string.overlay_close)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
-                setColor(0x29FFFFFF)
-            }
             setOnClickListener { hide?.invoke() }
         }
         val icon = ImageView(c).apply {
             setImageResource(if (spam) R.drawable.ic_overlay_warning else R.drawable.ic_overlay_person)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setPadding(dp(6), dp(6), dp(6), dp(6))
             background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
+                cornerRadius = dp(10).toFloat()
                 setColor(if (spam) Color.WHITE else 0xFFEAF2F0.toInt())
             }
         }
         val card = LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(14), dp(12), dp(14))
+            setPadding(dp(12), dp(4), 0, dp(4))
             // Màu thương hiệu, không phải dấu an toàn: app không xác nhận được số nào an toàn.
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 if (spam) intArrayOf(0xFFA32A21.toInt(), 0xFF8E1B17.toInt())
                 else intArrayOf(0xFF25645F.toInt(), 0xFF0A3F43.toInt()),
-            ).apply { cornerRadius = dp(26).toFloat() }
-            addView(icon, LinearLayout.LayoutParams(dp(44), dp(44)))
+            ).apply { cornerRadius = dp(18).toFloat() }
+            addView(icon, LinearLayout.LayoutParams(dp(30), dp(30)))
             addView(
                 texts,
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = dp(12)
-                    marginEnd = dp(8)
+                    marginStart = dp(10)
                 },
             )
+            // 48 dp là vùng chạm tối thiểu, và cũng là chiều cao của thẻ.
             addView(close, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
         return LinearLayout(c).apply {

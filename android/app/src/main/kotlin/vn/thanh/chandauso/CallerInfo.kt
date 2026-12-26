@@ -28,6 +28,9 @@ class CallerInfo(
     }
 
     companion object {
+        /** Vai kẻ lừa đảo hay đóng để xin mã, nên cửa sổ nổi nhắc thêm về OTP. */
+        val OTP_KINDS = setOf("ngan_hang", "chung_khoan", "bao_hiem", "nha_mang")
+
         /**
          * Tên hiển thị của mã loại trong SQLite. Phía Dart: lib/models/caller.dart.
          * Cố ý không có "loai_khac": chữ "Khác" lúc đổ chuông không giúp gì, mà lại

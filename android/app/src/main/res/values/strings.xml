@@ -17,6 +17,8 @@
     <string name="caller_own">bạn đã ghi</string>
     <string name="caller_reported">Được người dùng báo là %1$s</string>
     <string name="caller_unverified">%1$d người báo, chưa xác minh. Đừng đọc mã OTP hay mật khẩu.</string>
+    <string name="caller_reports">%1$d người báo, chưa xác minh</string>
+    <string name="caller_no_otp">Đừng đọc mã OTP</string>
     <string name="caller_spam">%1$d người báo spam</string>
     <string name="kind_quang_cao">Quảng cáo</string>
     <string name="kind_lua_dao">Lừa đảo</string>

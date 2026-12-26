@@ -63,8 +63,19 @@ class BlockScreeningService : CallScreeningService() {
             null -> return
         }
         val text = lines.joinToString(" · ")
+        // Cửa sổ nổi nằm trên màn hình gọi đã có sẵn số, nên chỉ ghi điều mới cho gọn.
+        // Câu đầy đủ vẫn ở thông báo.
+        val short = when (c.source) {
+            CallerInfo.Source.NAME -> listOfNotNull(own, spam)
+            CallerInfo.Source.OWN_KIND -> listOfNotNull(getString(R.string.caller_own), spam)
+            CallerInfo.Source.SPAM -> listOf(getString(R.string.caller_reports, c.warn!!.reports))
+            else -> listOfNotNull(
+                getString(R.string.caller_reports, c.kindReports),
+                getString(R.string.caller_no_otp).takeIf { c.communityKind in CallerInfo.OTP_KINDS },
+            )
+        }
         val overlay = try {
-            CallerOverlay.show(this, title, text, spam = c.warn != null)
+            CallerOverlay.show(this, title, short.joinToString(" · "), spam = c.warn != null)
         } catch (e: Exception) {
             Log.e("BlockScreeningService", "Lỗi cửa sổ nổi", e)
             false
