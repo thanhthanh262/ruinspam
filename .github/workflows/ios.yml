@@ -15,7 +15,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-26
+    # macos-26 thường hết máy trống, job bị huỷ khi chưa chạy.
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
