@@ -3,19 +3,24 @@
 ## Tiếng Việt
 **Tên (tối đa 30 ký tự):** Chặn đầu số – Cuộc gọi rác
 
-**Mô tả ngắn (tối đa 80 ký tự):** Chặn cả dải số làm phiền chỉ bằng đầu số. Không cần tài khoản.
+**Mô tả ngắn (tối đa 80 ký tự):** Chặn cả dải số làm phiền chỉ bằng đầu số, tra số lạ trước khi nghe.
 
 **Mô tả đầy đủ**
 
-Bạn chặn một số, họ gọi lại bằng số khác cùng dải. Chặn đầu số giúp bạn chặn cả dải: nhập 0868 là mọi số bắt đầu bằng 0868 bị từ chối.
+Bạn chặn một số, họ gọi lại bằng số khác cùng dải. App này chặn cả dải: nhập 0868 là mọi số bắt đầu bằng 0868 bị từ chối.
 
 • Chặn theo đầu số di động, cố định, tổng đài hoặc mã quốc gia
-• Xem trước dải số sẽ bị chặn trước khi lưu
-• Chia sẻ một số từ app khác sang để chặn các số tương tự
-• Nhật ký cuộc gọi đã chặn và thống kê theo tuần
-• Danh sách số luôn cho phép
+• Chặn riêng một số
+• Tra số lạ: tên tổ chức đã công bố số, nhà mạng, cảnh báo từ người dùng khác
+• Đặt tên cho số lạ, tên hiện khi số đó gọi lại
+• Bộ Số uy tín giúp cuộc gọi của ngân hàng, ví điện tử không bị chặn nhầm
+• Kiểm tra liên kết trước khi mở
+• Nhật ký cuộc gọi đã chặn, thống kê, danh sách số luôn cho phép
+• Giao diện sáng và tối
 
-Riêng tư: app không xin quyền đọc danh bạ, tin nhắn hay nhật ký cuộc gọi. Quy tắc và nhật ký chỉ lưu trên máy bạn.
+Riêng tư: app không xin quyền đọc danh bạ, tin nhắn hay nhật ký cuộc gọi. Quy tắc, nhật ký và tên bạn đặt chỉ lưu trên máy. Chặn cuộc gọi không cần tài khoản; chỉ cần tài khoản khi bạn muốn gửi báo cáo và nhận cảnh báo từ cộng đồng.
+
+Cảnh báo là ý kiến của người dùng khác, chưa được xác minh. Số hiện trên máy có thể bị làm giả, đừng đọc mã OTP cho ai.
 
 Bản miễn phí có 3 quy tắc và 1 bộ đầu số. Pro là thuê bao tự gia hạn, 10.000 đồng một tháng hoặc 59.000 đồng một năm, mở không giới hạn.
 
@@ -37,8 +42,10 @@ Block one number and spammers call back from the next. This app blocks the whole
 • Share a number from another app to block similar ones
 • Blocked-call log and weekly statistics
 • Always-allow list
-• Back up your rules to a file
+• Block a single number
+• Look up unknown numbers and name them
+• Check links before opening them
 
-Private by design: no access to contacts, messages or call log. Rules and logs stay on your phone.
+Private by design: no access to contacts, messages or call log. Rules, logs and names you set stay on your phone. Blocking needs no account; an account is only for sending reports and receiving community warnings, which are unverified user opinions.
 
 Free: 3 rules and 1 preset list. Pro is an auto-renewing subscription, monthly or yearly, with no limits. The interface is in Vietnamese. Requires Android 10 or later.

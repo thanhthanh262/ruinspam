@@ -138,7 +138,7 @@ Chọn công khai trên Play nên ba việc sau thành bắt buộc, không còn
 | App có đăng nhập | Xoá tài khoản ngay trong app, và một đường dẫn web để xoá |
 | Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP | Số điện thoại là dữ liệu cá nhân. Cần đường khiếu nại gỡ nhãn, và `site/privacy.html` phải nói rõ thu thập gì |
 
-Kho không nằm trong repo hay trang công khai. Nó chỉ chứa số đã qua ngưỡng mà quá nửa người báo nói là lừa đảo, kèm số đếm, không kèm ai đã báo. Bản phát hành công khai tắt hẳn phần cộng đồng (`release.yml`).
+Kho không nằm trong repo hay trang công khai. Nó chỉ chứa số đã qua ngưỡng mà quá nửa người báo nói là lừa đảo, kèm số đếm, không kèm ai đã báo. Bản phát hành công khai bật phần cộng đồng (chủ dự án chọn ngày 26/12/2026); muốn tắt thì thêm `--dart-define=CONG_DONG=false` vào `release.yml`.
 
 ## Chưa quyết
 

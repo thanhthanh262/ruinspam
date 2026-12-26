@@ -197,8 +197,8 @@ dữ liệu đã nằm sẵn trong SQLite.
   loại người gọi vẫn nhận, chưa công bố, tới khi có ý kiến luật sư (`tool/community.py`).
 - **BR-32d** Kho cộng đồng nằm trong Firestore, chỉ tài khoản đã xác minh đọc được. Không ghi vào
   repo hay trang công khai.
-- **BR-32e** Bản phát hành công khai tắt tài khoản, báo cáo và kho cộng đồng (`CONG_DONG=false` trong
-  `release.yml`). Bản thử vẫn bật.
+- **BR-32e** Bản phát hành công khai bật tài khoản, báo cáo và kho cộng đồng (chủ dự án chọn ngày 26/12/2026),
+  nhưng không có bộ số Trang Trắng; `release.yml` dừng build nếu bộ này lọt vào.
 - **BR-32f** Phải tự tích ô đồng ý trước khi tạo tài khoản hoặc gửi báo cáo; giờ đồng ý lưu ở
   `dong_y/<uid>`.
 - **BR-33** (chưa làm) Chọn tối đa 3 chiêu trò khi báo; từ 3 tài khoản mới công bố.

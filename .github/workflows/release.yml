@@ -28,12 +28,16 @@ jobs:
             echo "::error::Còn chỗ trống trong trang chính sách hoặc điều khoản."
             exit 1
           fi
-      # Kho cộng đồng tắt ở bản công khai tới khi có ý kiến luật sư. Bản thử
-      # trong distribute.yml vẫn bật.
+      # Chưa xin phép nguồn nên bộ này chỉ được có trong bản thử: docs/TRANG_TRANG.md.
+      - name: Không có số Trang Trắng trong bản phát hành
+        run: |
+          if [ "$(jq '.so | length' assets/trang-trang.json)" != 0 ]; then
+            echo "::error::assets/trang-trang.json phải rỗng."
+            exit 1
+          fi
       - run: >
           flutter build appbundle --release
           --build-number=$((100 + GITHUB_RUN_NUMBER))
-          --dart-define=CONG_DONG=false
           --obfuscate --split-debug-info=build/symbols
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
