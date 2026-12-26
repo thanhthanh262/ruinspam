@@ -108,6 +108,12 @@ void main() {
         ok ? findsNothing : findsOneWidget,
         reason: prefix,
       );
+      // Không hứa "Chặn mọi số" cho quy tắc không lưu được.
+      expect(
+        find.textContaining(RegExp('^Chặn (mọi số|từ)')),
+        ok ? findsOneWidget : findsNothing,
+        reason: prefix,
+      );
     }
   });
 
