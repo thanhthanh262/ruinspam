@@ -11,6 +11,18 @@ import 'package:ruinspam/ui/theme.dart';
 
 final android = Platform.isAndroid;
 
+/// Trên iPhone giả lập, app ghi thẳng ra /tmp của máy Mac.
+void say(String s) {
+  print(s);
+  if (!android) {
+    File('/tmp/so-sanh.log').writeAsStringSync(
+      '$s\n',
+      mode: FileMode.append,
+      flush: true,
+    );
+  }
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -30,7 +42,7 @@ void main() {
 
     Future<void> shot(String name) async {
       await settle(600);
-      print('@@SHOT|$name');
+      say('@@SHOT|$name');
       await wait(3500);
     }
 
@@ -95,13 +107,13 @@ void main() {
       } catch (e) {
         t.takeException();
         line = 'HONG|$name|${'$e'.replaceAll('\n', ' ')}';
-        print('@@SHOT|loi-${results.length}');
+        say('@@SHOT|loi-${results.length}');
         await wait(3500);
         home();
         await settle();
       }
       results.add(line);
-      print('@@KQ|$line');
+      say('@@KQ|$line');
     }
 
     /// Android: gọi thật vào máy giả lập, đọc quyết định của service.
@@ -117,7 +129,7 @@ void main() {
       final before = (await st().db.db.rawQuery(
         'SELECT COALESCE(MAX(id), 0) m FROM seen_log',
       )).first['m'];
-      print('@@CALL|$so');
+      say('@@CALL|$so');
       for (var i = 0; i < 60; i++) {
         await wait(500);
         final r = await st().db.db.query(
@@ -134,6 +146,7 @@ void main() {
       throw StateError('service không nhận được cuộc gọi');
     }
 
+    say('@@BAT DAU');
     await app.main();
     await settle(4000);
 
@@ -143,7 +156,7 @@ void main() {
       await shot('02-xin-quyen');
       if (android) {
         // Hộp thoại hệ thống làm app ngừng vẽ, nên máy chủ tự đóng nó.
-        print('@@ROLE');
+        say('@@ROLE');
         await t.tap(find.text('Cấp quyền'));
         await wait(14000);
         await st().resume();
@@ -382,7 +395,7 @@ void main() {
         await st().deleteRule(
           st().rules.firstWhere((r) => r.prefix == '1900'),
         );
-        print('@@SHARE|0868777888');
+        say('@@SHARE|0868777888');
         await wait(6000);
         await settle();
         await shot('25-chia-se');
@@ -393,7 +406,7 @@ void main() {
         return 'mở màn thêm quy tắc';
       });
       await step('Mở liên kết từ tin nhắn', () async {
-        print('@@LINK|http://vietcombank-xacthuc.xyz/login');
+        say('@@LINK|http://vietcombank-xacthuc.xyz/login');
         await wait(6000);
         await settle();
         await shot('26-lien-ket-ngoai');
@@ -420,9 +433,9 @@ void main() {
           '${d == null ? '' : '; extension đang bật ${d.enabled}, lỗi nạp ${d.failed}'}';
     });
 
-    print('@@HET');
     for (final r in results) {
-      print('@@TONG|$r');
+      say('@@TONG|$r');
     }
+    say('@@HET');
   });
 }

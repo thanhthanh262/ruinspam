@@ -3,6 +3,10 @@ import base64, io, subprocess, sys, time
 from PIL import Image
 os_, dev = sys.argv[1:3]
 shots = {}
+if os_ == 'ios':
+    import os, threading
+    def het(): print('##[error]het gio', flush=True); os._exit(1)
+    w = threading.Timer(780, het); w.daemon = True; w.start()
 def run(*a):
     r = subprocess.run(a, capture_output=True, timeout=25)
     if r.returncode or r.stderr: print("  host", a[-4:], r.returncode, r.stderr[-300:], flush=True)
@@ -23,10 +27,18 @@ def shot(name):
     s = base64.b64encode(b.getvalue()).decode(); print("@@ANH", name)
     for i in range(0, len(s), 4000): print("@@B", s[i:i+4000])
     sys.stdout.flush()
-for line in sys.stdin:
+def lines():
+    if len(sys.argv) < 4: yield from sys.stdin; return
+    f = open(sys.argv[3], encoding="utf-8"); buf = ""
+    while True:
+        buf += f.readline()
+        if buf.endswith("\n"): yield buf; buf = ""
+        else: time.sleep(0.2)
+for line in lines():
     print(line, end="", flush=True)
     if "@@" not in line: continue
     cmd, _, arg = line.split("@@", 1)[1].strip().partition("|")
+    if cmd == "HET" and os_ == "ios": break
     if cmd == "SHOT": shot(arg)
     elif cmd == "ROLE":
         pkg = "vn.thanh.chandauso"

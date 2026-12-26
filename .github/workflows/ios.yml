@@ -36,5 +36,11 @@ jobs:
       - run: |
           python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pillow
           id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
-          xcrun simctl boot $id; xcrun simctl bootstatus $id -b >/dev/null
-          flutter test integration_test/so_sanh_test.dart -d $id -r expanded 2>&1 | /tmp/v/bin/python tool/so_sanh_host.py ios $id
+          xcrun simctl boot $id
+          flutter build ios --simulator --debug --target integration_test/so_sanh_test.dart
+          xcrun simctl bootstatus $id -b >/dev/null
+          xcrun simctl install $id build/ios/iphonesimulator/Runner.app
+          : > /tmp/so-sanh.log
+          xcrun simctl launch $id vn.thanh.ruinspam
+          /tmp/v/bin/python tool/so_sanh_host.py ios $id /tmp/so-sanh.log || true
+          xcrun simctl spawn $id log show --last 3m --style compact --predicate 'process == "Runner" AND sender == "Flutter"' | tail -15 || true
