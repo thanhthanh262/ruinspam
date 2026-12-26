@@ -5,9 +5,12 @@ import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -58,6 +61,8 @@ class MainActivity : FlutterActivity() {
                     "requestNotifications" -> requestNotifications(result)
                     "canOverlay" -> result.success(Settings.canDrawOverlays(this@MainActivity))
                     "openOverlaySettings" -> result.success(openOverlaySettings())
+                    "canBiometric" -> result.success(canBiometric())
+                    "authenticate" -> authenticate(call.argument("title"), call.argument("cancel"), result)
                     "reload" -> { RuleStore.invalidate(); result.success(null) }
                     "takeSharedText" -> { result.success(sharedText); sharedText = null }
                     "takeUrl" -> { result.success(pendingUrl); pendingUrl = null }
@@ -108,6 +113,42 @@ class MainActivity : FlutterActivity() {
         if (canNotify() || pendingNotification != null) { result.success(canNotify()); return }
         pendingNotification = result
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
+    }
+
+    private fun canBiometric(): Boolean {
+        val m = getSystemService(BiometricManager::class.java) ?: return false
+        @Suppress("DEPRECATION")
+        val status = if (Build.VERSION.SDK_INT >= 30) {
+            m.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+        } else {
+            m.canAuthenticate()
+        }
+        return status == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    /** Quét sai thì hộp thoại tự cho thử lại, nên chỉ trả lời khi xong hẳn hoặc người dùng bỏ. */
+    private fun authenticate(title: String?, cancel: String?, result: MethodChannel.Result) {
+        if (title == null || cancel == null || !canBiometric()) { result.success(false); return }
+        var answered = false
+        fun answer(ok: Boolean) {
+            if (answered) return
+            answered = true
+            result.success(ok)
+        }
+        val prompt = BiometricPrompt.Builder(this)
+            .setTitle(title)
+            .setNegativeButton(cancel, mainExecutor) { _, _ -> answer(false) }
+        if (Build.VERSION.SDK_INT >= 30) {
+            prompt.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+        }
+        prompt.build().authenticate(
+            CancellationSignal(),
+            mainExecutor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) = answer(true)
+                override fun onAuthenticationError(code: Int, message: CharSequence?) = answer(false)
+            },
+        )
     }
 
     /** Từ Android 11 hệ thống bỏ qua tên app và mở danh sách, người dùng phải tự chọn app. */

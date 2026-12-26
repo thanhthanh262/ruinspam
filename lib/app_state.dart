@@ -19,6 +19,7 @@ import 'models/trang_trang.dart';
 import 'services/auth.dart';
 import 'services/backup.dart';
 import 'services/native.dart';
+import 'services/pin.dart';
 import 'services/report.dart';
 
 /// Người dùng bản Free vượt giới hạn; giao diện mở paywall.
@@ -84,6 +85,9 @@ class AppState extends ChangeNotifier {
   /// Được hiện tên đè lên màn hình cuộc gọi. Không được thì dùng thông báo.
   bool overlay = false;
 
+  /// Máy có vân tay hoặc khuôn mặt đã cài, dùng để mở khoá app được.
+  bool canBiometric = false;
+
   List<Rule> get rules =>
       _all.where((r) => r.nguon == Rule.manual).toList(growable: false);
 
@@ -114,6 +118,7 @@ class AppState extends ChangeNotifier {
     await auth?.restore();
     _settings = await db.settings();
     if (_settings['legacy_imported'] != '1') await _importLegacy();
+    _locked = hasPin;
     await db.pruneLog(DateTime.now());
     presets = await presetRepo.load();
     orgs = await orgRepo?.load() ?? orgs;
@@ -125,6 +130,7 @@ class AppState extends ChangeNotifier {
   Future<void> resume() async {
     role = await native.roleStatus();
     overlay = await native.canOverlay();
+    canBiometric = await native.canBiometric();
     log = await db.log();
     recent = await db.seen();
     notifyListeners();
@@ -261,6 +267,7 @@ class AppState extends ChangeNotifier {
   /// [AuthException] khi không được, giống [signIn].
   Future<void> signUp(String email, String password) async {
     await _auth((a) => a.signUp(email, password));
+    await unlock();
     // Ghi hỏng thì app hỏi lại trước lần báo cáo đầu tiên.
     await recordConsent();
   }
@@ -268,6 +275,7 @@ class AppState extends ChangeNotifier {
   /// Đăng nhập rồi lấy lại dữ liệu đã sao lưu của tài khoản này, nếu có.
   Future<BackupResult> signIn(String email, String password) async {
     await _auth((a) => a.signIn(email, password));
+    await unlock();
     if (backupClient == null) return BackupResult.khongDoi;
     if (!consented &&
         await reportClient?.agreedVersion() == ReportClient.banDongY) {
@@ -295,6 +303,7 @@ class AppState extends ChangeNotifier {
     _backupTimer?.cancel();
     await _auth((a) => a.signOut());
     backupFailed = false;
+    await _forgetPin();
     await _clearCommunity();
   }
 
@@ -335,8 +344,91 @@ class AppState extends ChangeNotifier {
     await _auth((a) => a.delete());
     // Để tài khoản tạo sau này trên máy được sao lưu như bình thường.
     await _put('sao_luu', '');
+    await _forgetPin();
     await _clearCommunity();
     return r;
+  }
+
+  // ---- khoá app ----
+
+  static const pinLength = 6;
+  static const pinTries = 5;
+
+  /// Rời app lâu hơn mức này thì phải mở khoá lại.
+  static const lockAfter = Duration(minutes: 1);
+
+  bool _locked = false;
+  DateTime? _leftAt;
+
+  /// Phải đăng nhập mới vào được app. Việc chặn cuộc gọi vẫn chạy vì service
+  /// đọc thẳng SQLite, và quy tắc có sẵn trên máy được giữ nguyên.
+  bool get needsSignIn => communityOn && auth != null && email == null;
+
+  /// PIN gắn với tài khoản: tài khoản khác đăng nhập thì phải tạo PIN mới.
+  bool get hasPin =>
+      email != null && (_settings['pin'] ?? '').startsWith('$email ');
+  bool get needsPin => communityOn && email != null && !hasPin;
+  bool get locked => _locked && hasPin;
+  bool get biometricOn =>
+      canBiometric && hasPin && _settings['sinh_trac'] == '1';
+
+  /// Hết lượt thì chỉ còn mở được bằng mật khẩu hoặc sinh trắc học.
+  int get pinTriesLeft =>
+      max(0, pinTries - (int.tryParse(_settings['pin_sai'] ?? '') ?? 0));
+
+  Future<void> setPin(String pin) async {
+    await _put('pin', '$email ${hashPin(pin)}');
+    await _put('pin_sai', '0');
+    notifyListeners();
+  }
+
+  /// Thử mã PIN. Hết lượt khi đang ở trong app thì khoá luôn.
+  Future<bool> checkPin(String pin) async {
+    if (!hasPin || pinTriesLeft == 0) return false;
+    // Ghi lượt thử trước khi so: tắt app giữa chừng không được thêm lượt.
+    await _put('pin_sai', '${pinTries - pinTriesLeft + 1}');
+    final ok = matchesPin(pin, _settings['pin']!.substring(email!.length + 1));
+    if (ok) await _put('pin_sai', '0');
+    if (pinTriesLeft == 0) _locked = true;
+    notifyListeners();
+    return ok;
+  }
+
+  Future<void> setBiometric(bool on) async {
+    await _put('sinh_trac', on ? '1' : '0');
+    notifyListeners();
+  }
+
+  /// Kiểm mật khẩu của tài khoản đang đăng nhập. Ném [AuthException] nếu sai.
+  Future<void> checkPassword(String password) =>
+      _auth((a) => a.signIn(email!, password));
+
+  Future<void> unlock() async {
+    _locked = false;
+    await _put('pin_sai', '0');
+    notifyListeners();
+  }
+
+  void left() => _leftAt ??= DateTime.now();
+
+  void returned() {
+    final at = _leftAt;
+    _leftAt = null;
+    if (at == null) return;
+    final away = DateTime.now().difference(at);
+    // Âm nghĩa là đồng hồ máy bị vặn lùi.
+    if (away >= lockAfter || away.isNegative) {
+      _locked = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _forgetPin() async {
+    _locked = false;
+    for (final k in ['pin', 'pin_sai', 'sinh_trac']) {
+      await _put(k, '');
+    }
+    notifyListeners();
   }
 
   Future<void> _auth(Future<void> Function(AuthClient) f) async {
@@ -543,6 +635,7 @@ class AppState extends ChangeNotifier {
     communityCount = await db.communityCount();
     role = await native.roleStatus();
     overlay = await native.canOverlay();
+    canBiometric = await native.canBiometric();
     await native.reload();
     notifyListeners();
     _backupSoon();

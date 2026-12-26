@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Hiện tên người gọi đè lên màn hình cuộc gọi, xem CallerOverlay.kt. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Mở khoá app bằng vân tay hoặc khuôn mặt. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
         android:name="${applicationName}"
         android:label="@string/app_name"

@@ -8,7 +8,7 @@
 | Target API 36 cho app mới từ 31/08/2026 ([nguồn](https://developer.android.com/google/play/requirements/target-sdk)) | Dùng `flutter.targetSdkVersion`; kiểm tra lại trước khi nộp |
 | Tài khoản cá nhân mới: 12 tester liên tục 14 ngày, rồi xin quyền production, duyệt thường tới 7 ngày ([nguồn](https://support.google.com/googleplay/android-developer/answer/14151465)) | Xem [RELEASE.md](RELEASE.md) |
 
-Quyền app dùng: `INTERNET` (tải bộ đầu số), `POST_NOTIFICATIONS`, `SYSTEM_ALERT_WINDOW` (hiện tên người gọi; Thanh duyệt ngày 24/12/2026, [Android 11 trở lên tự cấp](https://developer.android.com/about/versions/11/privacy/permissions) cho app giữ vai trò sàng lọc cuộc gọi) và quyền thanh toán do thư viện mua hàng thêm vào.
+Quyền app dùng: `INTERNET` (tải bộ đầu số), `POST_NOTIFICATIONS`, `SYSTEM_ALERT_WINDOW` (hiện tên người gọi; Thanh duyệt ngày 24/12/2026, [Android 11 trở lên tự cấp](https://developer.android.com/about/versions/11/privacy/permissions) cho app giữ vai trò sàng lọc cuộc gọi), `USE_BIOMETRIC` (mở khoá app, quyền thường, không hỏi người dùng) và quyền thanh toán do thư viện mua hàng thêm vào.
 
 ## SMS rác trên Android: đề xuất bỏ ở bản đầu (chờ duyệt, task 13.2)
 

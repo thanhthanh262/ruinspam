@@ -20,33 +20,14 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
 
-  /// Tài khoản đứng đầu: người cài lại app đăng nhập là có lại quy tắc cũ, khỏi
-  /// phải làm bước thêm quy tắc.
-  late final _steps = [
-    if (widget.state.communityOn && widget.state.email == null) _Step.account,
-    _Step.intro,
-    _Step.role,
-    _Step.rule,
-  ];
-
   void _next() {
     final s = widget.state;
     final restored = s.rules.isNotEmpty || s.blockedNumbers.isNotEmpty;
-    if (_steps[_page + 1] == _Step.rule && restored) {
+    if (_page == _Step.role.index && restored) {
       s.finishOnboarding();
     } else {
       setState(() => _page++);
     }
-  }
-
-  Future<void> _account({required bool signUp}) async {
-    final ok = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AccountScreen(state: widget.state, signUp: signUp),
-      ),
-    );
-    if (ok == true && mounted) _next();
   }
 
   Future<void> _addRule() async {
@@ -61,15 +42,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final l = context.l;
     final s = widget.state;
     final t = Theme.of(context);
-    final step = _steps[_page];
+    final step = _Step.values[_page];
     final held = s.role == RoleStatus.held;
     final (icon, title, hint, body) = switch (step) {
-      _Step.account => (
-        'desk',
-        l.onbAccountTitle,
-        l.onbAccountHint,
-        l.onbAccountBody,
-      ),
       _Step.intro => ('mobile', l.onbTitle1, l.onbHint1, l.onbBody1),
       _Step.role => ('shield', l.onbTitle2, l.onbHint2, l.onbBody2),
       _Step.rule => ('plus', l.onbTitle3, l.onbHint3, l.onbBody3),
@@ -79,92 +54,140 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) setState(() => _page--);
       },
-      child: AppPage(
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (_, box) => SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: box.maxHeight),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Center(child: SolidIcon(icon, size: 190)),
-                          const SizedBox(height: 32),
-                          Headline(title, hint),
-                          const SizedBox(height: 14),
-                          Text(
-                            body,
-                            style: TextStyle(
-                              color: t.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+      child: _IntroPage(
+        icon: icon,
+        title: title,
+        hint: hint,
+        body: body,
+        actions: [
+          _Dots(_page, _Step.values.length),
+          const SizedBox(height: 20),
+          if (step == _Step.role && held)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                l.onbRoleDone,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: t.colorScheme.primary),
               ),
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Dots(_page, _steps.length),
-                    const SizedBox(height: 20),
-                    if (step == _Step.role && held)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          l.onbRoleDone,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: t.colorScheme.primary),
-                        ),
-                      ),
-                    FilledButton(
-                      onPressed: switch (step) {
-                        _Step.account => () => _account(signUp: true),
-                        _Step.role when !held => s.requestRole,
-                        _Step.rule => _addRule,
-                        _ => _next,
-                      },
-                      child: Text(switch (step) {
-                        _Step.account => l.accountSignUp,
-                        _Step.role when !held => l.roleGrant,
-                        _Step.rule => l.ruleAdd,
-                        _ => l.next,
-                      }),
-                    ),
-                    if (step == _Step.account) ...[
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: () => _account(signUp: false),
-                        child: Text(l.accountSignIn),
-                      ),
-                    ],
-                    if (step != _Step.intro)
-                      TextButton(
-                        onPressed: step == _Step.rule
-                            ? s.finishOnboarding
-                            : _next,
-                        child: Text(l.skip),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+            ),
+          FilledButton(
+            onPressed: switch (step) {
+              _Step.role when !held => s.requestRole,
+              _Step.rule => _addRule,
+              _ => _next,
+            },
+            child: Text(switch (step) {
+              _Step.role when !held => l.roleGrant,
+              _Step.rule => l.ruleAdd,
+              _ => l.next,
+            }),
           ),
-        ),
+          if (step != _Step.intro)
+            TextButton(
+              onPressed: step == _Step.rule ? s.finishOnboarding : _next,
+              child: Text(l.skip),
+            ),
+        ],
       ),
     );
   }
 }
 
-enum _Step { account, intro, role, rule }
+/// Chưa đăng nhập thì không vào được app. Người cài lại app đăng nhập xong là
+/// có lại quy tắc cũ.
+class SignInGate extends StatelessWidget {
+  const SignInGate({super.key, required this.state});
+  final AppState state;
+
+  void _open(BuildContext context, {required bool signUp}) =>
+      Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AccountScreen(state: state, signUp: signUp),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return _IntroPage(
+      icon: 'desk',
+      title: l.gateTitle,
+      hint: l.gateHint,
+      body: state.onboarded ? l.gateBodyOld : l.gateBody,
+      actions: [
+        FilledButton(
+          onPressed: () => _open(context, signUp: true),
+          child: Text(l.accountSignUp),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: () => _open(context, signUp: false),
+          child: Text(l.accountSignIn),
+        ),
+      ],
+    );
+  }
+}
+
+/// Hình lớn, tiêu đề và lời giải thích cuộn được khi chữ to, nút ở đáy.
+class _IntroPage extends StatelessWidget {
+  const _IntroPage({
+    required this.icon,
+    required this.title,
+    required this.hint,
+    required this.body,
+    required this.actions,
+  });
+  final String icon, title, hint, body;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => AppPage(
+    body: SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (_, box) => SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Center(child: SolidIcon(icon, size: 190)),
+                      const SizedBox(height: 32),
+                      Headline(title, hint),
+                      const SizedBox(height: 14),
+                      Text(
+                        body,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: actions,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+enum _Step { intro, role, rule }
 
 /// Đang ở bước nào.
 class _Dots extends StatelessWidget {

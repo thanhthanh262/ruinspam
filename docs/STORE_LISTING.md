@@ -19,7 +19,7 @@ Bạn chặn một số, họ gọi lại bằng số khác cùng dải. App nà
 • Sao lưu theo tài khoản, cài lại app là có lại quy tắc và tên bạn đặt
 • Giao diện sáng và tối
 
-Riêng tư: app không xin quyền đọc danh bạ, tin nhắn hay nhật ký cuộc gọi. Nhật ký cuộc gọi chỉ lưu trên máy. Chặn cuộc gọi không cần tài khoản; chỉ cần tài khoản khi bạn muốn sao lưu quy tắc và tên bạn đặt, gửi báo cáo và nhận cảnh báo từ cộng đồng.
+Riêng tư: app không xin quyền đọc danh bạ, tin nhắn hay nhật ký cuộc gọi. Nhật ký cuộc gọi chỉ lưu trên máy. App cần đăng nhập bằng email, để sao lưu quy tắc và tên bạn đặt, gửi báo cáo và nhận cảnh báo từ cộng đồng. Mở app nhanh bằng mã PIN, vân tay hoặc khuôn mặt.
 
 Cảnh báo là ý kiến của người dùng khác, chưa được xác minh. Số hiện trên máy có thể bị làm giả, đừng đọc mã OTP cho ai.
 
@@ -32,7 +32,7 @@ Cần Android 10 trở lên.
 ## English
 **Title:** RuinSpam: Spam Call Blocker
 
-**Short description:** Block whole ranges of spam numbers by prefix. No account needed.
+**Short description:** Block whole ranges of spam numbers by prefix, look up unknown callers.
 
 **Full description**
 
@@ -47,6 +47,6 @@ Block one number and spammers call back from the next. This app blocks the whole
 • Look up unknown numbers and name them
 • Check links before opening them
 
-Private by design: no access to contacts, messages or call log. The call log stays on your phone. Blocking needs no account; an account is only for backing up your rules and names, sending reports and receiving community warnings, which are unverified user opinions.
+Private by design: no access to contacts, messages or call log. The call log stays on your phone. Sign-in with an email account is required: it is used for backing up your rules and names, sending reports and receiving community warnings, which are unverified user opinions.
 
 Free: 3 rules and 1 preset list. Pro is an auto-renewing subscription, monthly or yearly, with no limits. The interface is in Vietnamese. Requires Android 10 or later.

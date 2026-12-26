@@ -10,6 +10,7 @@ import 'account_screen.dart';
 import 'common.dart';
 import 'diagnostics.dart';
 import 'legal.dart';
+import 'lock.dart';
 import 'paywall.dart';
 import 'report_screen.dart';
 import 'stats.dart';
@@ -191,10 +192,6 @@ class SettingsTab extends StatelessWidget {
                 leading: const IconBadge(Icons.person_outline),
                 title: Text(l.accountSignedIn),
                 subtitle: Text(email),
-                trailing: TextButton(
-                  onPressed: () => run(state.signOut),
-                  child: Text(l.accountSignOut),
-                ),
               ),
               SwitchListTile(
                 secondary: const IconBadge(Icons.cloud_outlined),
@@ -208,6 +205,28 @@ class SettingsTab extends StatelessWidget {
                 l.changeTitle,
                 () => _push(context, ChangePasswordScreen(state: state)),
               ),
+              link(
+                Icons.pin_outlined,
+                l.pinChange,
+                () => _push(context, ChangePinScreen(state: state)),
+              ),
+              if (state.canBiometric)
+                SwitchListTile(
+                  secondary: const IconBadge(Icons.fingerprint),
+                  title: Text(l.biometricSetting),
+                  value: state.biometricOn,
+                  onChanged: (v) => run(() async {
+                    if (v &&
+                        !await state.native.authenticate(
+                          l.biometricPrompt,
+                          l.cancel,
+                        )) {
+                      return;
+                    }
+                    await state.setBiometric(v);
+                  }),
+                ),
+              link(Icons.logout, l.accountSignOut, () => run(state.signOut)),
               link(
                 Icons.person_remove_outlined,
                 l.accountDelete,

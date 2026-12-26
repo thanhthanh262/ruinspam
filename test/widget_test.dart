@@ -28,11 +28,14 @@ void main() {
     WidgetTester t, {
     bool onboarded = true,
     List<String> rules = const [],
+    bool signedIn = true,
+    bool pin = true,
   }) async {
     final db = (await t.runAsync(memoryDb))!;
     addTearDown(db.db.close);
     auth = AuthClient(
-      load: () async => null,
+      load: () async =>
+          signedIn ? jsonEncode({'email': 'a@b.vn', 'refresh': 'r'}) : null,
       save: (_) async {},
       apiKey: 'k',
       client: MockClient(
@@ -58,6 +61,7 @@ void main() {
     );
     await t.runAsync(() async {
       await state.init();
+      if (signedIn && pin) await state.setPin('135790');
       if (onboarded) await state.finishOnboarding();
       for (final p in rules) {
         await state.saveRule(
@@ -187,12 +191,9 @@ void main() {
     expect(find.text('Cấp quyền'), findsNothing);
   });
 
-  testWidgets('mở lần đầu: tài khoản đứng trước, bỏ qua được', (t) async {
+  testWidgets('onboarding 3 bước', (t) async {
     native.role = RoleStatus.missing;
     await pump(t, onboarded: false);
-    expect(find.text('Tạo tài khoản'), findsOneWidget);
-    expect(find.text('Đăng nhập'), findsOneWidget);
-    await tap(t, find.text('Để sau'));
     await tap(t, find.text('Tiếp tục'));
     await tap(t, find.text('Cấp quyền'));
     expect(find.text('Đã cấp quyền'), findsOneWidget);
@@ -202,9 +203,22 @@ void main() {
     expect(find.text('Chưa có quy tắc nào'), findsOneWidget);
   });
 
-  testWidgets('mở lần đầu: đăng nhập, đã có quy tắc thì khỏi thêm', (t) async {
-    await pump(t, onboarded: false, rules: ['0868']);
-    await tap(t, find.text('Đăng nhập'));
+  Finder signInButton() => find.widgetWithText(OutlinedButton, 'Đăng nhập');
+  Future<void> enter(WidgetTester t, String pin) async {
+    // enterText trong runAsync: đủ 6 số là ghi SQLite luôn.
+    await t.runAsync(() async {
+      await t.enterText(find.byType(TextField), pin);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('mở lần đầu: bắt đăng nhập, đặt PIN, có sẵn quy tắc thì khỏi '
+      'thêm', (t) async {
+    native.biometric = true;
+    await pump(t, onboarded: false, rules: ['0868'], signedIn: false);
+    expect(find.text('Để sau'), findsNothing);
+    await tap(t, signInButton());
     await t.enterText(find.widgetWithText(TextField, 'Email'), 'a@b.vn');
     await t.enterText(
       find.widgetWithText(TextField, 'Mật khẩu'),
@@ -212,9 +226,128 @@ void main() {
     );
     await tap(t, find.widgetWithText(FilledButton, 'Đăng nhập'));
     expect(state.email, 'a@b.vn');
+    await enter(t, '123456');
+    expect(find.textContaining('dễ đoán'), findsOneWidget);
+    await enter(t, '135790');
+    await enter(t, '135791');
+    expect(find.textContaining('không giống nhau'), findsOneWidget);
+    await enter(t, '135790');
+    await enter(t, '135790');
+    await tap(t, find.text('Bật'));
+    expect(
+      (state.hasPin, state.biometricOn, state.locked),
+      (true, true, false),
+    );
     await tap(t, find.text('Tiếp tục'));
     await tap(t, find.text('Tiếp tục'));
     expect(state.onboarded, isTrue);
+  });
+
+  testWidgets('người dùng cũ chưa có tài khoản: giữ quy tắc, vẫn chặn', (
+    t,
+  ) async {
+    await pump(t, rules: ['0868'], signedIn: false);
+    expect(find.textContaining('vẫn đang chặn'), findsOneWidget);
+    expect(find.text('Cài đặt'), findsNothing);
+    expect(state.ruleFor('0868123456'), isNotNull);
+  });
+
+  /// Mở lại app từ đầu, với dữ liệu đang có.
+  Future<void> reopen(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    await t.runAsync(state.init);
+    await t.pumpWidget(RuinSpamApp(state: state));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('mở lại app thì khoá, PIN sai rồi đúng', (t) async {
+    await pump(t, rules: ['0868']);
+    await reopen(t);
+    expect(find.text('Mở khoá'), findsOneWidget);
+    expect(find.text('Cài đặt'), findsNothing);
+    await enter(t, '000000');
+    expect(find.textContaining('Còn 4 lần thử'), findsOneWidget);
+    await enter(t, '135790');
+    expect(find.text('Cài đặt'), findsOneWidget);
+    expect(state.pinTriesLeft, AppState.pinTries);
+  });
+
+  testWidgets('sai PIN quá số lần: tắt mở lại vẫn hết lượt, dùng mật khẩu', (
+    t,
+  ) async {
+    native.role = RoleStatus.missing;
+    await pump(t);
+    await reopen(t);
+    for (var i = 0; i < AppState.pinTries; i++) {
+      await enter(t, '000000');
+    }
+    await reopen(t);
+    expect(find.byType(TextField), findsNothing);
+    await tap(t, find.text('Quên mã PIN? Dùng mật khẩu'));
+    await t.enterText(find.byType(TextField), 'sai');
+    await tap(t, find.text('Tiếp tục'));
+    expect(find.text('Mật khẩu không đúng.'), findsOneWidget);
+    expect(state.locked, isTrue);
+    await t.enterText(find.byType(TextField), 'dung-mat-khau');
+    await tap(t, find.text('Tiếp tục'));
+    await enter(t, '246802');
+    await enter(t, '246802');
+    expect(state.locked, isFalse);
+    await t.runAsync(() async {
+      expect(await state.checkPin('135790'), isFalse);
+      expect(await state.checkPin('246802'), isTrue);
+    });
+  });
+
+  testWidgets('sinh trắc học: tự hỏi khi mở, bỏ thì còn PIN', (t) async {
+    native.biometric = true;
+    await pump(t);
+    await t.runAsync(() => state.setBiometric(true));
+    native.biometricOk = false;
+    await reopen(t);
+    expect(native.biometricPrompts, 1);
+    expect(state.locked, isTrue);
+    native.biometricOk = true;
+    await tap(t, find.text('Dùng vân tay hoặc khuôn mặt'));
+    expect(state.locked, isFalse);
+  });
+
+  testWidgets('khoá khi đang mở trang con: Back không đóng trang đó', (
+    t,
+  ) async {
+    await pump(t);
+    await tap(t, find.text('Cài đặt'));
+    await t.scrollUntilVisible(
+      find.text('Đổi mã PIN'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.ensureVisible(find.text('Đổi mã PIN'));
+    await t.pumpAndSettle();
+    await tap(t, find.text('Đổi mã PIN'));
+    for (var i = 0; i < AppState.pinTries; i++) {
+      await enter(t, '000000');
+    }
+    expect(find.text('Mở khoá'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('Mở khoá'), findsOneWidget);
+    await t.runAsync(state.unlock);
+    await t.pumpAndSettle();
+    expect(find.text('nhập mã đang dùng'), findsOneWidget);
+    await enter(t, '135790');
+    await enter(t, '246802');
+    await enter(t, '246802');
+    expect(find.text('Đã đổi mã PIN.'), findsOneWidget);
+  });
+
+  testWidgets('đăng xuất thì về màn đăng nhập và bỏ PIN', (t) async {
+    await pump(t, rules: ['0868']);
+    await t.runAsync(state.signOut);
+    await t.pumpAndSettle();
+    expect(signInButton(), findsOneWidget);
+    expect(state.hasPin, isFalse);
+    expect(state.ruleFor('0868123456'), isNotNull);
   });
 
   test('đếm cuộc gọi theo ngày, qua cả ranh giới tháng', () {
@@ -229,7 +362,7 @@ void main() {
     expect([for (final d in days) d.$2], [1, 0, 0, 0, 0, 2, 1]);
   });
 
-  testWidgets('báo spam: hỏi đăng nhập, phiên bị huỷ thì báo lại', (t) async {
+  testWidgets('báo spam: phiên bị huỷ thì báo lại và cho đăng nhập', (t) async {
     await pump(t);
     // Đã đồng ý từ trước, để tới được bước gửi.
     await t.runAsync(
@@ -248,6 +381,13 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await t.pumpAndSettle();
+    // Lần lấy token bị từ chối nên phiên bị huỷ.
+    await tap(t, find.text('Gửi báo cáo'));
+    expect(find.text('Cần đăng nhập để gửi báo cáo.'), findsOneWidget);
+    expect(state.email, isNull);
+    ScaffoldMessenger.of(t.element(find.byType(ReportScreen)))
+        .removeCurrentSnackBar();
     await t.pumpAndSettle();
     await tap(t, find.text('Gửi báo cáo'));
     await t.enterText(find.widgetWithText(TextField, 'Email'), 'a@b.vn');
@@ -588,7 +728,8 @@ void main() {
       for (final (page, delta) in [
         ('Thống kê', 150.0),
         ('Chẩn đoán', 150.0),
-        ('Đăng nhập', -150.0),
+        ('Đổi mã PIN', -150.0),
+        ('Đổi mật khẩu', -150.0),
         ('Số luôn cho phép', -150.0),
         ('Số chặn riêng', 150.0),
         ('Đặt tên hoặc báo số', 150.0),
@@ -596,6 +737,7 @@ void main() {
         await t.scrollUntilVisible(
           find.text(page),
           delta,
+          maxScrolls: 150,
           scrollable: find.byType(Scrollable).first,
         );
         await t.ensureVisible(find.text(page));
@@ -606,6 +748,22 @@ void main() {
         await expectLater(t, meetsGuideline(textContrastGuideline));
         await tap(t, find.byIcon(Icons.arrow_back));
       }
+      native.biometric = true;
+      native.biometricOk = false;
+      await t.runAsync(() => state.setBiometric(true));
+      await reopen(t);
+      Future<void> check() async {
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(t, meetsGuideline(textContrastGuideline));
+      }
+
+      expect(state.locked, isTrue);
+      await check();
+      await t.runAsync(state.signOut);
+      await t.pumpAndSettle();
+      expect(signInButton(), findsOneWidget);
+      await check();
       semantics.dispose();
     });
   }

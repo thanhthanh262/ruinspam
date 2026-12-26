@@ -239,6 +239,7 @@ void main() {
       );
       await t.runAsync(() async {
         await state.init();
+        if (state.needsPin) await state.setPin('135790');
         await state.finishOnboarding();
         if (orgs) state.orgs = OrgFile.parse(_file());
         await db.replaceCommunity([

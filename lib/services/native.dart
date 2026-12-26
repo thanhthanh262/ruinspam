@@ -41,6 +41,19 @@ class Native {
   Future<bool> openOverlaySettings() async =>
       await _ch.invokeMethod<bool>('openOverlaySettings') ?? false;
 
+  /// Máy có vân tay hoặc khuôn mặt đã cài đặt.
+  Future<bool> canBiometric() async =>
+      await _ch.invokeMethod<bool>('canBiometric') ?? false;
+
+  /// Hộp thoại sinh trắc học của Android. [cancel] là chữ trên nút dùng cách
+  /// khác. False nếu người dùng không qua được hoặc bỏ.
+  Future<bool> authenticate(String title, String cancel) async =>
+      await _ch.invokeMethod<bool>('authenticate', {
+        'title': title,
+        'cancel': cancel,
+      }) ??
+      false;
+
   /// Báo service đọc lại quy tắc từ SQLite.
   Future<void> reload() => _ch.invokeMethod('reload');
 

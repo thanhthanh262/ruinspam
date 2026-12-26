@@ -45,6 +45,17 @@ class FakeNative implements Native {
   @override
   Future<bool> openOverlaySettings() async => overlay = true;
 
+  bool biometric = false;
+  bool biometricOk = true;
+  int biometricPrompts = 0;
+  @override
+  Future<bool> canBiometric() async => biometric;
+  @override
+  Future<bool> authenticate(String title, String cancel) async {
+    biometricPrompts++;
+    return biometricOk;
+  }
+
   @override
   Future<void> reload() async => reloads++;
   @override

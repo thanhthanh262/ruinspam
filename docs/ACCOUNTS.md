@@ -44,6 +44,17 @@ npx firebase-tools@latest deploy --project ruinspam --only firestore:rules
 
 Hạn mức nằm ở hai nơi, sửa thì sửa cả hai: `firestore.rules` và `toiDaMoiNgay` trong `lib/services/report.dart`.
 
+## Bắt buộc đăng nhập và khoá app
+
+Chủ dự án chọn ngày 26/12/2026: phải đăng nhập mới vào được app, sau đó mở bằng mã PIN hoặc sinh trắc học.
+
+- **Chặn cuộc gọi không phụ thuộc đăng nhập.** Service đọc thẳng SQLite, nên khoá app, đăng xuất hay hết phiên thì quy tắc vẫn chạy.
+- **PIN** 6 số, băm kèm muối, chỉ nằm trên máy và gắn với tài khoản. Sai 5 lần thì phải dùng mật khẩu hoặc sinh trắc học.
+- **Khoá lại** khi mở app từ đầu, hoặc rời app từ 1 phút.
+- **Màn cảnh báo liên kết** mở được khi app đang khoá, vì không lộ dữ liệu gì.
+- **Người duyệt Google Play** cần một tài khoản mẫu đã xác minh email, khai ở mục App access.
+- Build với `CONG_DONG=false` thì không có tài khoản nên cũng không có khoá.
+
 ## Sao lưu
 
 `AppState.syncBackup` giữ một bản sao lưu cho mỗi tài khoản: quy tắc tự đặt, số chặn riêng, số cho phép, tên đã đặt, cài đặt và các bộ đang bật. Không có nhật ký cuộc gọi.
