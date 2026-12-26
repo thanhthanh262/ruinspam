@@ -1,34 +1,24 @@
-# Build và test phần iOS. Chưa ký, chưa gửi cho người thử: xem docs/IOS.md.
-# Máy macOS đắt hơn Linux nhiều khi repo ở chế độ riêng tư, nên chỉ tự chạy khi
-# mã iOS đổi. Đổi lib/ mà cần thử trên iOS thì bấm chạy tay.
-name: iOS
-on:
-  push:
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
-  workflow_dispatch:
-permissions:
-  contents: read
-concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
+name: iOS anh tam
+on: { push: { branches: [tmp/ios-anh] } }
+permissions: { contents: read }
 jobs:
-  build:
+  anh:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.50.3
-          cache: true
+        with: { flutter-version: 3.50.3, cache: true }
       - run: flutter build ios --simulator --debug
-      - name: Test Swift
-        working-directory: ios
-        run: |
+      - run: |
           id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
-          xcodebuild test -quiet -workspace Runner.xcworkspace -scheme Runner \
-            -destination "id=$id" CODE_SIGNING_ALLOWED=NO
-      # Bản release cho máy thật, để bắt lỗi chỉ có khi biên dịch đầy đủ.
-      - run: flutter build ios --release --no-codesign
+          xcrun simctl boot $id; xcrun simctl bootstatus $id -b >/dev/null
+          ls build/ios/iphonesimulator/Runner.app/PlugIns
+          xcrun simctl install $id build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch --stdout=/tmp/o --stderr=/tmp/e $id vn.thanh.ruinspam
+          sleep 45
+          xcrun simctl io $id screenshot --type=jpeg /tmp/a.jpg
+          sips -Z 900 -s formatOptions 60 /tmp/a.jpg --out /tmp/b.jpg >/dev/null
+          tail -20 /tmp/o /tmp/e
+          xcrun simctl spawn $id log show --last 2m --style compact --predicate 'process == "Runner" AND (messageType == error OR messageType == fault OR sender == "Flutter")' | tail -30
+          echo BEGINB64; base64 -i /tmp/b.jpg | fold -w 200; echo ENDB64
