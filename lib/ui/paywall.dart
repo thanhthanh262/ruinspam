@@ -88,6 +88,16 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     }
                     final plans = snap.data ?? const <ProPlan>[];
                     if (plans.isEmpty || store == null) return _closed(context);
+                    final month = plans
+                        .where((p) => p.period == ProPeriod.month)
+                        .firstOrNull;
+                    // So theo giá thật của Google Play ở nước người dùng.
+                    int saving(ProPlan year) => month == null
+                        ? 0
+                        : yearlySaving(
+                            month.details.rawPrice,
+                            year.details.rawPrice,
+                          );
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -102,7 +112,21 @@ class _PaywallSheetState extends State<PaywallSheet> {
                               ),
                               ProPeriod.year => FilledButton(
                                 onPressed: () => _run(() => store.buy(p)),
-                                child: Text(l.proBuyYear(p.price)),
+                                child: Column(
+                                  children: [
+                                    Text(l.proBuyYear(p.price)),
+                                    if (saving(p) case final s when s > 0)
+                                      Text(
+                                        l.proSaving(s),
+                                        textAlign: TextAlign.center,
+                                        style: small!.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onPrimary,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             },
                           ),
@@ -148,7 +172,13 @@ class _PaywallSheetState extends State<PaywallSheet> {
           secondary: plan(l.proMonth, l.proListMonth),
           primary: plan(l.proYear, l.proListYear),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+        Text(
+          l.proSavingYear(yearlySaving(ProStore.listMonth, ProStore.listYear)),
+          style: t.titleSmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
         Text(l.proUnavailable, style: t.bodySmall, textAlign: TextAlign.center),
       ],
     );
