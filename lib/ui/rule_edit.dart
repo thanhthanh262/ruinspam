@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../app_state.dart';
+import '../models/call_plan.dart';
 import '../models/phone.dart';
 import '../models/rule.dart';
 import '../services/store.dart';
@@ -146,8 +147,9 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
       RuleProblem.unknownPrefix => l.problemUnknown,
       RuleProblem.duplicate => l.problemDuplicate,
     };
-    final blocked = problem?.blocking ?? false;
-    final gap = blocked ? null : widget.state.gapFor(rule);
+    final invalid = problem?.blocking ?? false;
+    final gap = invalid ? null : widget.state.gapFor(rule);
+    final blocked = invalid || gap == RuleGap.tooWide;
     return AppPage(
       title: widget.rule == null ? l.ruleAdd : l.ruleEdit,
       body: Column(
@@ -235,7 +237,7 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
                       child: Text(
                         message,
                         style: TextStyle(
-                          color: blocked
+                          color: invalid
                               ? t.colorScheme.error
                               : t.colorScheme.tertiary,
                         ),

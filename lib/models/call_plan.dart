@@ -6,8 +6,8 @@ typedef NumberRange = (int, int);
 
 /// Vì sao iPhone không chặn được một quy tắc.
 enum RuleGap {
-  /// iOS cần danh sách số cụ thể, mà quy tắc này phủ nhiều số hơn mọi danh
-  /// sách cộng lại, hoặc không biết số dài bao nhiêu.
+  /// Đầu số quá ngắn nên phủ hơn [CallPlan.maxPerRule] số, hoặc không biết số
+  /// dài bao nhiêu nên không liệt kê được. Không cho lưu.
   tooWide,
 
   /// Quy tắc vừa, nhưng các quy tắc khác đã dùng hết chỗ.
@@ -27,6 +27,10 @@ class CallPlan {
   /// Apple không công bố giới hạn. Các lập trình viên khác báo nạp được từ 1,5
   /// tới 2 triệu số mỗi extension; lấy mức thấp. Chưa đo trên máy thật.
   static const capacity = 1500000;
+
+  /// Mức rộng nhất của một quy tắc: vừa đủ cho 4 chữ số đầu của số di động
+  /// (0868), 5 chữ số đầu của máy bàn (02473), và cả đầu 1900.
+  static const maxPerRule = 1110000;
 
   /// Mỗi phần tử là danh sách của một extension, số tăng dần. Chỉ gồm những
   /// extension cần dùng, dồn vào số ít nhất để người dùng phải bật ít nhất.
@@ -49,7 +53,7 @@ class CallPlan {
     for (final r in rules) {
       final ranges = _rangesOf(r);
       final n = _count(ranges);
-      if (ranges.isEmpty || n > room) {
+      if (ranges.isEmpty || n > maxPerRule) {
         gaps[r.pattern] = RuleGap.tooWide;
       } else {
         wanted.add((r, ranges, n));

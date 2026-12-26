@@ -20,8 +20,8 @@ iOS không gọi app lúc có cuộc gọi. App liệt kê sẵn mọi số cầ
 | Extension `chan1`..`chan8` và `ten`, cùng một mã nguồn | `ios/CallDirectory/` |
 
 - **Dung lượng:** 8 extension, mỗi cái 1,5 triệu số, tổng 12 triệu. Apple không công bố giới hạn. [Lập trình viên trên diễn đàn Apple](https://developer.apple.com/forums/thread/681793) nạp được 1,5 tới 2 triệu, [tác giả WideProtect](https://forums.macrumors.com/threads/wideprotect-spam-call-blocker.2052919/page-4) nói 2 triệu và dùng nhiều extension cùng lúc. **Chưa đo trên máy thật.** Muốn thêm chỗ thì thêm extension, nhưng người dùng phải bật từng cái.
-- **Chặn được:** `0868` (1 triệu số), `086` hoặc `0247` (10 triệu). **Không được:** `024` (100 triệu), đầu số quốc tế không rõ độ dài.
-- **Quy tắc không vừa thì bỏ cả quy tắc** và nói rõ trên màn hình, không chặn nửa vời.
+- **Đầu số tối thiểu dài hơn Android:** di động 4 chữ số (`0868`, 1 triệu số), máy bàn 5 (`02473`). Ngắn hơn thì không cho lưu, để một quy tắc không chiếm hết chỗ và nạp nhanh hơn. Đầu số quốc tế không rõ độ dài cũng không lưu được. Đủ chỗ cho ít nhất 10 quy tắc như vậy.
+- **Hết chỗ thì bỏ cả quy tắc** và nói rõ trên màn hình, không chặn nửa vời.
 - **Số tổng đài 1800/1900** được thêm mã nước 84 như số thường. Chưa kiểm chứng iPhone nhận số gọi đến kiểu này ở dạng nào.
 
 ## Khác Android
@@ -52,7 +52,7 @@ Cần tài khoản Apple Developer (99 USD mỗi năm). Trên trang của Apple 
 ## Phải thử trên máy thật
 
 - Chặn một số thật, và một số trong danh sách cho phép vẫn đổ chuông.
-- Quy tắc 1 triệu và 10 triệu số: nạp mất bao lâu, có bị iOS từ chối không.
+- Một quy tắc 1 triệu số, rồi 10 quy tắc như vậy: nạp mất bao lâu, có bị iOS từ chối không.
 - Tên tự đặt hiện lúc đổ chuông. Số 1900 gọi tới.
 
 # Thẩm định trước khi làm (21/12/2026)

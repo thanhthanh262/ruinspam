@@ -404,7 +404,7 @@
   "iosLoading": "Đang nạp danh sách số vào iPhone. Quy tắc rộng có thể mất vài phút.",
   "iosOpenSettings": "Mở Cài đặt",
   "iosGaps": "Quy tắc chưa chặn được",
-  "iosTooWide": "Quá rộng với iPhone. Hãy nhập đầu số dài hơn, ví dụ 0247 thay cho 024. iPhone cũng không chặn được cả đầu số quốc tế.",
+  "iosTooWide": "Trên iPhone, đầu số di động cần ít nhất 4 chữ số (0868), máy bàn cần ít nhất 5 (02473). iPhone không chặn được cả đầu số quốc tế.",
   "iosNoRoom": "Các quy tắc khác đã dùng hết chỗ trên iPhone. Tắt bớt quy tắc, hoặc nhập đầu số dài hơn.",
   "iosLimits": "Nên biết",
   "iosLimitContacts": "Số trong danh bạ, và số bạn vừa gọi đi, vẫn đổ chuông dù khớp quy tắc.",

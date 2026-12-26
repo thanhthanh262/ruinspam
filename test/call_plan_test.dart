@@ -37,22 +37,29 @@ void main() {
   test('Bỏ quy tắc quá rộng, nói rõ quy tắc nào', () {
     final p = CallPlan.of([
       rule('024'),
+      rule('0247', 7),
+      rule('086', 7),
       rule('+224'),
       rule('0868', 6),
     ], const []);
-    expect(p.gaps, {'024*': RuleGap.tooWide, '+224*': RuleGap.tooWide});
+    expect(p.gaps, {
+      '024*': RuleGap.tooWide,
+      '0247xxxxxxx': RuleGap.tooWide,
+      '086xxxxxxx': RuleGap.tooWide,
+      '+224*': RuleGap.tooWide,
+    });
     expect(count(p), 1000000);
   });
 
   test('Hết chỗ thì giữ quy tắc hẹp, không chặn nửa quy tắc', () {
     final p = CallPlan.of(
-      [rule('086', 7), rule('0899', 6), rule('097', 7)],
+      [rule('0868', 6), rule('08991', 5), rule('0979', 6)],
       const [],
-      extensions: 8,
+      extensions: 1,
       capacity: 1500000,
     );
-    expect(p.gaps, {'097xxxxxxx': RuleGap.noRoom});
-    expect(count(p), 11000000);
+    expect(p.gaps, {'0979xxxxxx': RuleGap.noRoom});
+    expect(count(p), 1100000);
   });
 
   test('Gộp dải chồng nhau và chia đều cho các extension', () {
