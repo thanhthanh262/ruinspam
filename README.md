@@ -1,4 +1,4 @@
-# Chặn đầu số (RuinSpam)
+# RuinSpam
 
 App Android chặn cuộc gọi rác theo đầu số, ví dụ mọi số `0868xxxxxx`. Giao diện Flutter, phần chặn viết bằng Kotlin (`CallScreeningService`). Cần Android 10 trở lên.
 

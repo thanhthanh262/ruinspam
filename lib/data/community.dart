@@ -7,8 +7,8 @@ import '../models/community.dart';
 import '../services/auth.dart';
 import '../services/report.dart';
 
-/// Bản phát hành công khai tắt kho cộng đồng (release.yml truyền
-/// `CONG_DONG=false`) cho tới khi có ý kiến luật sư về việc công bố số.
+/// Build với `--dart-define=CONG_DONG=false` thì tắt hẳn tài khoản, báo cáo và
+/// kho cộng đồng. Thanh chọn bật cả ở bản phát hành ngày 26/12/2026.
 const communityEnabled = bool.fromEnvironment('CONG_DONG', defaultValue: true);
 
 /// Kho số bị cộng đồng báo lừa đảo, đọc từ Firestore. Chỉ tài khoản đã xác
