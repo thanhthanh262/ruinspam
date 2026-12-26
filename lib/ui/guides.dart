@@ -148,7 +148,8 @@ const guides = [
   ),
 ];
 
-/// Phải khớp functions/scoring.py. Đổi ngưỡng ở đó thì sửa ở đây.
+/// Chỉ nêu ý chính. Không ghi ngưỡng, trọng số hay công thức của
+/// functions/scoring.py, để khó bắt chước và khó lách.
 const howItWorks = Guide(
   icon: Icons.info_outline,
   title: 'RuinSpam tính số bị báo thế nào',
@@ -159,13 +160,9 @@ const howItWorks = Guide(
     (
       'Khi nào một số bị gắn cảnh báo',
       [
-        'Có ít nhất 3 tài khoản khác nhau báo số đó, và quá nửa nói là lừa '
-            'đảo.',
-        'Số chỉ bị báo quảng cáo, đòi nợ hay làm phiền thì không hiện cho '
-            'người khác.',
-        'Báo từ cuộc gọi thật nặng hơn báo bằng cách nhập tay.',
-        'Báo cáo cũ nhẹ dần, sau 90 ngày chỉ còn một nửa.',
-        'Người khác báo "không phải spam" thì điểm giảm.',
+        'Có nhiều người khác nhau cùng báo số đó là lừa đảo.',
+        'Báo cáo mới và từ cuộc gọi thật có giá trị hơn.',
+        'Khiếu nại của người khác được tính để gỡ cảnh báo sai.',
         'Chỉ người đã đăng nhập và xác minh email mới tải được các số này.',
       ],
     ),
@@ -187,7 +184,8 @@ const howItWorks = Guide(
   ],
 );
 
-/// Phải khớp functions/scoring.py và cách duyệt trong docs/COMMUNITY_REPORTS.md.
+/// Phải khớp cách duyệt trong docs/COMMUNITY_REPORTS.md. Không ghi cách tính
+/// điểm, giống [howItWorks].
 const validComplaint = Guide(
   icon: Icons.fact_check_outlined,
   title: 'Thế nào là khiếu nại hợp lệ',
@@ -199,12 +197,10 @@ const validComplaint = Guide(
       'Bạn từng nghe máy từ số này',
       [
         'Chọn "Tôi đã nghe máy, không phải cuộc gọi rác".',
-        'Gửi từ máy đã nhận cuộc gọi, khi cuộc gọi còn trong lịch sử. Khiếu '
-            'nại như vậy được tính nặng nhất.',
+        'Gửi từ máy đã nhận cuộc gọi, khi cuộc gọi còn trong lịch sử.',
         'Ghi ngắn gọn ai gọi và gọi về việc gì. Ví dụ: "Shipper gọi giao '
             'hàng, đúng đơn của tôi".',
-        'Mỗi tài khoản có một phiếu cho mỗi số. Tài khoản mới tạo dưới 3 ngày '
-            'được tính nhẹ hơn.',
+        'Mỗi tài khoản có một khiếu nại cho mỗi số.',
       ],
     ),
     (
@@ -247,15 +243,13 @@ const validComplaint = Guide(
       [
         'Nhận là chủ số nhưng không có bằng chứng.',
         'Ảnh hoặc giấy tờ bị mờ, bị sửa, hoặc ghi một số khác.',
-        'Nhờ người chưa từng nhận cuộc gọi khiếu nại hộ. Phiếu đó gần như '
-            'không đổi được điểm.',
+        'Nhờ người chưa từng nhận cuộc gọi khiếu nại hộ.',
       ],
     ),
     (
       'Sau khi gửi',
       [
-        'Điểm được tính lại mỗi ngày một lần. Một khiếu nại có thể chưa đủ để '
-            'hết cảnh báo.',
+        'Một khiếu nại có thể chưa đủ để hết cảnh báo.',
         'Với email, chúng tôi trả lời trong 2 ngày làm việc và có kết quả trong '
             '10 ngày. Cần thêm thời gian thì chúng tôi báo lý do, thêm tối đa '
             '10 ngày.',

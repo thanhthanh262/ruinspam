@@ -133,7 +133,9 @@ void main() {
     RuleProblem? check(String p, int x, [List<Rule> have = const []]) =>
         checkRule(rule(p, x), have);
     expect(check('0868', 6), isNull);
-    expect(check('07', Rule.anyLength), isNull);
+    expect(check('070', Rule.anyLength), isNull);
+    expect(check('07', Rule.anyLength), RuleProblem.tooBroad);
+    expect(check('+84', Rule.anyLength), RuleProblem.tooBroad);
     expect(check('+224', Rule.anyLength), isNull);
     expect(check('024', 8), isNull);
     expect(check('1900', 4), isNull);
