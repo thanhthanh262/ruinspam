@@ -1,24 +1,40 @@
-name: iOS anh tam
+name: So sanh tam
 on: { push: { branches: [tmp/ios-anh] } }
 permissions: { contents: read }
 jobs:
-  anh:
+  android:
+    if: contains(github.event.head_commit.message, '[android]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.3, cache: true }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          pip install --break-system-packages pillow
+      - run: flutter build apk --debug --target integration_test/so_sanh_test.dart
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: flutter test integration_test/so_sanh_test.dart -d emulator-5554 -r expanded 2>&1 | python3 -I tool/so_sanh_host.py android emulator-5554
+  ios:
+    if: contains(github.event.head_commit.message, '[ios]')
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.3, cache: true }
-      - run: flutter build ios --simulator --debug
       - run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pillow
           id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl boot $id; xcrun simctl bootstatus $id -b >/dev/null
-          ls build/ios/iphonesimulator/Runner.app/PlugIns
-          xcrun simctl install $id build/ios/iphonesimulator/Runner.app
-          xcrun simctl launch --stdout=/tmp/o --stderr=/tmp/e $id vn.thanh.ruinspam
-          sleep 45
-          xcrun simctl io $id screenshot --type=jpeg /tmp/a.jpg
-          sips -Z 900 -s formatOptions 60 /tmp/a.jpg --out /tmp/b.jpg >/dev/null
-          xcrun simctl spawn $id launchctl list | grep -i ruinspam || echo KHONG_CHAY
-          xcrun simctl spawn $id log show --last 2m --style compact --predicate 'process == "Runner" AND (messageType == error OR messageType == fault OR sender == "Flutter")' | tail -30 || true
-          echo BEGINB64; base64 -i /tmp/b.jpg | fold -w 200; echo ENDB64
+          flutter test integration_test/so_sanh_test.dart -d $id -r expanded 2>&1 | /tmp/v/bin/python tool/so_sanh_host.py ios $id
