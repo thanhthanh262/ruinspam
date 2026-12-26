@@ -19,6 +19,6 @@ jobs:
           sleep 45
           xcrun simctl io $id screenshot --type=jpeg /tmp/a.jpg
           sips -Z 900 -s formatOptions 60 /tmp/a.jpg --out /tmp/b.jpg >/dev/null
-          tail -20 /tmp/o /tmp/e
-          xcrun simctl spawn $id log show --last 2m --style compact --predicate 'process == "Runner" AND (messageType == error OR messageType == fault OR sender == "Flutter")' | tail -30
+          xcrun simctl spawn $id launchctl list | grep -i ruinspam || echo KHONG_CHAY
+          xcrun simctl spawn $id log show --last 2m --style compact --predicate 'process == "Runner" AND (messageType == error OR messageType == fault OR sender == "Flutter")' | tail -30 || true
           echo BEGINB64; base64 -i /tmp/b.jpg | fold -w 200; echo ENDB64
