@@ -7,10 +7,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:ruinspam/data/app_db.dart';
 import 'package:ruinspam/data/community.dart';
 import 'package:ruinspam/models/caller.dart';
 import 'package:ruinspam/services/auth.dart';
 import 'package:ruinspam/services/report.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   final authHost = Platform.environment['FIREBASE_AUTH_EMULATOR_HOST'];
@@ -340,6 +342,59 @@ void main() {
       },
     ]);
     expect(go.statusCode, 403);
+  }, skip: skip);
+
+  test('ba người gán nhãn thì máy của người thứ tư nhận được nhãn', () async {
+    const nhan = {'0240000501': 'giao_hang', '0240000502': 'quang_cao'};
+    for (var i = 0; i < 3; i++) {
+      final nguoi = newAuth();
+      final mail = 'bao$i$email';
+      await nguoi.signUp(mail, password);
+      await nguoi.sendVerification();
+      await verify(mail);
+      final uid = (await nguoi.token(refresh: true))!.uid;
+      final bao = ReportClient(nguoi, base: db);
+      for (final MapEntry(key: so, value: loai) in nhan.entries) {
+        final r = await bao.report(so, nguon: 'cuoc_goi', nhan: loai);
+        expect(r.ok, isTrue, reason: '${r.error}');
+      }
+      // Tài khoản mới dưới 3 ngày bị tính nhẹ, nên cho nó cũ đi.
+      final r = await commit('owner', [
+        {
+          'update': {
+            'name': '$root/accounts/$uid',
+            'fields': {
+              'tao': {'timestampValue': '2026-01-01T00:00:00Z'},
+            },
+          },
+          'updateMask': {
+            'fieldPaths': ['tao'],
+          },
+        },
+      ]);
+      expect(r.statusCode, 200, reason: r.body);
+    }
+    final cham = await Process.run(
+      'python3',
+      ['tool/community.py', '--firestore'],
+      environment: {'GOOGLE_CLOUD_PROJECT': firebaseProjectId},
+    );
+    expect(cham.exitCode, 0, reason: '${cham.stderr}');
+
+    await verified();
+    final repo = CommunityRepository(auth, base: db);
+    final kho = (await repo.update((await repo.access())!, 0))!;
+    sqfliteFfiInit();
+    // E2E_DB: giữ lại DB để đưa vào máy ảo Android rồi gọi thử.
+    final may = await AppDb.open(
+      factory: databaseFactoryFfi,
+      path: Platform.environment['E2E_DB'] ?? inMemoryDatabasePath,
+    );
+    await may.replaceCommunity(kho.numbers, kho.kinds);
+    final loai = await may.communityKind('0240000501');
+    expect((loai!.loai, loai.soNguoiBao), ('giao_hang', 3));
+    expect((await may.community('0240000502'))!.nhan, 'quang_cao');
+    await may.db.close();
   }, skip: skip);
 
   test('kho số: chỉ người đã xác minh đọc được, không ai ghi được', () async {

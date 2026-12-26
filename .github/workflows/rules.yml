@@ -9,6 +9,7 @@ on:
       - lib/models/**
       - lib/services/**
       - functions/**
+      - tool/community.py
       - test/emulator_test.dart
       - pubspec.*
       - .github/workflows/rules.yml
@@ -34,6 +35,8 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
+      # Bộ chấm điểm chạy thật trên Firestore giả lập.
+      - run: pip install --quiet --break-system-packages google-cloud-firestore
       # Bản 16 đòi Java 25.
       - run: >
           npx -y firebase-tools@15 emulators:exec --project ruinspam
