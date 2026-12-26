@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruinspam/app_state.dart';
+import 'package:ruinspam/data/presets.dart';
 import 'package:ruinspam/main.dart';
 import 'package:ruinspam/models/rule.dart';
 import 'package:ruinspam/services/call_directory.dart';
@@ -18,6 +19,7 @@ void main() {
     WidgetTester t, {
     List<Rule> rules = const [],
     bool onboarded = true,
+    PresetRepository? presets,
   }) async {
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('vn.thanh.ruinspam/directory'),
@@ -29,7 +31,12 @@ void main() {
     final directory = CallDirectory();
     final db = (await t.runAsync(memoryDb))!;
     addTearDown(db.db.close);
-    s = AppState(db, IosNative(directory), presetRepo(), directory: directory);
+    s = AppState(
+      db,
+      IosNative(directory),
+      presets ?? presetRepo(),
+      directory: directory,
+    );
     await t.runAsync(() async {
       await s.init();
       if (onboarded) await s.finishOnboarding();
@@ -74,6 +81,24 @@ void main() {
     expect(find.text('Tên trên màn hình cuộc gọi'), findsNothing);
   });
 
+  testWidgets('chỉ còn bộ số uy tín thì không nhắc bộ để chặn', (t) async {
+    // Bộ chặn duy nhất gồm đầu số quốc tế, iPhone không chặn được nên bị ẩn.
+    final json = presetsJson.replaceAll(
+      RegExp('"prefix":"08(99|88)","x":6'),
+      '"prefix":"+224","x":-1',
+    );
+    await pump(
+      t,
+      presets: PresetRepository(
+        cacheDir: 'khong-ton-tai',
+        loadAsset: () async => json,
+      ),
+    );
+    await tap(t, nav('Bộ có sẵn'));
+    expect(find.text('Bộ B'), findsNothing);
+    expect(find.textContaining('dùng để chặn'), findsNothing);
+  });
+
   testWidgets('chưa bật thì chỉ cách bật, nêu đúng mục còn thiếu', (t) async {
     on = {'chan1'};
     await pump(t, rules: [rule('0868', 6), rule('0899', 6)]);
@@ -106,6 +131,12 @@ void main() {
       expect(
         find.textContaining('cần ít nhất 4 chữ số'),
         ok ? findsNothing : findsOneWidget,
+        reason: prefix,
+      );
+      // Không hứa "Chặn mọi số" cho quy tắc không lưu được.
+      expect(
+        find.textContaining(RegExp('^Chặn (mọi số|từ)')),
+        ok ? findsOneWidget : findsNothing,
         reason: prefix,
       );
     }

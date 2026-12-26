@@ -202,7 +202,8 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
                     onChanged: (v) => setState(() => _on = v),
                   ),
                 const SizedBox(height: 16),
-                if (rule.prefix.isNotEmpty)
+                // Không lưu được thì chỉ nêu lý do, để bàn phím không che mất.
+                if (rule.prefix.isNotEmpty && gap != RuleGap.tooWide)
                   ToneCard(
                     tone: context.colors.brand,
                     child: Column(
