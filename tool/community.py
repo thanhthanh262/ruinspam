@@ -29,11 +29,11 @@ KHO = ("kho", "cong_dong")
 # Một document Firestore tối đa 1 MiB, chừa chỗ cho tên trường.
 TOI_DA_BYTE = 1_000_000
 
-# Chỉ công bố số mà quá nửa người báo nói là lừa đảo. Quảng cáo, đòi nợ, làm
-# phiền và loại người gọi vẫn nhận và chấm, nhưng không đưa cho người khác, tới
-# khi có ý kiến luật sư (Điều 16 Luật 91/2025/QH15).
-NHAN_CONG_BO = ("lua_dao",)
-CONG_BO_LOAI = False
+# Chủ dự án chọn ngày 26/12/2026: công bố mọi nhãn, và app luôn ghi là "được
+# người dùng báo là ...". Muốn rút một nhãn vì lý do pháp lý thì bỏ nó khỏi đây,
+# lần chấm sau sẽ gỡ khỏi máy người dùng.
+NHAN_CONG_BO = scoring.NHAN_HOP_LE
+LOAI_CONG_BO = scoring.LOAI_HOP_LE
 
 
 def doc_bao_cao(db):
@@ -87,12 +87,14 @@ def dung_kho(bao_caos, now_ms):
         if r := scoring.tong_hop(so, theo_so[so], now_ms):
             if duoc_cong_bo(r):
                 numbers.append(r)
-        elif CONG_BO_LOAI and (r := scoring.tong_hop_loai(so, theo_so[so], now_ms)):
-            loai.append(r)
+        elif r := scoring.tong_hop_loai(so, theo_so[so], now_ms):
+            if r["loai"] in LOAI_CONG_BO:
+                loai.append(r)
     return numbers, loai
 
 
 def duoc_cong_bo(r):
+    # Quá nửa người báo phải chọn cùng nhãn, vì nhãn được ghi thẳng ở tiêu đề.
     return r["nhan"] in NHAN_CONG_BO and r["cung_nhan"] * 2 > r["nguoi_bao"]
 
 
@@ -133,7 +135,7 @@ def main():
     if len(data.encode()) > TOI_DA_BYTE:
         sys.exit("Kho quá lớn cho một document, phải chia nhỏ.")
     ref.set({"version": kho["version"], "data": data})
-    print(f"{len(numbers)} số lừa đảo, {len(loai)} số có loại, version {kho['version']}")
+    print(f"{len(numbers)} số làm phiền, {len(loai)} số có loại, version {kho['version']}")
 
 
 def dong_goi(kho):
