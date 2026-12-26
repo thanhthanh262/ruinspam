@@ -416,7 +416,7 @@ void main() {
     await tap(t, find.text('Mọi cuộc gọi'));
     await tap(t, find.text('0877 123 456'));
     await t.enterText(find.widgetWithText(TextField, 'Tên bạn đặt'), 'Anh Ba');
-    await tap(t, find.text('Giao hàng'));
+    await tap(t, find.text('Shipper'));
     await t.scrollUntilVisible(
       find.text('Lưu trên máy'),
       200,
@@ -425,7 +425,7 @@ void main() {
     await t.pumpAndSettle();
     await tap(t, find.text('Lưu trên máy'));
     expect(find.text('Anh Ba'), findsOneWidget);
-    expect(find.textContaining('0877 123 456 · Giao hàng'), findsOneWidget);
+    expect(find.textContaining('0877 123 456 · Shipper'), findsOneWidget);
     expect(native.notificationRequests, 1);
   });
 

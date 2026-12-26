@@ -54,11 +54,11 @@ class BlockScreeningService : CallScreeningService() {
             CallerInfo.Source.OWN_KIND ->
                 own!! to listOfNotNull(c.number, getString(R.string.caller_own), spam)
             CallerInfo.Source.SPAM -> c.warn!!.let {
-                getString(if (it.spam) R.string.warn_title_spam else R.string.warn_title) to
+                spamTitle(it) to
                     listOf(getString(R.string.warn_text, it.number, it.reports))
             }
             CallerInfo.Source.COMMUNITY_KIND ->
-                getString(R.string.caller_maybe, getString(CallerInfo.kindLabel(c.communityKind)!!)) to
+                getString(R.string.caller_reported, getString(CallerInfo.kindLabel(c.communityKind)!!)) to
                     listOf(c.number, getString(R.string.caller_unverified, c.kindReports))
             null -> return
         }
@@ -78,6 +78,16 @@ class BlockScreeningService : CallScreeningService() {
             },
             c.number, title, text,
         )
+    }
+
+    /** "Làm phiền khác" không nói được gì, nên chỉ ghi là bị báo spam. */
+    private fun spamTitle(w: Warn): String {
+        val label = CallerInfo.kindLabel(w.label)?.takeIf { w.label != "khac" }
+        return when {
+            label != null -> getString(R.string.caller_reported, getString(label))
+            w.spam -> getString(R.string.warn_title_spam)
+            else -> getString(R.string.warn_title)
+        }
     }
 
     private fun quietChannel() = NotificationChannel(

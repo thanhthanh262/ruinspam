@@ -89,7 +89,7 @@ class ReportClient {
 
   /// Bản điều khoản và chính sách người dùng đồng ý. Đổi nội dung quan trọng ở
   /// site/privacy.html hay terms.html thì đổi ngày này để app hỏi lại.
-  static const banDongY = '2026-12-25';
+  static const banDongY = '2026-12-26';
 
   /// Ghi lại việc người dùng vừa đồng ý, kèm giờ của server.
   Future<ReportResult> recordConsent() => _run(() async {

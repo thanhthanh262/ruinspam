@@ -15,7 +15,7 @@
     <string name="quiet_channel">Cuộc gọi đã hiện ở cửa sổ nổi</string>
     <string name="overlay_close">Đóng</string>
     <string name="caller_own">bạn đã ghi</string>
-    <string name="caller_maybe">Có thể là: %1$s</string>
+    <string name="caller_reported">Được người dùng báo là %1$s</string>
     <string name="caller_unverified">%1$d người báo, chưa xác minh. Đừng đọc mã OTP hay mật khẩu.</string>
     <string name="caller_spam">%1$d người báo spam</string>
     <string name="kind_quang_cao">Quảng cáo</string>
@@ -27,7 +27,7 @@
     <string name="kind_bao_hiem">Bảo hiểm</string>
     <string name="kind_bat_dong_san">Bất động sản</string>
     <string name="kind_benh_vien">Bệnh viện, phòng khám</string>
-    <string name="kind_giao_hang">Giao hàng</string>
+    <string name="kind_giao_hang">Shipper</string>
     <string name="kind_truong_hoc">Trường học</string>
     <string name="kind_nha_mang">Nhà mạng</string>
     <string name="kind_tuyen_dung">Tuyển dụng</string>

@@ -146,7 +146,7 @@ quan trọng nhất của cả tài liệu, và nó phải được chấp nhậ
 - **BR-15** Số bị cộng đồng báo chỉ được **cảnh báo**, không chặn.
 - **BR-16** Số cấp cứu và tổng đài thiết yếu không bao giờ bị gắn nhãn.
 - **BR-16a** Người dùng báo được loại người gọi (ngân hàng, giao hàng...). Loại chỉ hiện dưới
-  dạng "có thể là", chưa xác minh.
+  dạng "Được người dùng báo là ...", chưa xác minh.
 - **BR-16b** Tên người dùng tự đặt chỉ nằm trên máy, không gửi lên cộng đồng.
 - **BR-17** Người dùng xoá được toàn bộ báo cáo và tài khoản của mình.
 
@@ -193,8 +193,8 @@ dữ liệu đã nằm sẵn trong SQLite.
 - **BR-32a** Chỉ ghi tên loại ở tiêu đề khi quá nửa số người báo chọn loại đó. Có người chọn khác
   thì ghi thêm tỉ lệ.
 - **BR-32b** Ghi lần báo gần nhất. Quá 180 ngày thì nhắc báo cáo đã cũ, số có thể đã đổi chủ.
-- **BR-32c** Chỉ công bố số mà quá nửa người báo nói là lừa đảo. Quảng cáo, đòi nợ, làm phiền và
-  loại người gọi vẫn nhận, chưa công bố, tới khi có ý kiến luật sư (`tool/community.py`).
+- **BR-32c** Công bố mọi nhãn mà quá nửa người báo chọn, và loại người gọi đủ đồng thuận (chủ dự án chọn
+  ngày 26/12/2026, chưa có ý kiến luật sư). Luôn ghi "Được người dùng báo là" (`tool/community.py`).
 - **BR-32d** Kho cộng đồng nằm trong Firestore, chỉ tài khoản đã xác minh đọc được. Không ghi vào
   repo hay trang công khai.
 - **BR-32e** Bản phát hành công khai bật tài khoản, báo cáo và kho cộng đồng (chủ dự án chọn ngày 26/12/2026),

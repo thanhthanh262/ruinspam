@@ -296,7 +296,7 @@ void main() {
       await search(t, '02877712345');
       expect(find.textContaining('giả danh Ngân hàng X'), findsOneWidget);
       await search(t, '0868123456');
-      expect(find.text('5 người báo spam: Lừa đảo'), findsOneWidget);
+      expect(find.text('Được 5 người dùng báo là Lừa đảo'), findsOneWidget);
       expect(find.textContaining('giả danh Ngân hàng X'), findsNothing);
     });
 
@@ -320,7 +320,7 @@ void main() {
       }
 
       await show(5, CommunityNumber.spam, 3);
-      expect(find.text('8 người báo spam: Lừa đảo'), findsOneWidget);
+      expect(find.text('Được 8 người dùng báo là Lừa đảo'), findsOneWidget);
       expect(find.textContaining('5 trong 8 người chọn'), findsOneWidget);
       expect(find.textContaining('Nhiều người báo'), findsOneWidget);
       expect(find.textContaining('3 ngày trước'), findsOneWidget);
@@ -328,7 +328,7 @@ void main() {
 
       // Đúng một nửa thì chưa được gọi là lừa đảo.
       await show(4, CommunityNumber.nghiNgo, 200);
-      expect(find.text('8 người báo spam'), findsOneWidget);
+      expect(find.text('Được 8 người dùng báo là làm phiền'), findsOneWidget);
       expect(find.textContaining('4 trong 8 người chọn'), findsOneWidget);
       expect(find.textContaining('Còn ít người báo'), findsOneWidget);
       expect(find.textContaining('đã cũ'), findsOneWidget);

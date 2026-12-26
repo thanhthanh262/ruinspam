@@ -190,10 +190,10 @@ class TestLoai(unittest.TestCase):
         rs += [{**b, "so": "0877000002", "chi_tiet": "bi mat"}
                for b in self.phieu("abc")]
         numbers, loai = community.dung_kho(rs, NOW)
-        self.assertEqual((len(numbers), len(loai)), (1, 0))
+        self.assertEqual((len(numbers), len(loai)), (1, 1))
         self.assertNotIn("bi mat", repr((numbers, loai)))
 
-    def test_chi_cong_bo_so_da_so_noi_lua_dao(self):
+    def test_cong_bo_moi_nhan_khi_qua_nua_dong_y(self):
         rs = []
         for so, nhans in {
             "0877000001": ["lua_dao"] * 3,
@@ -206,8 +206,11 @@ class TestLoai(unittest.TestCase):
             rs += [bao(str(i), so=so, nhan=n) for i, n in enumerate(nhans)]
         rs += [{**b, "so": "0877000006"} for b in self.phieu("abc")]
         numbers, loai = community.dung_kho(rs, NOW)
-        self.assertEqual([n["so"] for n in numbers], ["0877000001"])
-        self.assertEqual(loai, [])
+        self.assertEqual([(n["so"], n["nhan"]) for n in numbers], [
+            ("0877000001", "lua_dao"), ("0877000002", "quang_cao"),
+            ("0877000003", "doi_no"), ("0877000004", "khac")])
+        self.assertEqual(loai, [
+            {"so": "0877000006", "nguoi_bao": 3, "loai": "giao_hang"}])
 
     def test_version_chi_tang_khi_noi_dung_doi(self):
         kho = community.kho_moi(None, [], [])
