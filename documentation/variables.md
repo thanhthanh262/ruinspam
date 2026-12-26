@@ -25,7 +25,7 @@ bình thường. Tính năng tài khoản là tuỳ chọn, không phải điề
 | `FIREBASE_TESTER_GROUPS` | `distribute.yml` | Runner | Alias nhóm trong App Distribution | — | Thấp |
 
 `GITHUB_TOKEN` do runner tự cấp. `community.yml` dùng với `contents: write` để commit vào
-`main`; `pages.yml` dùng `pages: write` + `id-token: write`.
+`main`.
 
 ## Xác nhận: không có bí mật nào đóng gói trong app
 

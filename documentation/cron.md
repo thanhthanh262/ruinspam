@@ -9,7 +9,7 @@ không có `AlarmManager`, không có Cloud Scheduler.
 |---|---|---|---|---|---|---|
 | Chấm điểm và ghi kho cộng đồng | `17 19 * * *` (19:17 UTC, tức 02:17 giờ VN) + chạy tay | GitHub Actions, `community.yml` | `tool/community.py --firestore` | `FIREBASE_SERVICE_ACCOUNT` | **Không có** — đọc toàn bộ collection `reports` và `accounts` mỗi lần | **Không có.** Hỏng thì chờ 24 giờ sau |
 
-`pages.yml` không phải cron: nó chạy khi `site/**` thay đổi trên `main`.
+`hosting.yml` không phải cron: nó chạy khi `site/**` thay đổi trên `main`.
 
 ## Tính bình phương (idempotency)
 

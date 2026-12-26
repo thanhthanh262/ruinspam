@@ -20,7 +20,7 @@ cd android && ./gradlew :app:testDebugUnitTest   # sau khi đã flutter build ap
 ## Sửa bộ đầu số dựng sẵn
 1. Sửa `assets/presets.json` và tăng `version`. `x` là số chữ số bất kỳ theo sau, `-1` là mọi độ dài. Khoá `uy_tin` là bộ số không bị chặn: chỉ thêm số đã có trong `site/to-chuc/to-chuc.json` với chiều `goi_ra`.
 2. Chạy `python tool/presets.py` để cập nhật `site/presets/`.
-3. Khi vào `main`, GitHub Pages phát hành bản mới và app tải về khi người dùng bấm "Kiểm tra bản mới".
+3. Khi vào `main`, Firebase Hosting phát hành bản mới và app tải về khi người dùng bấm "Kiểm tra bản mới".
 
 ## Tài liệu
 [Kiến trúc](docs/ARCHITECTURE.md) · [Hiện trạng](docs/STATUS.md) · [Kiểm thử](docs/TEST_ANDROID.md) · [Phát hành](docs/RELEASE.md) · [Chính sách Google Play](docs/ANDROID_POLICY.md) · [Store listing](docs/STORE_LISTING.md) · [Nhận diện](docs/BRANDING.md)
