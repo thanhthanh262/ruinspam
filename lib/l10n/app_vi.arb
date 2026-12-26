@@ -383,5 +383,16 @@
   "complaintNoMailApp": "Không mở được app email. Bạn hãy gửi tới {email}",
   "@complaintNoMailApp": { "placeholders": { "email": { "type": "String" } } },
   "lookupReport": "Đặt tên hoặc báo cáo",
-  "lookupBlock": "Chặn số này"
+  "lookupBlock": "Chặn",
+  "blockOne": "Chặn riêng số này",
+  "blockOneBody": "Chỉ chặn đúng số này, kể cả khi nó nằm trong bộ Số uy tín",
+  "blockRange": "Thêm quy tắc",
+  "blockRangeBody": "Chặn cả dải số gần giống số này",
+  "unblockOne": "Bỏ chặn riêng",
+  "blockedOne": "Đã chặn riêng {number}",
+  "@blockedOne": {"placeholders": {"number": {"type": "String"}}},
+  "unblockedOne": "Đã bỏ chặn riêng {number}",
+  "@unblockedOne": {"placeholders": {"number": {"type": "String"}}},
+  "blockedNumbers": "Số chặn riêng",
+  "blockedNumbersEmpty": "Tra một số rồi chọn Chặn riêng số này."
 }

@@ -216,6 +216,41 @@ void main() {
       },
     );
 
+    test('chặn riêng một số thắng bộ uy tín và danh sách cho phép', () async {
+      final s = await start();
+      const so = '0911111111'; // trong bộ uy tín của test
+      for (final p in ['0861', '0862', '0863']) {
+        await s.saveRule(rule(p, 6));
+      }
+      await s.setTrusted(true);
+      await s.allow(so);
+      expect(s.ruleFor(so), isNull);
+
+      await s.block('+84 911 111 111');
+      await s.block(so); // bấm hai lần không sinh hai dòng
+      expect(s.blockedNumbers, [so]);
+      expect(s.whitelist, isEmpty);
+      expect(s.ruleFor(so)?.pattern, so);
+      expect(s.ruleFor('0911111112'), isNull);
+      expect(s.rules, hasLength(3), reason: 'không tính vào giới hạn Free');
+
+      await s.allow(so);
+      expect(s.blockedNumbers, isEmpty);
+      expect(s.ruleFor(so), isNull);
+    });
+
+    test('chặn riêng số đã khớp quy tắc: xoá quy tắc vẫn chặn', () async {
+      final s = await start();
+      await s.saveRule(rule('0868', 6));
+      await s.block('0868123456');
+      expect(s.ruleFor('0868123456')?.nguon, Rule.single);
+      await s.deleteRule(s.rules.single);
+      expect(s.ruleFor('0868123456'), isNotNull);
+      expect(s.ruleFor('0868123457'), isNull);
+      await s.unblock('0868123456');
+      expect(s.ruleFor('0868123456'), isNull);
+    });
+
     test('bộ số uy tín đang bật được thay khi có version mới', () async {
       await db.setSetting('trusted_on', '1');
       await db.replaceTrusted(['0999999999']);

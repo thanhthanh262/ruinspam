@@ -145,10 +145,38 @@ class AppDb {
     orderBy: 'ngay_them DESC',
   )).map((m) => m['so'] as String).toList();
 
-  Future<void> allow(String number) => db.insert('whitelist', {
-    'so': normalizePhone(number),
-    'ngay_them': _now(),
-  }, conflictAlgorithm: ConflictAlgorithm.replace);
+  /// Cho phép và chặn riêng loại trừ nhau: lựa chọn sau cùng thắng.
+  Future<void> allow(String number) => db.transaction((t) async {
+    final so = normalizePhone(number);
+    await _unblock(t, so);
+    await t.insert('whitelist', {
+      'so': so,
+      'ngay_them': _now(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  });
+
+  Future<void> block(String number) => db.transaction((t) async {
+    final so = normalizePhone(number);
+    await t.delete('whitelist', where: 'so = ?', whereArgs: [so]);
+    await t.insert(
+      'rules',
+      Rule(
+        prefix: so,
+        soChuSoX: 0,
+        nguon: Rule.single,
+        ngayTao: DateTime.now(),
+      ).toMap(),
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  });
+
+  Future<void> unblock(String number) => _unblock(db, normalizePhone(number));
+
+  Future<void> _unblock(DatabaseExecutor e, String so) => e.delete(
+    'rules',
+    where: 'prefix = ? AND nguon = ?',
+    whereArgs: [so, Rule.single],
+  );
 
   Future<void> disallow(String number) => db.delete(
     'whitelist',

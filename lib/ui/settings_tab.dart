@@ -92,6 +92,11 @@ class SettingsTab extends StatelessWidget {
               WhitelistScreen(state: state, onShowLog: onShowLog),
             ),
           ),
+          link(
+            Icons.block,
+            l.blockedNumbers,
+            () => _push(context, BlockedScreen(state: state)),
+          ),
           ListTile(
             leading: const IconBadge(Icons.picture_in_picture_alt_outlined),
             title: Text(l.overlayTitle),
@@ -327,6 +332,45 @@ class WhitelistScreen extends StatelessWidget {
                           tooltip: l.delete,
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () => state.disallow(n),
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class BlockedScreen extends StatelessWidget {
+  const BlockedScreen({super.key, required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return AppPage(
+      title: l.blockedNumbers,
+      body: ListenableBuilder(
+        listenable: state,
+        builder: (_, _) => state.blockedNumbers.isEmpty
+            ? EmptyState(
+                icon: 'mobile',
+                title: l.whitelistEmptyTitle,
+                body: l.blockedNumbersEmpty,
+              )
+            : ListView(
+                padding: pagePadding(context),
+                children: [
+                  TileGroup([
+                    for (final n in state.blockedNumbers)
+                      ListTile(
+                        leading: const IconBadge(Icons.block),
+                        title: Text(formatPhone(n)),
+                        trailing: IconButton(
+                          tooltip: l.unblockOne,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => state.unblock(n),
                         ),
                       ),
                   ]),

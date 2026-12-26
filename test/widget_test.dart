@@ -427,6 +427,7 @@ void main() {
       native.role = RoleStatus.missing;
       await pump(t, rules: ['0868']);
       await t.runAsync(() async {
+        await state.block('0912345678');
         await state.db.addLog(
           BlockEntry('0868123456', DateTime.now(), '0868xxxxxx'),
         );
@@ -480,6 +481,7 @@ void main() {
         ('Chẩn đoán', 150.0),
         ('Đăng nhập', -150.0),
         ('Số luôn cho phép', -150.0),
+        ('Số chặn riêng', 150.0),
         ('Đặt tên hoặc báo số', 150.0),
       ]) {
         await t.scrollUntilVisible(

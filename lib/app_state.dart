@@ -74,6 +74,12 @@ class AppState extends ChangeNotifier {
 
   List<Rule> get rules =>
       _all.where((r) => r.nguon == Rule.manual).toList(growable: false);
+
+  /// Các số bị chặn riêng, mới nhất trước. Không tính vào [freeRules].
+  List<String> get blockedNumbers => [
+    for (final r in _all)
+      if (r.nguon == Rule.single) r.prefix,
+  ];
   bool get enabled => _settings['enabled'] != '0';
   bool get skipCallLog => _settings['skip_call_log'] == '1';
   bool get suggest => _settings['suggest'] == '1';
@@ -349,6 +355,18 @@ class AppState extends ChangeNotifier {
 
   Future<void> disallow(String number) async {
     await db.disallow(number);
+    await _reload();
+  }
+
+  /// Chặn đúng một số. Thắng danh sách cho phép, bộ số uy tín, và không phụ
+  /// thuộc quy tắc nào khác: xoá quy tắc thì số này vẫn bị chặn.
+  Future<void> block(String number) async {
+    await db.block(number);
+    await _reload();
+  }
+
+  Future<void> unblock(String number) async {
+    await db.unblock(number);
     await _reload();
   }
 
