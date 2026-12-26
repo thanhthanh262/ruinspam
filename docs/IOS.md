@@ -48,7 +48,7 @@ Cần tài khoản Apple Developer (99 USD mỗi năm). Trên trang của Apple 
 
 1. App Group `group.vn.thanh.ruinspam`.
 2. App ID `vn.thanh.ruinspam` và 10 App ID con: `.chan1` tới `.chan8`, `.ten`, `.chiase`. Bật App Groups cho cả 11. Tài khoản Apple miễn phí chỉ được 10 App ID, muốn cài thử bằng nó thì tạm bỏ một extension.
-3. App trong App Store Connect, rồi khoá API để GitHub Actions ký và gửi lên TestFlight.
+3. App tên "RuinSpam: Chặn cuộc gọi rác" (Apple cho tối đa 30 ký tự) trong App Store Connect, rồi khoá API để GitHub Actions ký và gửi lên TestFlight.
 
 `.github/workflows/ios.yml` hiện chỉ build và test, chưa ký. Nó chỉ tự chạy khi `ios/` đổi vì máy macOS đắt; đổi `lib/` mà cần thử thì bấm chạy tay.
 
