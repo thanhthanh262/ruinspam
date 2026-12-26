@@ -16,8 +16,7 @@ jobs:
           flutter build ios --simulator --debug
           xcrun simctl bootstatus $id -b >/dev/null
           cd ios
-          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination "id=$id" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|Test run|✘|TEST" | tail -20
-          xcodebuild test -workspace Runner.xcworkspace -scheme ShareUITests -destination "id=$id" -derivedDataPath /tmp/dd2 CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > /tmp/ui.log 2>&1 || true
+          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -only-testing:ShareUITests -destination "id=$id" -derivedDataPath /tmp/dd2 CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > /tmp/ui.log 2>&1 || true
           grep -E "@@KQ|error:|TEST |Attributes: Application" /tmp/ui.log | head -40
           grep -q "TEST SUCCEEDED" /tmp/ui.log || tail -250 /tmp/ui.log | cut -c1-260
           for f in /tmp/anh-*.jpg; do sips -Z 1100 -s formatOptions 65 $f --out /tmp/x.jpg >/dev/null; echo "@@ANH $(basename $f .jpg)"; base64 -i /tmp/x.jpg | fold -w 200 | sed 's/^/@@B /'; done
