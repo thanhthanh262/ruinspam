@@ -10,10 +10,12 @@ import 'package:ruinspam/ui/theme.dart';
 
 import 'helpers.dart';
 
-/// Giao diện trên iPhone: không có Nhật ký, thống kê hay thông báo lúc gọi.
+/// Giao diện trên iPhone: không có thống kê hay thông báo lúc gọi, Nhật ký chỉ
+/// có các số người dùng tự chia sẻ.
 void main() {
   late Set<String> on;
   late AppState s;
+  late List<String> shared;
 
   Future<void> pump(
     WidgetTester t, {
@@ -25,6 +27,7 @@ void main() {
       const MethodChannel('vn.thanh.ruinspam/directory'),
       (c) async => switch (c.method) {
         'enabled' => on.toList(),
+        'takeShared' => shared.isEmpty ? null : shared.removeAt(0),
         _ => null,
       },
     );
@@ -65,11 +68,70 @@ void main() {
   Finder nav(String tab) =>
       find.descendant(of: find.byType(BottomNav), matching: find.text(tab));
 
-  setUp(() => on = {'chan1', 'ten'});
+  setUp(() {
+    on = {'chan1', 'ten'};
+    shared = [];
+  });
+
+  /// Quay lại app sau khi chia sẻ từ app Điện thoại.
+  Future<void> reopen(WidgetTester t) async {
+    await t.runAsync(() async {
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pumpAndSettle();
+  }
+
+  String card(String number, [String extra = '']) =>
+      'BEGIN:VCARD\r\nVERSION:3.0\r\nN:;;;;\r\n'
+      'TEL;type=CELL:$number\r\n${extra}END:VCARD\r\n';
+
+  testWidgets('Nhật ký chỉ chỗ xem cuộc bị chặn khi chưa chia sẻ số nào', (
+    t,
+  ) async {
+    await pump(t);
+    await tap(t, nav('Nhật ký'));
+    expect(find.textContaining('chọn Gần đây'), findsOneWidget);
+    expect(find.text('Số bạn đã chia sẻ'), findsNothing);
+  });
+
+  testWidgets('số được chia sẻ được ghi lại và mở ra tra cứu', (t) async {
+    await pump(t);
+    shared = [
+      card('0868 111 222'),
+      card('+84 912 345 678', 'URL:https://example.com\r\n'),
+    ];
+    await reopen(t);
+    expect(find.textContaining('0912'), findsWidgets);
+    expect(s.recent.map((e) => e.number), ['0912345678', '0868111222']);
+
+    await tap(t, find.byIcon(Icons.arrow_back));
+    expect(find.text('Số bạn đã chia sẻ'), findsOneWidget);
+    await tap(t, find.text('Xoá danh sách này'));
+    await tap(t, find.text('Xoá'));
+    expect(s.recent, isEmpty);
+    expect(find.text('Số bạn đã chia sẻ'), findsNothing);
+  });
+
+  testWidgets('nội dung chia sẻ không có số thì báo, không ghi', (t) async {
+    await pump(t);
+    shared = ['chào bạn'];
+    await reopen(t);
+    expect(find.textContaining('Không thấy số điện thoại'), findsOneWidget);
+    expect(s.recent, isEmpty);
+  });
+
+  testWidgets('liên kết được chia sẻ thì mở trang cảnh báo', (t) async {
+    await pump(t);
+    shared = ['https://example.com/abc'];
+    await reopen(t);
+    expect(find.textContaining('example.com'), findsWidgets);
+    expect(s.recent, isEmpty);
+  });
 
   testWidgets('không mời dùng thứ iPhone không có', (t) async {
     await pump(t, rules: [rule('0868', 6)]);
-    expect(nav('Nhật ký'), findsNothing);
     // Tiêu đề và thẻ quy tắc.
     expect(find.text('Đang chặn'), findsNWidgets(2));
     // Bộ A có đầu số di động nên còn; bộ chỉ có số quốc tế thì ẩn.
@@ -170,7 +232,19 @@ void main() {
 
     await check();
     await t.scrollUntilVisible(
-      find.textContaining('không có nhật ký và thống kê'),
+      find.textContaining('không có thống kê'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.pumpAndSettle();
+    await check();
+    await tap(t, find.byIcon(Icons.arrow_back));
+
+    await t.runAsync(() => s.addShared('0912345678'));
+    await tap(t, nav('Nhật ký'));
+    await check();
+    await t.scrollUntilVisible(
+      find.textContaining('Mở lại RuinSpam'),
       200,
       scrollable: find.byType(Scrollable).last,
     );

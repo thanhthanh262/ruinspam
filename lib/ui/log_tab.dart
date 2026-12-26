@@ -51,6 +51,32 @@ Map<String, int> blockedByRule(Iterable<BlockEntry> log, DateTime now) {
   return out;
 }
 
+/// Hỏi lại rồi xoá mọi số đã ghi.
+Future<void> confirmClearLog(
+  BuildContext context,
+  AppState state, {
+  required String question,
+}) async {
+  final l = context.l;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(question),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(l.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(l.delete),
+        ),
+      ],
+    ),
+  );
+  if (ok ?? false) await state.clearLog();
+}
+
 class LogTab extends StatefulWidget {
   const LogTab({super.key, required this.state, this.store});
   final AppState state;
@@ -63,27 +89,6 @@ class LogTab extends StatefulWidget {
 class _LogTabState extends State<LogTab> {
   bool _all = false;
   AppState get state => widget.state;
-
-  Future<void> _clear(BuildContext context) async {
-    final l = context.l;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        content: Text(l.logClearConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(l.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(l.delete),
-          ),
-        ],
-      ),
-    );
-    if (ok ?? false) await state.clearLog();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +148,11 @@ class _LogTabState extends State<LogTab> {
                     return Padding(
                       padding: const EdgeInsets.only(top: 16),
                       child: TextButton(
-                        onPressed: () => _clear(context),
+                        onPressed: () => confirmClearLog(
+                          context,
+                          state,
+                          question: l.logClearConfirm,
+                        ),
                         child: Text(l.logClear),
                       ),
                     );

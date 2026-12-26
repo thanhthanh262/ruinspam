@@ -18,6 +18,8 @@ iOS không gọi app lúc có cuộc gọi. App liệt kê sẵn mọi số cầ
 | Màn hướng dẫn bật trong Cài đặt | `lib/ui/call_setup.dart` |
 | Định dạng file, dùng chung app và extension | `ios/Shared/DirectoryList.swift` |
 | Extension `chan1`..`chan8` và `ten`, cùng một mã nguồn | `ios/CallDirectory/` |
+| Mục RuinSpam trong bảng Chia sẻ (extension `chiase`) | `ios/Share/`, `ios/Shared/SharedText.swift` |
+| Tab Nhật ký trên iPhone | `lib/ui/shared_log.dart` |
 
 - **Dung lượng:** 8 extension, mỗi cái 1,5 triệu số, tổng 12 triệu. Apple không công bố giới hạn. [Lập trình viên trên diễn đàn Apple](https://developer.apple.com/forums/thread/681793) nạp được 1,5 tới 2 triệu, [tác giả WideProtect](https://forums.macrumors.com/threads/wideprotect-spam-call-blocker.2052919/page-4) nói 2 triệu và dùng nhiều extension cùng lúc. **Chưa đo trên máy thật.** Muốn thêm chỗ thì thêm extension, nhưng người dùng phải bật từng cái.
 - **Đầu số tối thiểu dài hơn Android:** di động 4 chữ số (`0868`, 1 triệu số), máy bàn 5 (`02473`). Ngắn hơn thì không cho lưu, để một quy tắc không chiếm hết chỗ và nạp nhanh hơn. Đầu số quốc tế không rõ độ dài cũng không lưu được. Đủ chỗ cho ít nhất 10 quy tắc như vậy.
@@ -28,12 +30,13 @@ iOS không gọi app lúc có cuộc gọi. App liệt kê sẵn mọi số cầ
 
 | | Android | iOS |
 | --- | --- | --- |
-| Nhật ký, thống kê, gợi ý sau cuộc gọi | Có | Không: iOS không báo cho app |
+| Nhật ký | Mọi cuộc app được hỏi | Chỉ các số người dùng chia sẻ từ mục Gần đây. [Không API nào cho đọc lịch sử cuộc gọi](https://developer.apple.com/forums/thread/764958), nên cuộc bị chặn phải xem trong app Điện thoại, [chữ ghi mỗi máy một khác](https://developer.apple.com/forums/thread/770686) |
+| Thống kê, gợi ý sau cuộc gọi | Có | Không: iOS không báo cho app |
 | Tên lúc đổ chuông | Cửa sổ nổi | iOS tự hiện dòng chữ, chỉ nêu tên hoặc cảnh báo |
 | Số trong danh bạ | Không bị chặn | Không bị chặn |
 | Số vừa gọi đi | Vẫn chặn | [Vẫn đổ chuông, Apple xác nhận là cố ý](https://developer.apple.com/forums/thread/854681) |
 | Cấp quyền | Một hộp thoại | Bật tay từng mục trong Cài đặt. Từ iOS 26 nút Mở Cài đặt [có thể không tới đúng trang](https://developer.apple.com/forums/thread/805507) |
-| Nhận liên kết, số từ nút Chia sẻ | Có | Chưa làm (cần Share Extension) |
+| Nhận liên kết, số từ nút Chia sẻ | Mở app ngay | Lưu lại, người dùng tự mở app: iOS không cho extension này mở app |
 
 ## Pro trên App Store
 
@@ -44,7 +47,7 @@ Hai thuê bao tự gia hạn trong cùng một nhóm: `pro_thang` (1 tháng) và
 Cần tài khoản Apple Developer (99 USD mỗi năm). Trên trang của Apple phải đăng ký:
 
 1. App Group `group.vn.thanh.ruinspam`.
-2. App ID `vn.thanh.ruinspam` và 9 App ID con: `.chan1` tới `.chan8`, `.ten`. Bật App Groups cho cả 10.
+2. App ID `vn.thanh.ruinspam` và 10 App ID con: `.chan1` tới `.chan8`, `.ten`, `.chiase`. Bật App Groups cho cả 11. Tài khoản Apple miễn phí chỉ được 10 App ID, muốn cài thử bằng nó thì tạm bỏ một extension.
 3. App trong App Store Connect, rồi khoá API để GitHub Actions ký và gửi lên TestFlight.
 
 `.github/workflows/ios.yml` hiện chỉ build và test, chưa ký. Nó chỉ tự chạy khi `ios/` đổi vì máy macOS đắt; đổi `lib/` mà cần thử thì bấm chạy tay.
@@ -53,6 +56,7 @@ Cần tài khoản Apple Developer (99 USD mỗi năm). Trên trang của Apple 
 
 - Chặn một số thật, và một số trong danh sách cho phép vẫn đổ chuông.
 - Một quy tắc 1 triệu số, rồi 10 quy tắc như vậy: nạp mất bao lâu, có bị iOS từ chối không.
+- Chia sẻ một số từ mục Gần đây: có thấy RuinSpam không, mở lại app có đúng số không. Cuộc bị chặn hiện thế nào ở đó.
 - Tên tự đặt hiện lúc đổ chuông. Số 1900 gọi tới.
 
 # Thẩm định trước khi làm (21/12/2026)

@@ -17,3 +17,17 @@ struct DirectoryListTests {
     #expect(throws: DirectoryList.BadLine.self) { try DirectoryList.parse(text) }
   }
 }
+
+struct SharedTextTests {
+  @Test func takesOldestFirstAndOnlyOnce() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let shared = SharedText(folder: folder)
+    #expect(shared.take() == nil)
+    try shared.add("sau", at: Date(timeIntervalSince1970: 1_800_000_000))
+    try shared.add("trước", at: Date(timeIntervalSince1970: 1_700_000_000))
+    #expect(shared.take() == "trước")
+    #expect(shared.take() == "sau")
+    #expect(shared.take() == nil)
+  }
+}

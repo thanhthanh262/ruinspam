@@ -223,6 +223,20 @@ class AppDb {
     ],
   );
 
+  /// Chỉ dùng trên iPhone: ghi số người dùng chia sẻ tới. Trên Android bảng này
+  /// do RuleStore.kt ghi. Cùng giữ 50 dòng gần nhất.
+  Future<void> addSeen(String number, DateTime time) =>
+      db.transaction((t) async {
+        await t.insert('seen_log', {
+          'so': number,
+          'thoi_gian': time.millisecondsSinceEpoch,
+        });
+        await t.execute(
+          'DELETE FROM seen_log '
+          'WHERE id <= (SELECT MAX(id) FROM seen_log) - 50',
+        );
+      });
+
   Future<List<SeenEntry>> seen() async =>
       (await db.query('seen_log', orderBy: 'id DESC', limit: 50))
           .map(
