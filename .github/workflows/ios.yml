@@ -29,7 +29,9 @@ jobs:
             timeout 960 flutter test integration_test/so_sanh_test.dart -d emulator-5554 -r expanded 2>&1 | /usr/bin/python3 -I tool/so_sanh_host.py android emulator-5554
   ios:
     if: contains(github.event.head_commit.message, '[ios]')
-    runs-on: macos-26
+    strategy: { fail-fast: false, matrix: { may: [macos-26, macos-15] } }
+    name: ${{ matrix.may }}
+    runs-on: ${{ matrix.may }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
