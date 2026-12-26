@@ -77,6 +77,7 @@ class AppState extends ChangeNotifier {
   List<BlockEntry> log = [];
 
   /// Mọi cuộc gọi đến gần đây mà hệ thống đưa cho app, kể cả không bị chặn.
+  /// Trên iPhone là các số người dùng tự chia sẻ tới.
   List<SeenEntry> recent = [];
   List<Caller> callers = [];
   Map<String, String> _settings = {};
@@ -397,6 +398,13 @@ class AppState extends ChangeNotifier {
   Future<void> disallow(String number) async {
     await db.disallow(number);
     await _reload();
+  }
+
+  /// Nhớ số người dùng chia sẻ từ app Điện thoại của iPhone.
+  Future<void> addShared(String number) async {
+    await db.addSeen(number, DateTime.now());
+    recent = await db.seen();
+    notifyListeners();
   }
 
   Future<void> clearLog() async {

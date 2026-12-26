@@ -25,6 +25,8 @@ enum CallDirectoryChannel {
           return result(false)
         }
         UIApplication.shared.open(url) { result($0) }
+      case "takeShared":
+        result(SharedText.inGroup?.take())
       default:
         result(FlutterMethodNotImplemented)
       }

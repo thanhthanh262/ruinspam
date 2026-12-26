@@ -12,6 +12,7 @@ import 'report_screen.dart';
 import 'rule_edit.dart';
 import 'rules_tab.dart';
 import 'settings_tab.dart';
+import 'shared_log.dart';
 import 'theme.dart';
 import 'url_warning.dart';
 
@@ -45,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       onNumber: _openNumber,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _openShared();
+      _s.hasCallLog ? _openShared() : _takeShared();
       _openNumber();
     });
   }
@@ -62,6 +63,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) return;
     _s.resume();
     _checkPro();
+    // Share Extension của iPhone không báo cho app được.
+    if (!_s.hasCallLog) _takeShared();
   }
 
   /// Thuê bao có thể hết hạn, bị huỷ hoặc gia hạn lúc app không mở.
@@ -85,6 +88,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await openRuleEditor(context, _s, widget.store, number: number);
     }
   }
+
+  /// iPhone: ghi lại mọi số được chia sẻ từ lần mở app trước, rồi mở cái mới
+  /// nhất. Mở trang tra cứu vì ở đó có đủ chặn, đặt tên và báo cáo.
+  Future<void> _takeShared() async {
+    String? last;
+    for (
+      var text = await _s.native.takeSharedText();
+      text != null;
+      text = await _s.native.takeSharedText()
+    ) {
+      last = text;
+      final number = _sharedUrl(text) == null ? extractPhone(text) : null;
+      if (number != null) await _s.addShared(number);
+    }
+    if (last == null || !mounted) return;
+    final url = _sharedUrl(last);
+    if (url != null) return openUrlWarning(context, _s.native, url);
+    final number = extractPhone(last);
+    if (number == null) return context.toast(context.l.iosSharedNothing);
+    setState(() => _tab = 3);
+    await openLookup(context, _s, store: widget.store, number: number);
+  }
+
+  /// Danh thiếp có thể kèm trang web, nhưng cái người dùng cần là số.
+  String? _sharedUrl(String text) =>
+      text.contains('BEGIN:VCARD') ? null : extractUrl(text);
 
   /// Người dùng bấm thông báo tên người gọi.
   Future<void> _openNumber() async {
@@ -117,6 +146,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         1 => LookupTab(state: _s, store: widget.store),
         2 => PresetsTab(state: _s, store: widget.store),
         3 when _s.hasCallLog => LogTab(state: _s, store: widget.store),
+        3 => SharedLogTab(state: _s, store: widget.store),
         _ => SettingsTab(state: _s, store: widget.store, onShowLog: _showLog),
       },
       bottomBar: BottomNav(
@@ -126,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           (Icons.shield_outlined, l.tabRules),
           (Icons.search, l.tabLookup),
           (Icons.playlist_add_check, l.tabPresets),
-          if (_s.hasCallLog) (Icons.history, l.tabLog),
+          (Icons.history, l.tabLog),
           (Icons.settings_outlined, l.tabSettings),
         ],
       ),

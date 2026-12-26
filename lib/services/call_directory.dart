@@ -105,6 +105,9 @@ class CallDirectory extends ChangeNotifier {
     }
   }
 
+  /// Lấy ra lần chia sẻ cũ nhất từ Share Extension, null khi đã hết.
+  Future<String?> takeShared() => _ch.invokeMethod<String>('takeShared');
+
   Future<bool> openSettings() async =>
       await _ch.invokeMethod<bool>('openSettings') ?? false;
 
@@ -113,7 +116,8 @@ class CallDirectory extends ChangeNotifier {
 }
 
 /// [Native] trên iPhone: vai trò sàng lọc cuộc gọi là các extension đã bật.
-/// Những thứ iOS không có (thông báo lúc gọi, liên kết, chia sẻ) thì để trống.
+/// Những thứ iOS không có (thông báo lúc gọi, mở liên kết) thì để trống. Nội
+/// dung chia sẻ không được báo ngay, app phải tự hỏi mỗi lần được mở lại.
 class IosNative extends Native {
   IosNative(this.directory);
   final CallDirectory directory;
@@ -148,7 +152,7 @@ class IosNative extends Native {
   Future<void> reload() async {}
 
   @override
-  Future<String?> takeSharedText() async => null;
+  Future<String?> takeSharedText() => directory.takeShared();
   @override
   Future<String?> takeUrl() async => null;
   @override
