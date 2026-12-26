@@ -45,10 +45,15 @@ for line in lines():
         time.sleep(4); shot("03-hop-thoai-quyen")
         print(adb("shell", "cmd", "role", "add-role-holder", "android.app.role.CALL_SCREENING", pkg))
         adb("shell", "pm", "grant", pkg, "android.permission.POST_NOTIFICATIONS")
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        for _ in range(5):
+            adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1.5)
+            top = adb("shell", "dumpsys window | grep mCurrentFocus")
+            print("  top", top, flush=True)
+            if pkg.encode() in top: break
     elif cmd == "CALL":
         adb("emu", "gsm", "call", arg); time.sleep(4)
         shot(f"goi-{arg}-{len(shots)}")
+        print("  noi", adb("shell", "dumpsys window windows | grep -A3 'chandauso' | grep -iE 'APPLICATION_OVERLAY|Window #' | head -6"), flush=True)
         adb("emu", "gsm", "cancel", arg)
     elif cmd == "SHARE":
         adb("shell", "am", "start", "-n", "vn.thanh.chandauso/.MainActivity", "-a", "android.intent.action.SEND",
