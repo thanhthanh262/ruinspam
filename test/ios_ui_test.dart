@@ -85,15 +85,30 @@ void main() {
     expect(find.text('Chưa bật'), findsNWidgets(2));
   });
 
-  testWidgets('báo ngay khi quy tắc quá rộng', (t) async {
+  testWidgets('đầu số quá ngắn thì không cho lưu', (t) async {
     await pump(t);
     await tap(t, find.text('Thêm quy tắc'));
     await t.enterText(find.byType(TextField), '024');
     await t.pump();
-    expect(find.textContaining('Quá rộng với iPhone'), findsOneWidget);
-    await t.enterText(find.byType(TextField), '0247');
-    await t.pump();
-    expect(find.textContaining('Quá rộng với iPhone'), findsNothing);
+    FilledButton save() => t.widget(find.widgetWithText(FilledButton, 'Lưu'));
+    for (final (prefix, ok) in [
+      ('024', false),
+      ('0247', false),
+      ('02473', true),
+      ('086', false),
+      ('0868', true),
+      ('+224', false),
+      ('1900', true),
+    ]) {
+      await t.enterText(find.byType(TextField), prefix);
+      await t.pump();
+      expect(save().onPressed != null, ok, reason: prefix);
+      expect(
+        find.textContaining('cần ít nhất 4 chữ số'),
+        ok ? findsNothing : findsOneWidget,
+        reason: prefix,
+      );
+    }
   });
 
   testWidgets('thêm số luôn cho phép bằng tay', (t) async {
