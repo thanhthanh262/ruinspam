@@ -9,7 +9,7 @@ gửi thay, dùng template cấu hình trong Firebase Console.
 | Email | Kích hoạt bởi | Lệnh gọi | Tham số app gửi đi |
 |---|---|---|---|
 | Xác minh email | Sau `signUp`, hoặc người dùng bấm gửi lại ở màn hình báo cáo | `accounts:sendOobCode` với `requestType: VERIFY_EMAIL`, `idToken` | Chỉ `idToken` |
-| Đặt lại mật khẩu | Người dùng yêu cầu | `accounts:sendOobCode` với `requestType: PASSWORD_RESET`, `email` | Chỉ địa chỉ email đã `trim()` |
+| Đặt lại mật khẩu | Người dùng yêu cầu ở màn Quên mật khẩu, gửi lại được sau 60 giây | `accounts:sendOobCode` với `requestType: PASSWORD_RESET`, `email` | Chỉ địa chỉ email đã `trim()` |
 
 Vị trí: `lib/services/auth.dart` → `sendVerification()`, `sendPasswordReset()`.
 

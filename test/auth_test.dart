@@ -148,6 +148,56 @@ void main() {
     expect(saved, '');
   });
 
+  test('đổi mật khẩu: hỏi lại mật khẩu cũ rồi giữ phiên mới', () async {
+    final c = client(
+      (r) => r.url.path.endsWith('update')
+          ? http.Response(
+              jsonEncode({
+                'idToken': jwt('u1', verified: true),
+                'refreshToken': 'r-moi',
+                'expiresIn': '3600',
+              }),
+              200,
+            )
+          : session(),
+    );
+    await c.signIn('a@b.vn', 'cu');
+    sent.clear();
+    await c.changePassword('cu', 'matkhaumoi');
+    expect(sent.map((r) => r.url.path), [
+      '/v1/accounts:signInWithPassword',
+      '/v1/accounts:update',
+    ]);
+    expect((jsonDecode(sent.first.body) as Map)['password'], 'cu');
+    expect((jsonDecode(sent.last.body) as Map)['password'], 'matkhaumoi');
+    expect(c.email, 'a@b.vn');
+    expect(saved, contains('r-moi'));
+    expect(saved, isNot(contains('matkhaumoi')));
+  });
+
+  test('sai mật khẩu cũ thì không đổi và vẫn đăng nhập', () async {
+    var sai = false;
+    final c = client(
+      (_) => sai ? error('INVALID_LOGIN_CREDENTIALS') : session(),
+    );
+    await c.signIn('a@b.vn', 'cu');
+    sai = true;
+    sent.clear();
+    await expectLater(
+      c.changePassword('nham', 'matkhaumoi'),
+      fails(AuthError.saiThongTin),
+    );
+    expect(sent.single.url.path, '/v1/accounts:signInWithPassword');
+    expect(c.email, 'a@b.vn');
+
+    sent.clear();
+    await expectLater(
+      c.changePassword('cu', 'ngan'),
+      fails(AuthError.matKhauYeu),
+    );
+    expect(sent, isEmpty);
+  });
+
   test('quên mật khẩu không để lộ email nào có tài khoản', () async {
     await client((_) => error('EMAIL_NOT_FOUND')).sendPasswordReset('a@b.vn');
   });

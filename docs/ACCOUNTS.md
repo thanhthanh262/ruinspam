@@ -3,7 +3,7 @@
 Đăng nhập bằng email và mật khẩu qua Firebase Authentication, không cần tài khoản Google. Báo cáo spam ghi thẳng vào Firestore. Cả hai chạy được trên **gói Spark miễn phí**, không cần Cloud Functions.
 
 ```
-App ──► Firebase Auth (đăng ký, đăng nhập, xác minh email, quên mật khẩu)
+App ──► Firebase Auth (đăng ký, đăng nhập, xác minh email, quên và đổi mật khẩu)
 App ──► Firestore ◄── firestore.rules kiểm từng lần ghi
               └──► job hằng ngày chấm điểm ──► kho/cong_dong trong Firestore
 ```
@@ -15,6 +15,7 @@ App gọi thẳng REST API, không có Firebase SDK. Mật khẩu không lưu tr
 1. Firebase Console > **Authentication** > **Get started** > **Sign-in method** > bật **Email/Password**. Không bật "Email link".
 2. **Authentication** > **Settings** > **User actions**: giữ bật **Email enumeration protection**.
 3. **Authentication** > **Templates**: đổi ngôn ngữ và tên app trong email nếu muốn.
+   Nên đặt thêm ở **Settings** > **Password policy**: tối thiểu 8 ký tự. App đã đòi 8, nhưng trang đặt lại mật khẩu của Firebase mặc định chỉ đòi 6.
 4. **Firestore Database** > **Create database** > **Production mode**, vị trí `asia-southeast1`. Vị trí **không đổi được** sau khi tạo.
 5. **Project settings** > **General** > chép **Web API Key** vào `firebaseApiKey` trong `lib/services/auth.dart`. Khoá này công khai, commit được. Để trống thì app báo chưa bật tính năng tài khoản.
 6. Đẩy rules lên:

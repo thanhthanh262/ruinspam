@@ -265,6 +265,73 @@ void main() {
     expect(t.widget<FilledButton>(button).onPressed, isNotNull);
   });
 
+  testWidgets('quên mật khẩu: gửi link, chờ rồi mới gửi lại được', (t) async {
+    await pump(t);
+    t
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(builder: (_) => AccountScreen(state: state)),
+        );
+    await t.pumpAndSettle();
+    // MockClient chấp nhận mọi yêu cầu có chuỗi này.
+    const email = 'dung-mat-khau@b.vn';
+    await t.enterText(find.widgetWithText(TextField, 'Email'), email);
+    await tap(t, find.text('Quên mật khẩu?'));
+    expect(find.text(email), findsOneWidget);
+    // Không dùng tap(): đồng hồ đếm phải chạy theo giờ giả của test.
+    await t.tap(find.text('Gửi link đặt lại'));
+    await t.pumpAndSettle();
+    expect(find.text('Kiểm tra hộp thư'), findsOneWidget);
+    expect(find.textContaining(email), findsOneWidget);
+    final button = find.byType(FilledButton);
+    expect(t.widget<FilledButton>(button).onPressed, isNull);
+    await t.pump(const Duration(seconds: 61));
+    expect(find.text('Gửi lại link'), findsOneWidget);
+    expect(t.widget<FilledButton>(button).onPressed, isNotNull);
+    await tap(t, find.text('Dùng email khác'));
+    expect(find.text('Gửi link đặt lại'), findsOneWidget);
+  });
+
+  testWidgets('đổi mật khẩu từ Cài đặt', (t) async {
+    await pump(t);
+    await t.runAsync(() => state.signIn('a@b.vn', 'dung-mat-khau'));
+    await t.pumpAndSettle();
+    await tap(t, find.text('Cài đặt'));
+    await t.scrollUntilVisible(
+      find.text('Đổi mật khẩu'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.ensureVisible(find.text('Đổi mật khẩu'));
+    await t.pumpAndSettle();
+    await tap(t, find.text('Đổi mật khẩu'));
+
+    final submit = find.widgetWithText(FilledButton, 'Đổi mật khẩu');
+    Future<void> thu(String cu, String moi, String lai, String bao) async {
+      for (final (nhan, chu) in [
+        ('Mật khẩu hiện tại', cu),
+        ('Mật khẩu mới', moi),
+        ('Nhập lại mật khẩu mới', lai),
+      ]) {
+        await t.enterText(find.widgetWithText(TextField, nhan), chu);
+      }
+      await tap(t, submit);
+      expect(find.text(bao), findsOneWidget);
+    }
+
+    const cu = 'dung-mat-khau';
+    const moi = 'dung-mat-khau-moi';
+    await thu('', moi, moi, 'Nhập mật khẩu hiện tại.');
+    await thu(cu, 'ngan', 'ngan', 'Mật khẩu cần ít nhất 8 ký tự.');
+    await thu(cu, cu, cu, 'Mật khẩu mới phải khác mật khẩu hiện tại.');
+    await thu(cu, moi, 'x', 'Hai lần nhập mật khẩu mới không giống nhau.');
+    await thu('sai', moi, moi, 'Mật khẩu hiện tại không đúng.');
+    expect(state.email, 'a@b.vn');
+    await thu(cu, moi, moi, 'Đã đổi mật khẩu.');
+    expect(submit, findsNothing);
+    expect(state.email, 'a@b.vn');
+  });
+
   testWidgets('bản tắt cộng đồng: không báo cáo, không tài khoản', (t) async {
     final db = (await t.runAsync(memoryDb))!;
     addTearDown(db.db.close);
