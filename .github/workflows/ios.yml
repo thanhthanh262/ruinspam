@@ -15,7 +15,7 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          pip install --break-system-packages pillow
+          sudo apt-get install -y -qq python3-pil >/dev/null; /usr/bin/python3 -I -c "import PIL"
       - run: flutter build apk --debug --target integration_test/so_sanh_test.dart
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -24,7 +24,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: flutter test integration_test/so_sanh_test.dart -d emulator-5554 -r expanded 2>&1 | python3 -I tool/so_sanh_host.py android emulator-5554
+          script: flutter test integration_test/so_sanh_test.dart -d emulator-5554 -r expanded 2>&1 | /usr/bin/python3 -I tool/so_sanh_host.py android emulator-5554
   ios:
     if: contains(github.event.head_commit.message, '[ios]')
     runs-on: macos-26
