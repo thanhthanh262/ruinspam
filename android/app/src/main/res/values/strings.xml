@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Chặn đầu số</string>
+    <string name="app_name">RuinSpam</string>
     <string name="share_label">Chặn số tương tự</string>
     <string name="link_label">Kiểm tra liên kết</string>
     <string name="suggest_channel">Gợi ý chặn số lạ</string>

@@ -1,7 +1,7 @@
 # Store listing (bản nháp, chờ duyệt)
 
 ## Tiếng Việt
-**Tên (tối đa 30 ký tự):** Chặn đầu số – Cuộc gọi rác
+**Tên (tối đa 30 ký tự):** RuinSpam: Chặn cuộc gọi rác
 
 **Mô tả ngắn (tối đa 80 ký tự):** Chặn cả dải số làm phiền chỉ bằng đầu số, tra số lạ trước khi nghe.
 
@@ -29,7 +29,7 @@ Cần Android 10 trở lên.
 **Từ khoá:** chặn cuộc gọi rác, chặn đầu số, chặn số lạ, chặn spam, chặn quảng cáo, chặn số điện thoại
 
 ## English
-**Title:** Prefix Call Blocker Vietnam
+**Title:** RuinSpam: Spam Call Blocker
 
 **Short description:** Block whole ranges of spam numbers by prefix. No account needed.
 

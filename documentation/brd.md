@@ -1,4 +1,4 @@
-# BRD — RuinSpam / Chặn đầu số
+# BRD — RuinSpam
 
 Tài liệu yêu cầu nghiệp vụ. Viết sau khi phần lõi Android đã chạy, nên nó vừa ghi lại
 điều đã có vừa định hướng phần còn lại. Kiến trúc chức năng tách riêng cho từng nền tảng:
