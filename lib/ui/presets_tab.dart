@@ -53,7 +53,7 @@ class _PresetsTabState extends State<PresetsTab> {
         Headline(l.tabPresets, l.headPresetsHint),
         const SizedBox(height: 8),
         Text(
-          l.presetsIntro,
+          sets.isEmpty ? l.presetsIntroAllow : l.presetsIntro,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -86,7 +86,7 @@ class _PresetsTabState extends State<PresetsTab> {
             ),
           ),
         Padding(
-          padding: const EdgeInsets.only(top: 6),
+          padding: EdgeInsets.only(top: sets.isEmpty ? 14 : 6),
           child: OutlinedButton(
             onPressed: _busy ? null : _update,
             child: Text(l.presetsUpdate),

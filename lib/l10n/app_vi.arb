@@ -84,6 +84,7 @@
   "problemUnknown": "Đầu số này không thuộc nhà mạng Việt Nam nào. Bạn vẫn có thể lưu.",
   "problemDuplicate": "Một quy tắc khác đã chặn dải số này",
   "presetsIntro": "Bộ số được soạn sẵn. Bộ số uy tín giúp số tổ chức không bị chặn, các bộ còn lại dùng để chặn.",
+  "presetsIntroAllow": "Bộ số được soạn sẵn. Bật bộ số uy tín thì số của các tổ chức này không bị chặn.",
   "presetsAllow": "Không chặn",
   "presetsBlock": "Chặn",
   "trustedCount": "{count} số của {orgs} tổ chức",
