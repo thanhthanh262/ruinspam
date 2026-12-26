@@ -387,6 +387,14 @@ class AppState extends ChangeNotifier {
     await db.setSetting('rules_list', v ? '1' : '0');
   }
 
+  /// `sang`, `toi`, hoặc rỗng là theo cài đặt của máy.
+  String get appearance => _settings['giao_dien'] ?? '';
+  Future<void> setAppearance(String v) async {
+    _settings = {..._settings, 'giao_dien': v};
+    notifyListeners();
+    await db.setSetting('giao_dien', v);
+  }
+
   Future<void> setEnabled(bool v) => _set('enabled', v);
   Future<void> setSkipCallLog(bool v) => _set('skip_call_log', v);
   Future<void> finishOnboarding() => _set('onboarded', true);

@@ -316,6 +316,25 @@ void main() {
     expect(state.whitelist, ['0868123456']);
   });
 
+  testWidgets('chọn giao diện sáng, tối, và nhớ cho lần mở sau', (t) async {
+    await pump(t);
+    Brightness now() => Theme.of(t.element(find.byType(BottomNav))).brightness;
+    await tap(t, find.text('Cài đặt'));
+    expect(now(), Brightness.light);
+    await tap(t, find.text('Tối'));
+    expect(now(), Brightness.dark);
+    final saved = await t.runAsync(state.db.settings);
+    expect(saved!['giao_dien'], 'toi');
+
+    // Máy đang tối mà chọn Sáng thì app vẫn sáng.
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    await tap(t, find.text('Sáng'));
+    expect(now(), Brightness.light);
+    await tap(t, find.text('Theo máy'));
+    expect(now(), Brightness.dark);
+  });
+
   testWidgets('đặt tên từ nhật ký, tên hiện thay cho số', (t) async {
     await pump(t);
     await t.runAsync(() async {
