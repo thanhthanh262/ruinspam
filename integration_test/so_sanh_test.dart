@@ -78,7 +78,7 @@ void main() {
     Future<void> step(String name, Future<String> Function() f) async {
       String line;
       try {
-        final detail = await f();
+        final detail = await f().timeout(const Duration(seconds: 100));
         final e = t.takeException();
         line = e == null
             ? 'OK|$name|$detail'
@@ -133,12 +133,10 @@ void main() {
       await tap(find.text('Tiếp tục'));
       await shot('02-xin-quyen');
       if (android) {
-        await t.tap(find.text('Cấp quyền'));
-        await wait(1500);
-        print('@@SHOT|03-hop-thoai-quyen');
-        await wait(3500);
+        // Hộp thoại hệ thống làm app ngừng vẽ, nên máy chủ tự đóng nó.
         print('@@ROLE');
-        await wait(8000);
+        await t.tap(find.text('Cấp quyền'));
+        await wait(14000);
         await st().resume();
         await settle();
         if (find.text('Đã cấp quyền').evaluate().isEmpty) {
