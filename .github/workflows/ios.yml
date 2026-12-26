@@ -24,7 +24,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: timeout 960 flutter test integration_test/so_sanh_test.dart -d emulator-5554 -r expanded 2>&1 | /usr/bin/python3 -I tool/so_sanh_host.py android emulator-5554
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            timeout 960 flutter test integration_test/so_sanh_test.dart -d emulator-5554 -r expanded 2>&1 | /usr/bin/python3 -I tool/so_sanh_host.py android emulator-5554
   ios:
     if: contains(github.event.head_commit.message, '[ios]')
     runs-on: macos-26

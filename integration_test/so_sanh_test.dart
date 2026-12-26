@@ -56,18 +56,17 @@ void main() {
         await settle(200);
       }
       if (f.evaluate().isEmpty) {
-        await t.scrollUntilVisible(
-          f,
-          150,
-          // Ô nhập cũng là Scrollable, nhưng cuộn ngang.
-          scrollable: find
-              .byWidgetPredicate(
-                (w) =>
-                    w is Scrollable && w.axisDirection == AxisDirection.down,
-              )
-              .last,
-          maxScrolls: 40,
-        );
+        // Ô nhập cũng là Scrollable, nhưng cuộn ngang.
+        final list = find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .last;
+        try {
+          await t.scrollUntilVisible(f, 150, scrollable: list, maxScrolls: 20);
+        } catch (_) {
+          await t.scrollUntilVisible(f, -150, scrollable: list, maxScrolls: 30);
+        }
       }
       await t.ensureVisible(f.first);
       await settle(300);
