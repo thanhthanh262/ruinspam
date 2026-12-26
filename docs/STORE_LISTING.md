@@ -14,7 +14,6 @@ Bạn chặn một số, họ gọi lại bằng số khác cùng dải. Chặn 
 • Chia sẻ một số từ app khác sang để chặn các số tương tự
 • Nhật ký cuộc gọi đã chặn và thống kê theo tuần
 • Danh sách số luôn cho phép
-• Sao lưu quy tắc ra file
 
 Riêng tư: app không xin quyền đọc danh bạ, tin nhắn hay nhật ký cuộc gọi. Quy tắc và nhật ký chỉ lưu trên máy bạn.
 

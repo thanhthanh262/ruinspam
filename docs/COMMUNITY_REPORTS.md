@@ -101,7 +101,7 @@ Ngoài báo spam, người dùng báo được một số là ngân hàng, chứ
 - **Chi tiết** (`chi_tiet`, không bắt buộc, mọi loại): chữ người dùng tự gõ, có thể chứa thông tin riêng. Chỉ chủ dự án đọc trong Firestore Console, không được đưa vào kho.
 - Không có loại công an hay cơ quan nhà nước, vì đó là vai kẻ lừa đảo hay đóng nhất.
 
-Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy và trong file sao lưu, không có đường gửi lên server.
+Tên người dùng tự đặt nằm ở bảng `callers`, chỉ trên máy, không có đường gửi lên server.
 
 **Thứ tự phát hành:** bộ chấm điểm mới phải lên `main` và `firestore.rules` mới phải được deploy trước khi app gửi được loại. Chưa deploy thì app báo lỗi khi gửi, còn tên và loại vẫn lưu trên máy.
 

@@ -1,13 +1,6 @@
-import 'dart:convert';
-import 'dart:io';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
-import '../data/backup.dart';
 import '../models/caller.dart';
 import '../models/phone.dart';
 import '../services/auth.dart';
@@ -34,35 +27,6 @@ class SettingsTab extends StatelessWidget {
 
   /// Mở tab Nhật ký.
   final VoidCallback onShowLog;
-
-  Future<void> _export() async {
-    final dir = await getTemporaryDirectory();
-    final f = File('${dir.path}/ruinspam-backup.json');
-    await f.writeAsString(state.exportBackup(), flush: true);
-    await SharePlus.instance.share(
-      ShareParams(files: [XFile(f.path, mimeType: 'application/json')]),
-    );
-  }
-
-  Future<void> _import(BuildContext context) async {
-    final l = context.l;
-    final picked = await FilePicker.pickFile();
-    final bytes = await picked?.readAsBytes();
-    if (bytes == null) return;
-    String message;
-    try {
-      message = l.backupImported(
-        await state.importBackup(utf8.decode(bytes, allowMalformed: true)),
-      );
-    } on BackupException catch (e) {
-      message = switch (e.error) {
-        BackupError.notBackup => l.backupNotBackup,
-        BackupError.newerVersion => l.backupNewer,
-        BackupError.corrupt => l.backupCorrupt,
-      };
-    }
-    if (context.mounted) context.toast(message);
-  }
 
   Future<void> _deleteAccount(BuildContext context) async {
     final l = context.l;
@@ -205,12 +169,6 @@ class SettingsTab extends StatelessWidget {
             Icons.bar_chart,
             l.stats,
             () => _push(context, StatsScreen(state: state)),
-          ),
-          link(Icons.upload_file, l.backupExport, () => run(_export)),
-          link(
-            Icons.download,
-            l.backupImport,
-            () => run(() => _import(context)),
           ),
           link(
             Icons.troubleshoot,

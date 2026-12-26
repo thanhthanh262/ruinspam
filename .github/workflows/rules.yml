@@ -1,0 +1,40 @@
+# Thử firestore.rules cùng mã đọc, ghi Firestore trên máy giả lập Firebase.
+name: Firestore rules
+on:
+  push:
+    paths:
+      - firestore.rules
+      - firebase.json
+      - lib/data/community.dart
+      - lib/models/**
+      - lib/services/**
+      - functions/**
+      - test/emulator_test.dart
+      - pubspec.*
+      - .github/workflows/rules.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rules-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER_VERSION: 3.50.3
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      # Bản 16 đòi Java 25.
+      - run: >
+          npx -y firebase-tools@15 emulators:exec --project ruinspam
+          --only auth,firestore "flutter test test/emulator_test.dart"
