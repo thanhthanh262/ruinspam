@@ -58,6 +58,7 @@ Firebase Authentication — kiểm bởi Firebase, không bởi rules:
 | `signUp`, `signInWithPassword` | ✓ | ✓ |
 | `sendOobCode` (PASSWORD_RESET, theo email) | ✓ | ✓ |
 | `sendOobCode` (VERIFY_EMAIL, theo idToken) | ✗ | ✓ |
+| `update` (đổi mật khẩu) | ✗ | ✓, app đăng nhập lại bằng mật khẩu hiện tại ngay trước đó |
 | `delete` (xoá tài khoản) | ✗ | ✓, Firebase đòi phiên vừa đăng nhập |
 
 ## Row-level security hay kiểm trong mã

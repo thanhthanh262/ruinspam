@@ -140,6 +140,24 @@ class AuthClient implements TokenSource {
     }
   }
 
+  /// Đổi mật khẩu. Hỏi lại [current] để người cầm nhờ máy không đổi được, và vì
+  /// Firebase đòi phiên vừa đăng nhập. Đổi xong thì mọi phiên cũ hết dùng được,
+  /// kể cả ở máy khác; máy này giữ phiên mới nhận về.
+  Future<void> changePassword(String current, String password) async {
+    final e = _email;
+    if (e == null) throw const AuthException(AuthError.saiThongTin);
+    if (password.length < minPassword) {
+      throw const AuthException(AuthError.matKhauYeu);
+    }
+    await signIn(e, current);
+    final m = await _call('update', {
+      'idToken': (await token())!.value,
+      'password': password,
+      'returnSecureToken': true,
+    });
+    await _keep(m['idToken'], m['refreshToken'], m['expiresIn']);
+  }
+
   /// Xoá tài khoản đăng nhập. Firebase đòi vừa đăng nhập xong mới cho xoá, nên
   /// phải gọi [signIn] ngay trước đó.
   Future<void> delete() async {

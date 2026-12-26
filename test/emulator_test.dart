@@ -54,6 +54,19 @@ void main() {
     expect((await http.get(Uri.parse(mine['oobLink']))).statusCode, 200);
   }
 
+  Future<String> resetCode(String email) async {
+    final r = await http.get(
+      Uri.parse(
+        'http://$authHost/emulator/v1/projects/$firebaseProjectId/oobCodes',
+      ),
+    );
+    final codes = (jsonDecode(r.body) as Map)['oobCodes'] as List;
+    return codes.lastWhere(
+          (c) => c['email'] == email && c['requestType'] == 'PASSWORD_RESET',
+        )['oobCode']
+        as String;
+  }
+
   /// Gọi Firestore bằng quyền chủ dự án ("owner") hoặc bằng token bất kỳ.
   Future<http.Response> commit(String token, List<Object> writes) => http.post(
     Uri.parse('$db$root:commit'),
@@ -117,6 +130,37 @@ void main() {
     await verify(email);
     return (await auth.token(refresh: true))!;
   }
+
+  final wrong = throwsA(
+    isA<AuthException>().having((e) => e.error, 'error', AuthError.saiThongTin),
+  );
+
+  test('đổi mật khẩu: mật khẩu cũ hết dùng được, phiên này còn', () async {
+    await expectLater(auth.changePassword('nham-roi', 'matkhaumoi1'), wrong);
+    final uid = (await auth.token())!.uid;
+    await auth.changePassword(password, 'matkhaumoi1');
+    expect((await auth.token(refresh: true))!.uid, uid);
+    await expectLater(newAuth().signIn(email, password), wrong);
+    await newAuth().signIn(email, 'matkhaumoi1');
+  }, skip: skip);
+
+  test('quên mật khẩu: đặt lại bằng mã trong email', () async {
+    await newAuth().sendPasswordReset(' $email ');
+    final r = await http.post(
+      Uri.parse(
+        'http://$authHost/identitytoolkit.googleapis.com/v1/'
+        'accounts:resetPassword?key=gia',
+      ),
+      body: jsonEncode({
+        'oobCode': await resetCode(email),
+        'newPassword': 'matkhaumoi2',
+      }),
+      headers: {'Content-Type': 'application/json'},
+    );
+    expect(r.statusCode, 200, reason: r.body);
+    await expectLater(newAuth().signIn(email, password), wrong);
+    await newAuth().signIn(email, 'matkhaumoi2');
+  }, skip: skip);
 
   test('chưa xác minh bị từ chối, xác minh xong thì gửi được', () async {
     final t = (await auth.token())!;

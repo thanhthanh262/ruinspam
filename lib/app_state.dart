@@ -255,6 +255,13 @@ class AppState extends ChangeNotifier {
   Future<void> signIn(String email, String password) =>
       _auth((a) => a.signIn(email, password));
 
+  /// Ném [AuthException] khi không được, giống [signIn].
+  Future<void> changePassword(String current, String password) =>
+      _auth((a) => a.changePassword(current, password));
+
+  Future<void> sendPasswordReset(String email) =>
+      _auth((a) => a.sendPasswordReset(email));
+
   Future<void> signOut() async {
     await _auth((a) => a.signOut());
     await _clearCommunity();

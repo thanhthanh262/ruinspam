@@ -158,6 +158,11 @@ class SettingsTab extends StatelessWidget {
                 ),
               ),
               link(
+                Icons.lock_outline,
+                l.changeTitle,
+                () => _push(context, ChangePasswordScreen(state: state)),
+              ),
+              link(
                 Icons.person_remove_outlined,
                 l.accountDelete,
                 () => _deleteAccount(context),
