@@ -93,6 +93,12 @@ class AppState extends ChangeNotifier {
 
   List<Rule> get rules =>
       _all.where((r) => r.nguon == Rule.manual).toList(growable: false);
+
+  /// Các số bị chặn riêng, mới nhất trước. Không tính vào [freeRules].
+  List<String> get blockedNumbers => [
+    for (final r in _all)
+      if (r.nguon == Rule.single) r.prefix,
+  ];
   bool get enabled => _settings['enabled'] != '0';
   bool get skipCallLog => _settings['skip_call_log'] == '1';
   bool get suggest => _settings['suggest'] == '1';
@@ -407,6 +413,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Chặn đúng một số. Thắng danh sách cho phép, bộ số uy tín, và không phụ
+  /// thuộc quy tắc nào khác: xoá quy tắc thì số này vẫn bị chặn.
+  Future<void> block(String number) async {
+    await db.block(number);
+    await _reload();
+  }
+
+  Future<void> unblock(String number) async {
+    await db.unblock(number);
+    await _reload();
+  }
+
   Future<void> clearLog() async {
     await db.clearLog();
     await _reload();
@@ -422,6 +440,14 @@ class AppState extends ChangeNotifier {
     _settings = {..._settings, 'rules_list': v ? '1' : '0'};
     notifyListeners();
     await db.setSetting('rules_list', v ? '1' : '0');
+  }
+
+  /// `sang`, `toi`, hoặc rỗng là theo cài đặt của máy.
+  String get appearance => _settings['giao_dien'] ?? '';
+  Future<void> setAppearance(String v) async {
+    _settings = {..._settings, 'giao_dien': v};
+    notifyListeners();
+    await db.setSetting('giao_dien', v);
   }
 
   Future<void> setEnabled(bool v) => _set('enabled', v);

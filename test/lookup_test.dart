@@ -563,7 +563,14 @@ void main() {
       await search(t, '0912345678');
       expect(find.text('Chú Ba'), findsOneWidget);
       expect(find.textContaining('Đang bị chặn theo quy tắc'), findsOneWidget);
-      expect(find.text('Chặn số này'), findsNothing);
+      // Khớp quy tắc rồi vẫn chặn riêng được.
+      await t.scrollUntilVisible(
+        find.text('Thêm quy tắc'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Chặn riêng số này'), findsOneWidget);
+      expect(find.text('Thêm quy tắc'), findsOneWidget);
       await t.runAsync(() => state.allow('0912345678'));
       await t.pumpAndSettle();
       expect(find.textContaining('danh sách cho phép'), findsOneWidget);
@@ -589,8 +596,30 @@ void main() {
       // Nút tra cứu quay lại đúng kết quả đang xem.
       await go('Tra cứu số này');
       await t.pumpAndSettle();
-      await go('Chặn số này');
+      await go('Thêm quy tắc');
       expect(find.text('0912 345 xxx'), findsOneWidget);
+    });
+
+    testWidgets('chặn riêng rồi bỏ chặn ngay tại kết quả tra cứu', (t) async {
+      await open(t);
+      await search(t, '0912345678');
+      Future<void> go(String label) async {
+        await t.scrollUntilVisible(
+          find.text(label),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.ensureVisible(find.text(label));
+        await t.pumpAndSettle();
+        await t.tap(find.text(label));
+        await settle(t);
+      }
+
+      await go('Chặn riêng số này');
+      expect(state.blockedNumbers, ['0912345678']);
+      expect(t.widget<Switch>(find.byType(Switch)).value, isTrue);
+      await go('Chặn riêng số này');
+      expect(state.blockedNumbers, isEmpty);
     });
 
     for (final brightness in Brightness.values) {

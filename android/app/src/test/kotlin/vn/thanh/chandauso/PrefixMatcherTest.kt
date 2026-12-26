@@ -82,4 +82,13 @@ class PrefixMatcherTest {
         assertFalse(RuleStore.isExact("024*", so))
         assertFalse(RuleStore.isExact(null, so))
     }
+
+    @Test
+    fun `so chan rieng thang quy tac theo dai va theo dau so`() {
+        val so = "0868123456"
+        val m = matcher("0868" to 6, "086" to any, so to 0)
+        assertEquals(so, m.match(so))
+        assertTrue(RuleStore.isExact(m.match(so), so))
+        assertEquals("0868xxxxxx", m.match("0868123457"))
+    }
 }

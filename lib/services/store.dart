@@ -16,6 +16,11 @@ class ProPlan {
   String get price => details.price;
 }
 
+/// Trả theo năm rẻ hơn 12 tháng trả lẻ bao nhiêu phần trăm. Làm tròn xuống để
+/// không nói quá; 0 nếu không rẻ hơn.
+int yearlySaving(num month, num year) =>
+    month <= 0 ? 0 : (100 - year * 100 / (month * 12)).floor().clamp(0, 100);
+
 /// Thuê bao Pro theo tháng hoặc theo năm qua Google Play hoặc App Store.
 class ProStore {
   ProStore({InAppPurchase? iap, this.queryPast = _queryPast})
@@ -38,6 +43,10 @@ class ProStore {
       ? 'https://apps.apple.com/account/subscriptions'
       : 'https://play.google.com/store/account/subscriptions'
             '?sku=$productId&package=vn.thanh.chandauso';
+
+  /// Giá niêm yết, trùng với proListMonth và proListYear trong app_vi.arb. Chỉ
+  /// dùng khi chưa hỏi được giá thật.
+  static const listMonth = 10000, listYear = 59000;
 
   final InAppPurchase _iap;
   final Future<QueryPurchaseDetailsResponse> Function() queryPast;

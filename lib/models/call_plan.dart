@@ -40,7 +40,7 @@ class CallPlan {
   /// nửa vời, để app nói đúng quy tắc nào có tác dụng.
   final Map<String, RuleGap> gaps;
 
-  /// [allowed] là các số không bao giờ chặn.
+  /// [allowed] là các số không bao giờ chặn, trừ số người dùng chặn riêng.
   factory CallPlan.of(
     Iterable<Rule> rules,
     Iterable<String> allowed, {
@@ -70,8 +70,13 @@ class CallPlan {
         all = next;
       }
     }
-    final skip = {for (final n in allowed) ?internationalNumber(n)}.toList()
-      ..sort();
+    final skip =
+        ({for (final n in allowed) ?internationalNumber(n)}..removeAll([
+              for (final r in rules)
+                if (r.nguon == Rule.single) internationalNumber(r.prefix),
+            ]))
+            .toList()
+          ..sort();
     return CallPlan(_split(_without(all, skip), capacity), gaps);
   }
 }

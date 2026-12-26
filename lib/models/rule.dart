@@ -17,6 +17,9 @@ class Rule {
   static const anyLength = -1;
   static const manual = 'thu_cong';
 
+  /// Người dùng chặn riêng một số: [prefix] là cả số, [soChuSoX] bằng 0.
+  static const single = 'so_rieng';
+
   final int? id;
   final String prefix;
   final int soChuSoX;
@@ -24,7 +27,7 @@ class Rule {
   final bool chanSMS;
   final bool batTat;
 
-  /// [manual] hoặc `preset:<id bộ>`.
+  /// [manual], [single] hoặc `preset:<id bộ>`.
   final String nguon;
   final DateTime ngayTao;
 

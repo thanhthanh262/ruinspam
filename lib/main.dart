@@ -77,6 +77,10 @@ class RuinSpamApp extends StatefulWidget {
 }
 
 class _RuinSpamAppState extends State<RuinSpamApp> {
+  // Dựng một lần: MaterialApp dựng lại mỗi khi trạng thái đổi.
+  static final _light = appTheme(Brightness.light);
+  static final _dark = appTheme(Brightness.dark);
+
   late String? _url = widget.initialUrl;
   AppState get state => widget.state;
 
@@ -89,24 +93,29 @@ class _RuinSpamAppState extends State<RuinSpamApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
-      theme: appTheme(Brightness.light),
-      darkTheme: appTheme(Brightness.dark),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: _url != null
-          ? UrlWarningScreen(url: _url!, native: state.native, onDone: _done)
-          : ListenableBuilder(
-              listenable: state,
-              builder: (_, _) => state.onboarded
-                  ? HomeScreen(state: state, store: widget.store)
-                  : OnboardingScreen(state: state, store: widget.store),
-            ),
+    return ListenableBuilder(
+      listenable: state,
+      builder: (_, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
+        theme: _light,
+        darkTheme: _dark,
+        themeMode: switch (state.appearance) {
+          'sang' => ThemeMode.light,
+          'toi' => ThemeMode.dark,
+          _ => ThemeMode.system,
+        },
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: _url != null
+            ? UrlWarningScreen(url: _url!, native: state.native, onDone: _done)
+            : state.onboarded
+            ? HomeScreen(state: state, store: widget.store)
+            : OnboardingScreen(state: state, store: widget.store),
+      ),
     );
   }
 }

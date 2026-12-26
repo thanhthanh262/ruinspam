@@ -201,6 +201,19 @@ class _LookupTabState extends State<LookupTab> {
     );
   }
 
+  Future<void> _setBlocked(String so, bool on) async {
+    final l = context.l;
+    final ok = await guarded(
+      context,
+      state,
+      widget.store,
+      () => on ? state.block(so) : state.unblock(so),
+    );
+    if (!ok || !mounted) return;
+    final number = formatPhone(so);
+    context.toast(on ? l.blockedOne(number) : l.unblockedOne(number));
+  }
+
   /// Lúc chưa tra số nào.
   List<Widget> _help(BuildContext context) {
     final l = context.l;
@@ -233,6 +246,7 @@ class _LookupTabState extends State<LookupTab> {
     final mine = state.callerOf(so);
     final rule = state.ruleFor(so);
     final allowed = state.whitelist.contains(so);
+    final blocked = state.blockedNumbers.contains(so);
     final carrier = carrierOf(so);
     final tt = r.trangTrang.find(so);
     final known =
@@ -272,7 +286,8 @@ class _LookupTabState extends State<LookupTab> {
           leading: const IconBadge(Icons.check_circle_outline),
           title: Text(l.lookupTrusted),
         )
-      else if (rule != null)
+      // Đang chặn riêng thì công tắc ở dưới đã nói.
+      else if (rule != null && !blocked)
         ListTile(
           leading: const IconBadge(Icons.block),
           title: Text(l.lookupRule(formatPhone(rule.pattern))),
@@ -357,19 +372,25 @@ class _LookupTabState extends State<LookupTab> {
         const SizedBox(height: 12),
       ],
       if (other.isNotEmpty) ...[SectionTitle(l.lookupOther), TileGroup(other)],
-      const SizedBox(height: 24),
-      // Số chưa bị chặn thì chặn là việc chính, còn lại là đặt tên.
-      if (rule == null && !allowed) ...[
-        FilledButton.icon(
-          onPressed: () =>
-              openRuleEditor(context, state, widget.store, number: so),
-          icon: const Icon(Icons.block),
-          label: Text(l.lookupBlock),
+      SectionTitle(l.lookupBlock),
+      TileGroup([
+        SwitchListTile(
+          secondary: const IconBadge(Icons.block),
+          title: Text(l.blockOne),
+          subtitle: Text(l.blockOneBody),
+          value: blocked,
+          onChanged: (v) => _setBlocked(so, v),
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(onPressed: report, child: Text(reportLabel)),
-      ] else
-        FilledButton(onPressed: report, child: Text(reportLabel)),
+        ListTile(
+          leading: const IconBadge(Icons.playlist_add),
+          title: Text(l.blockRange),
+          subtitle: Text(l.blockRangeBody),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => openRuleEditor(context, state, widget.store, number: so),
+        ),
+      ]),
+      const SizedBox(height: 24),
+      FilledButton(onPressed: report, child: Text(reportLabel)),
       if (state.communityOn && (r.spam != null || tt != null)) ...[
         const SizedBox(height: 12),
         TextButton(

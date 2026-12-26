@@ -86,6 +86,20 @@ void main() {
     ]);
   });
 
+  test('Số chặn riêng thắng danh sách được phép', () {
+    final one = Rule(
+      prefix: '02439449626',
+      soChuSoX: 0,
+      nguon: Rule.single,
+      ngayTao: DateTime(2026),
+    );
+    final plan = CallPlan.of([one], const ['02439449626']);
+    expect(plan.blocks, [
+      [(842439449626, 842439449626)],
+    ]);
+    expect(plan.gaps, isEmpty);
+  });
+
   test('Không có quy tắc thì không cần extension nào', () {
     expect(CallPlan.of(const [], const ['0911111111']).blocks, isEmpty);
   });

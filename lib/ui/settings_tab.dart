@@ -66,6 +66,8 @@ class SettingsTab extends StatelessWidget {
         Headline(l.tabSettings, l.headSettingsHint),
         const SizedBox(height: 20),
         _ProCard(state, onTap: () => openPaywall(context, state, store)),
+        SectionTitle(l.appearance),
+        _Appearance(state),
         SectionTitle(l.settingsCalls),
         TileGroup([
           if (state.directory case final d?)
@@ -104,6 +106,11 @@ class SettingsTab extends StatelessWidget {
               context,
               WhitelistScreen(state: state, onShowLog: onShowLog),
             ),
+          ),
+          link(
+            Icons.block,
+            l.blockedNumbers,
+            () => _push(context, BlockedScreen(state: state)),
           ),
           if (state.hasCallLog)
             ListTile(
@@ -387,6 +394,109 @@ class WhitelistScreen extends StatelessWidget {
                           tooltip: l.delete,
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () => state.disallow(n),
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Chọn giao diện sáng, tối hoặc theo cài đặt của máy.
+class _Appearance extends StatelessWidget {
+  const _Appearance(this.state);
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final x = context.colors;
+    final t = Theme.of(context);
+    Widget option(String value, IconData icon, String label) {
+      final on = state.appearance == value;
+      final color = on ? x.onBadge : t.colorScheme.onSurfaceVariant;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          inMutuallyExclusiveGroup: true,
+          child: Material(
+            color: on ? x.badge : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => state.setAppearance(value),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 4,
+                ),
+                child: Column(
+                  spacing: 6,
+                  children: [
+                    Icon(icon, size: 22, color: color),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: t.textTheme.labelLarge!.copyWith(color: color),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            option('', Icons.brightness_auto_outlined, l.appearanceSystem),
+            option('sang', Icons.light_mode_outlined, l.appearanceLight),
+            option('toi', Icons.dark_mode_outlined, l.appearanceDark),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class BlockedScreen extends StatelessWidget {
+  const BlockedScreen({super.key, required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return AppPage(
+      title: l.blockedNumbers,
+      body: ListenableBuilder(
+        listenable: state,
+        builder: (_, _) => state.blockedNumbers.isEmpty
+            ? EmptyState(
+                icon: 'mobile',
+                title: l.whitelistEmptyTitle,
+                body: l.blockedNumbersEmpty,
+              )
+            : ListView(
+                padding: pagePadding(context),
+                children: [
+                  TileGroup([
+                    for (final n in state.blockedNumbers)
+                      ListTile(
+                        leading: const IconBadge(Icons.block),
+                        title: Text(formatPhone(n)),
+                        trailing: IconButton(
+                          tooltip: l.unblockOne,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => state.unblock(n),
                         ),
                       ),
                   ]),
