@@ -47,7 +47,13 @@ void main() {
         await t.scrollUntilVisible(
           f,
           150,
-          scrollable: find.byType(Scrollable).last,
+          // Ô nhập cũng là Scrollable, nhưng cuộn ngang.
+          scrollable: find
+              .byWidgetPredicate(
+                (w) =>
+                    w is Scrollable && w.axisDirection == AxisDirection.down,
+              )
+              .last,
           maxScrolls: 40,
         );
       }
@@ -61,7 +67,10 @@ void main() {
         find.descendant(of: find.byType(BottomNav), matching: find.text(s));
     Future<void> back() => tap(find.byIcon(Icons.arrow_back).last);
     Future<void> type(String s, {int field = 0}) async {
-      await t.enterText(find.byType(TextField).at(field), s);
+      final f = find.byType(TextField).at(field);
+      await t.tap(f);
+      await settle(500);
+      await t.enterText(f, s);
       await settle(500);
     }
 
@@ -296,7 +305,7 @@ void main() {
     await step('Xoá rồi hoàn tác', () async {
       await tap(find.byType(Switch).first);
       final n = st().rules.length;
-      await tap(find.textContaining('1900').last);
+      await tap(find.textContaining('1900').first);
       await tap(find.text('Xoá quy tắc'));
       final gone = st().rules.length;
       await tap(find.text('Hoàn tác'), keep: true);
@@ -369,6 +378,10 @@ void main() {
 
     if (android) {
       await step('Chia sẻ số từ app khác', () async {
+        // Bản miễn phí có 3 quy tắc, còn chỗ thì mới mở màn thêm.
+        await st().deleteRule(
+          st().rules.firstWhere((r) => r.prefix == '1900'),
+        );
         print('@@SHARE|0868777888');
         await wait(6000);
         await settle();
