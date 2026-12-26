@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../services/native.dart';
 import '../services/store.dart';
+import 'call_setup.dart';
 import 'common.dart';
 import 'rule_edit.dart';
 import 'theme.dart';
@@ -32,10 +33,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final s = widget.state;
     final t = Theme.of(context);
     void next() => setState(() => _page++);
+    final ios = !s.hasCallLog;
     final held = s.role == RoleStatus.held;
     final (icon, title, hint, body) = [
-      ('mobile', l.onbTitle1, l.onbHint1, l.onbBody1),
-      ('shield', l.onbTitle2, l.onbHint2, l.onbBody2),
+      ('mobile', l.onbTitle1, l.onbHint1, ios ? l.iosOnbBody1 : l.onbBody1),
+      ('shield', l.onbTitle2, l.onbHint2, ios ? l.iosOnbBody2 : l.onbBody2),
       ('plus', l.onbTitle3, l.onbHint3, l.onbBody3),
     ][_page];
     return PopScope(
@@ -92,11 +94,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     FilledButton(
                       onPressed: switch (_page) {
                         0 => next,
-                        1 => held ? next : s.requestRole,
+                        1 => held ? next : () => grantBlocking(context, s),
                         _ => _addRule,
                       },
                       child: Text(switch (_page) {
-                        1 when !held => l.roleGrant,
+                        1 when !held => ios ? l.iosSetupOpen : l.roleGrant,
                         2 => l.ruleAdd,
                         _ => l.next,
                       }),

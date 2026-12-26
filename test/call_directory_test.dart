@@ -56,6 +56,11 @@ void main() {
     await s.init();
   });
 
+  tearDown(() async {
+    await directory.settled();
+    await s.db.db.close();
+  });
+
   test('Quy tắc và tên được nạp vào iPhone', () async {
     await s.saveRule(rule('0868'));
     await s.allow('0868000000');

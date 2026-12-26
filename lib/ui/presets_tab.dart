@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../models/call_plan.dart';
 import '../services/store.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -39,6 +40,13 @@ class _PresetsTabState extends State<PresetsTab> {
     final l = context.l;
     final s = widget.state;
     final trusted = s.presets.trusted;
+    // iPhone không chặn được cả đầu số quốc tế, nên không mời bật bộ như vậy.
+    final sets = s.hasCallLog
+        ? s.presets.sets
+        : [
+            for (final p in s.presets.sets)
+              if (CallPlan.of(p.rules, const []).blocks.isNotEmpty) p,
+          ];
     return ListView(
       padding: pagePadding(context),
       children: [
@@ -63,8 +71,8 @@ class _PresetsTabState extends State<PresetsTab> {
             onChanged: s.setTrusted,
           ),
         ],
-        SectionTitle(l.presetsBlock),
-        for (final (i, p) in s.presets.sets.indexed)
+        if (sets.isNotEmpty) SectionTitle(l.presetsBlock),
+        for (final (i, p) in sets.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: _PresetCard(

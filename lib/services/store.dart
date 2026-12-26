@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
 enum ProPeriod { month, year }
 
-/// Một gói Pro đang bán, kèm giá Google Play trả về cho nước của người dùng.
+/// Một gói Pro đang bán, kèm giá cửa hàng trả về cho nước của người dùng.
 class ProPlan {
   const ProPlan(this.period, this.details);
   final ProPeriod period;
@@ -13,7 +16,7 @@ class ProPlan {
   String get price => details.price;
 }
 
-/// Thuê bao Pro theo tháng hoặc theo năm qua Google Play.
+/// Thuê bao Pro theo tháng hoặc theo năm qua Google Play hoặc App Store.
 class ProStore {
   ProStore({InAppPurchase? iap, this.queryPast = _queryPast})
     : _iap = iap ?? InAppPurchase.instance;
@@ -23,10 +26,18 @@ class ProStore {
   /// lỡ trả tiền cho cả hai.
   static const productId = 'pro';
 
-  /// Trang quản lý và huỷ thuê bao của Google Play.
-  static const manageUrl =
-      'https://play.google.com/store/account/subscriptions'
-      '?sku=$productId&package=vn.thanh.chandauso';
+  /// App Store không có base plan: hai gói là hai thuê bao trong cùng một nhóm,
+  /// và Apple chỉ cho mỗi người giữ một thuê bao trong nhóm.
+  static const appleIds = {'pro_thang', 'pro_nam'};
+
+  static bool get _apple => defaultTargetPlatform == TargetPlatform.iOS;
+  static Set<String> get _ids => _apple ? appleIds : const {productId};
+
+  /// Trang quản lý và huỷ thuê bao của cửa hàng.
+  static String get manageUrl => _apple
+      ? 'https://apps.apple.com/account/subscriptions'
+      : 'https://play.google.com/store/account/subscriptions'
+            '?sku=$productId&package=vn.thanh.chandauso';
 
   final InAppPurchase _iap;
   final Future<QueryPurchaseDetailsResponse> Function() queryPast;
@@ -51,12 +62,16 @@ class ProStore {
     }, onError: (_) => onError());
   }
 
-  /// Thuê bao còn hiệu lực không, theo Google Play. Play chỉ trả về thuê bao
+  /// Thuê bao còn hiệu lực không, theo cửa hàng. Cửa hàng chỉ trả về thuê bao
   /// còn hạn, nên hết hạn hay hoàn tiền đều thành false. null nếu không hỏi
-  /// được Play.
+  /// được.
   Future<bool?> active() async {
     try {
       if (!await _iap.isAvailable()) return null;
+      if (_apple) {
+        final owned = await SK2Transaction.currentEntitlements();
+        return owned.any((t) => _ids.contains(t.productId));
+      }
       final r = await queryPast();
       if (r.error != null) return null;
       for (final p in r.pastPurchases) {
@@ -69,7 +84,7 @@ class ProStore {
   }
 
   static bool _paid(PurchaseDetails p) =>
-      p.productID == productId &&
+      _ids.contains(p.productID) &&
       (p.status == PurchaseStatus.purchased ||
           p.status == PurchaseStatus.restored);
 
@@ -81,7 +96,7 @@ class ProStore {
   /// Gói tháng rồi gói năm. Rỗng nếu cửa hàng không sẵn sàng hoặc chưa có gói.
   Future<List<ProPlan>> plans() async {
     if (!await _iap.isAvailable()) return const [];
-    final r = await _iap.queryProductDetails({productId});
+    final r = await _iap.queryProductDetails(_ids);
     return [for (final p in r.productDetails) ?_plan(p)]
       ..sort((a, b) => a.period.index.compareTo(b.period.index));
   }
@@ -89,6 +104,14 @@ class ProStore {
   /// Nhận gói theo chu kỳ trả tiền chứ không theo tên base plan. Bỏ qua ưu đãi
   /// (offerId): giao diện chưa ghi điều kiện của giá khuyến mãi hay dùng thử.
   static ProPlan? _plan(ProductDetails p) {
+    if (p is AppStoreProduct2Details) {
+      final period = p.sk2Product.subscription?.subscriptionPeriod;
+      return switch ((period?.value, period?.unit)) {
+        (1, SK2SubscriptionPeriodUnit.month) => ProPlan(ProPeriod.month, p),
+        (1, SK2SubscriptionPeriodUnit.year) => ProPlan(ProPeriod.year, p),
+        _ => null,
+      };
+    }
     if (p is! GooglePlayProductDetails) return null;
     final i = p.subscriptionIndex;
     if (i == null) return null;
@@ -101,7 +124,7 @@ class ProStore {
     };
   }
 
-  /// Trên Android, thư viện dùng chung hàm này cho cả thuê bao.
+  /// Trên cả hai hệ điều hành, thư viện dùng chung hàm này cho cả thuê bao.
   Future<void> buy(ProPlan p) => _iap.buyNonConsumable(
     purchaseParam: PurchaseParam(productDetails: p.details),
   );

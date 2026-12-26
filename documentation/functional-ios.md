@@ -3,6 +3,10 @@
 Yêu cầu nghiệp vụ: [brd.md](brd.md). Bản Android: [functional-android.md](functional-android.md).
 Thẩm định kỹ thuật gốc: `docs/IOS.md`.
 
+> **Cập nhật 26/12/2026:** bản iOS đầu tiên đã dựng, xem `docs/IOS.md`. Nhận định "đúng một tới
+> hai quy tắc" bên dưới không còn đúng: dùng nhiều extension cùng lúc thì chứa được khoảng 12 triệu
+> số, nên chặn theo đầu số vẫn có trong bản đầu.
+
 ## iOS không phải bản chuyển nguyên trạng của Android
 
 Đây là kết luận phải nắm trước mọi thứ khác: **tính năng lõi hiện nay là thứ iOS làm dở

@@ -326,9 +326,18 @@ ThemeData appTheme(Brightness b) {
 /// Trang của app. Trang con có thanh tiêu đề với nút quay lại; trang gốc không
 /// có [title], nội dung tự mở đầu bằng [Headline].
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, this.title, required this.body, this.bottomBar});
+  const AppPage({
+    super.key,
+    this.title,
+    this.action,
+    required this.body,
+    this.bottomBar,
+  });
 
   final String? title;
+
+  /// Nút ở góc phải thanh tiêu đề.
+  final Widget? action;
   final Widget body;
   final Widget? bottomBar;
 
@@ -344,6 +353,7 @@ class AppPage extends StatelessWidget {
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
+                actions: [?action, const SizedBox(width: 8)],
                 toolbarHeight: 64,
                 centerTitle: false,
                 titleSpacing: 4,

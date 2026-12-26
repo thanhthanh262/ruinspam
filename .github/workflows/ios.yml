@@ -1,12 +1,11 @@
 # Build và test phần iOS. Chưa ký, chưa gửi cho người thử: xem docs/IOS.md.
+# Máy macOS đắt hơn Linux nhiều khi repo ở chế độ riêng tư, nên chỉ tự chạy khi
+# mã iOS đổi. Đổi lib/ mà cần thử trên iOS thì bấm chạy tay.
 name: iOS
 on:
   push:
     paths:
       - 'ios/**'
-      - 'lib/**'
-      - 'assets/**'
-      - 'pubspec.*'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
 permissions:

@@ -262,7 +262,9 @@ class _ReportScreenState extends State<ReportScreen> {
           ? l.reportSavedNoName
           : r.canNotify
           ? l.reportSavedLocal
-          : l.reportSavedNoNotif,
+          : widget.state.hasCallLog
+          ? l.reportSavedNoNotif
+          : l.iosReportSavedOff,
     );
     Navigator.pop(context);
   }

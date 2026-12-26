@@ -341,6 +341,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Vì sao iPhone không chặn được [r] nếu lưu, null nếu được hoặc là Android.
+  RuleGap? gapFor(Rule r) {
+    if (directory == null || !r.batTat) return null;
+    return CallPlan.of([
+      ..._all.where((e) => e.batTat && e.chanGoi && e.id != r.id),
+      r,
+    ], const []).gaps[r.pattern];
+  }
+
   Future<void> _syncDirectory() async {
     final d = directory;
     if (d == null) return;

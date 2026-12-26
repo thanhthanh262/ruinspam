@@ -48,38 +48,40 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                     : l.diagnosticsHit(formatPhone(hit.pattern)),
               ),
             ),
-          SectionTitle(l.diagnosticsSeen),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              l.diagnosticsHelp,
-              style: Theme.of(context).textTheme.bodySmall,
+          if (widget.state.hasCallLog) ...[
+            SectionTitle(l.diagnosticsSeen),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                l.diagnosticsHelp,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
-          ),
-          FutureBuilder(
-            future: _seen,
-            builder: (_, s) => Column(
-              children: [
-                for (final e in s.data ?? const <SeenEntry>[])
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      e.number == null
-                          ? l.seenNoNumber
-                          : formatPhone(e.number!),
+            FutureBuilder(
+              future: _seen,
+              builder: (_, s) => Column(
+                children: [
+                  for (final e in s.data ?? const <SeenEntry>[])
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        e.number == null
+                            ? l.seenNoNumber
+                            : formatPhone(e.number!),
+                      ),
+                      subtitle: Text(
+                        '${time.format(e.time)} · ${switch (e.pattern) {
+                          null => l.seenMiss,
+                          'off' => l.seenOff,
+                          'allow' => l.seenAllowed,
+                          final String p => formatPhone(p),
+                        }}',
+                      ),
                     ),
-                    subtitle: Text(
-                      '${time.format(e.time)} · ${switch (e.pattern) {
-                        null => l.seenMiss,
-                        'off' => l.seenOff,
-                        'allow' => l.seenAllowed,
-                        final String p => formatPhone(p),
-                      }}',
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

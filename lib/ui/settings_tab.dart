@@ -6,6 +6,7 @@ import '../models/phone.dart';
 import '../services/auth.dart';
 import '../services/store.dart';
 import 'account_screen.dart';
+import 'call_setup.dart';
 import 'common.dart';
 import 'diagnostics.dart';
 import 'legal.dart';
@@ -67,23 +68,35 @@ class SettingsTab extends StatelessWidget {
         _ProCard(state, onTap: () => openPaywall(context, state, store)),
         SectionTitle(l.settingsCalls),
         TileGroup([
-          SwitchListTile(
-            secondary: const IconBadge(Icons.notifications_none),
-            title: Text(l.suggestTitle),
-            subtitle: Text(l.suggestBody),
-            value: state.suggest,
-            onChanged: (v) => run(() async {
-              final ok = await state.setSuggest(v);
-              if (!ok && context.mounted) context.toast(l.notifDenied);
-            }),
-          ),
-          SwitchListTile(
-            secondary: const IconBadge(Icons.visibility_off_outlined),
-            title: Text(l.skipLogTitle),
-            subtitle: Text(l.skipLogBody),
-            value: state.skipCallLog,
-            onChanged: (v) => run(() => state.setSkipCallLog(v)),
-          ),
+          if (state.directory case final d?)
+            ListTile(
+              leading: const IconBadge(Icons.phone_iphone),
+              title: Text(l.iosSetupTitle),
+              subtitle: Text(
+                d.canBlock && d.canName ? l.overlayOn : l.iosSetupMissing,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => grantBlocking(context, state),
+            ),
+          if (state.hasCallLog) ...[
+            SwitchListTile(
+              secondary: const IconBadge(Icons.notifications_none),
+              title: Text(l.suggestTitle),
+              subtitle: Text(l.suggestBody),
+              value: state.suggest,
+              onChanged: (v) => run(() async {
+                final ok = await state.setSuggest(v);
+                if (!ok && context.mounted) context.toast(l.notifDenied);
+              }),
+            ),
+            SwitchListTile(
+              secondary: const IconBadge(Icons.visibility_off_outlined),
+              title: Text(l.skipLogTitle),
+              subtitle: Text(l.skipLogBody),
+              value: state.skipCallLog,
+              onChanged: (v) => run(() => state.setSkipCallLog(v)),
+            ),
+          ],
           link(
             Icons.check_circle_outline,
             l.whitelist,
@@ -92,13 +105,14 @@ class SettingsTab extends StatelessWidget {
               WhitelistScreen(state: state, onShowLog: onShowLog),
             ),
           ),
-          ListTile(
-            leading: const IconBadge(Icons.picture_in_picture_alt_outlined),
-            title: Text(l.overlayTitle),
-            subtitle: Text(state.overlay ? l.overlayOn : l.overlayOff),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => run(state.native.openOverlaySettings),
-          ),
+          if (state.hasCallLog)
+            ListTile(
+              leading: const IconBadge(Icons.picture_in_picture_alt_outlined),
+              title: Text(l.overlayTitle),
+              subtitle: Text(state.overlay ? l.overlayOn : l.overlayOff),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => run(state.native.openOverlaySettings),
+            ),
           link(
             Icons.badge_outlined,
             l.callers,
@@ -165,11 +179,12 @@ class SettingsTab extends StatelessWidget {
         ]),
         SectionTitle(l.settingsData),
         TileGroup([
-          link(
-            Icons.bar_chart,
-            l.stats,
-            () => _push(context, StatsScreen(state: state)),
-          ),
+          if (state.hasCallLog)
+            link(
+              Icons.bar_chart,
+              l.stats,
+              () => _push(context, StatsScreen(state: state)),
+            ),
           link(
             Icons.troubleshoot,
             l.diagnostics,
@@ -254,14 +269,21 @@ class CallersScreen extends StatelessWidget {
     final l = context.l;
     return AppPage(
       title: l.callers,
+      action: state.hasCallLog
+          ? null
+          : IconButton(
+              tooltip: l.iosAddNumber,
+              icon: const Icon(Icons.add),
+              onPressed: () => openReport(context, state, store: store),
+            ),
       body: ListenableBuilder(
         listenable: state,
         builder: (_, _) => state.callers.isEmpty
             ? EmptyState(
                 icon: 'desk',
                 title: l.callersEmptyTitle,
-                body: l.callersEmpty,
-                action: _OpenLog(onShowLog),
+                body: state.hasCallLog ? l.callersEmpty : l.iosCallersEmpty,
+                action: state.hasCallLog ? _OpenLog(onShowLog) : null,
               )
             : ListView(
                 padding: pagePadding(context),
@@ -301,19 +323,57 @@ class WhitelistScreen extends StatelessWidget {
   final AppState state;
   final VoidCallback onShowLog;
 
+  /// iPhone không có Nhật ký để chọn số, nên phải nhập tay.
+  Future<void> _add(BuildContext context) async {
+    final l = context.l;
+    var text = '';
+    final number = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.iosAddNumber),
+        content: TextField(
+          autofocus: true,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(labelText: l.reportNumber),
+          onChanged: (v) => text = v,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(c, normalizePhone(text)),
+            child: Text(l.save),
+          ),
+        ],
+      ),
+    );
+    if (number == null) return;
+    if (number.length < 3) {
+      if (context.mounted) context.toast(l.reportBadNumber);
+      return;
+    }
+    await state.allow(number);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     return AppPage(
       title: l.whitelist,
+      action: state.hasCallLog
+          ? null
+          : IconButton(
+              tooltip: l.iosAddNumber,
+              icon: const Icon(Icons.add),
+              onPressed: () => _add(context),
+            ),
       body: ListenableBuilder(
         listenable: state,
         builder: (_, _) => state.whitelist.isEmpty
             ? EmptyState(
                 icon: 'headset',
                 title: l.whitelistEmptyTitle,
-                body: l.whitelistEmpty,
-                action: _OpenLog(onShowLog),
+                body: state.hasCallLog ? l.whitelistEmpty : l.iosWhitelistEmpty,
+                action: state.hasCallLog ? _OpenLog(onShowLog) : null,
               )
             : ListView(
                 padding: pagePadding(context),

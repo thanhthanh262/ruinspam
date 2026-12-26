@@ -1,6 +1,63 @@
-# Kiến trúc iOS — đánh giá tính khả thi
+# Bản iOS
 
-Viết ngày 21/12/2026 để thẩm định trước khi quyết định làm iOS. Chưa cài đặt gì.
+Bản đầu tiên dùng Call Directory, không cần server và không cần Apple duyệt riêng. Mã ở `ios/`, giao diện dùng chung `lib/`. Phần thẩm định viết trước khi làm nằm ở cuối file.
+
+## Cách chạy
+
+```
+AppState ──► CallPlan (quy tắc thành dải số) ──► CallDirectory ──► file trong App Group ──► 9 extension ──► iOS
+```
+
+iOS không gọi app lúc có cuộc gọi. App liệt kê sẵn mọi số cần chặn, iOS tự tra.
+
+| Phần | File |
+| --- | --- |
+| Đổi quy tắc thành dải số, chia cho các extension | `lib/models/call_plan.dart` |
+| Nạp danh sách, theo dõi mục nào đã bật | `lib/services/call_directory.dart` |
+| Chữ hiện khi có cuộc gọi | `lib/ui/caller_names.dart` |
+| Màn hướng dẫn bật trong Cài đặt | `lib/ui/call_setup.dart` |
+| Định dạng file, dùng chung app và extension | `ios/Shared/DirectoryList.swift` |
+| Extension `chan1`..`chan8` và `ten`, cùng một mã nguồn | `ios/CallDirectory/` |
+
+- **Dung lượng:** 8 extension, mỗi cái 1,5 triệu số, tổng 12 triệu. Apple không công bố giới hạn. [Lập trình viên trên diễn đàn Apple](https://developer.apple.com/forums/thread/681793) nạp được 1,5 tới 2 triệu, [tác giả WideProtect](https://forums.macrumors.com/threads/wideprotect-spam-call-blocker.2052919/page-4) nói 2 triệu và dùng nhiều extension cùng lúc. **Chưa đo trên máy thật.** Muốn thêm chỗ thì thêm extension, nhưng người dùng phải bật từng cái.
+- **Chặn được:** `0868` (1 triệu số), `086` hoặc `0247` (10 triệu). **Không được:** `024` (100 triệu), đầu số quốc tế không rõ độ dài.
+- **Quy tắc không vừa thì bỏ cả quy tắc** và nói rõ trên màn hình, không chặn nửa vời.
+- **Số tổng đài 1800/1900** được thêm mã nước 84 như số thường. Chưa kiểm chứng iPhone nhận số gọi đến kiểu này ở dạng nào.
+
+## Khác Android
+
+| | Android | iOS |
+| --- | --- | --- |
+| Nhật ký, thống kê, gợi ý sau cuộc gọi | Có | Không: iOS không báo cho app |
+| Tên lúc đổ chuông | Cửa sổ nổi | iOS tự hiện dòng chữ, chỉ nêu tên hoặc cảnh báo |
+| Số trong danh bạ | Không bị chặn | Không bị chặn |
+| Số vừa gọi đi | Vẫn chặn | [Vẫn đổ chuông, Apple xác nhận là cố ý](https://developer.apple.com/forums/thread/854681) |
+| Cấp quyền | Một hộp thoại | Bật tay từng mục trong Cài đặt. Từ iOS 26 nút Mở Cài đặt [có thể không tới đúng trang](https://developer.apple.com/forums/thread/805507) |
+| Nhận liên kết, số từ nút Chia sẻ | Có | Chưa làm (cần Share Extension) |
+
+## Pro trên App Store
+
+Hai thuê bao tự gia hạn trong cùng một nhóm: `pro_thang` (1 tháng) và `pro_nam` (1 năm). Khác Google Play, nơi hai gói là hai base plan của thuê bao `pro`. Mua Pro ở một bên không dùng được ở bên kia vì app không có server đối chiếu.
+
+## Đưa lên iPhone
+
+Cần tài khoản Apple Developer (99 USD mỗi năm). Trên trang của Apple phải đăng ký:
+
+1. App Group `group.vn.thanh.ruinspam`.
+2. App ID `vn.thanh.ruinspam` và 9 App ID con: `.chan1` tới `.chan8`, `.ten`. Bật App Groups cho cả 10.
+3. App trong App Store Connect, rồi khoá API để GitHub Actions ký và gửi lên TestFlight.
+
+`.github/workflows/ios.yml` hiện chỉ build và test, chưa ký. Nó chỉ tự chạy khi `ios/` đổi vì máy macOS đắt; đổi `lib/` mà cần thử thì bấm chạy tay.
+
+## Phải thử trên máy thật
+
+- Chặn một số thật, và một số trong danh sách cho phép vẫn đổ chuông.
+- Quy tắc 1 triệu và 10 triệu số: nạp mất bao lâu, có bị iOS từ chối không.
+- Tên tự đặt hiện lúc đổ chuông. Số 1900 gọi tới.
+
+# Thẩm định trước khi làm (21/12/2026)
+
+Giữ lại vì phần Live Caller ID Lookup vẫn là hướng cho sau này.
 
 ## Kết luận ngắn
 

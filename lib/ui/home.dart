@@ -106,24 +106,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await openUrlWarning(context, _s.native, url);
   }
 
+  void _showLog() => setState(() => _tab = 3);
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     return AppPage(
       body: switch (_tab) {
-        0 => RulesTab(
-          state: _s,
-          store: widget.store,
-          onShowLog: () => setState(() => _tab = 3),
-        ),
+        0 => RulesTab(state: _s, store: widget.store, onShowLog: _showLog),
         1 => LookupTab(state: _s, store: widget.store),
         2 => PresetsTab(state: _s, store: widget.store),
-        3 => LogTab(state: _s, store: widget.store),
-        _ => SettingsTab(
-          state: _s,
-          store: widget.store,
-          onShowLog: () => setState(() => _tab = 3),
-        ),
+        3 when _s.hasCallLog => LogTab(state: _s, store: widget.store),
+        _ => SettingsTab(state: _s, store: widget.store, onShowLog: _showLog),
       },
       bottomBar: BottomNav(
         selected: _tab,
@@ -132,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           (Icons.shield_outlined, l.tabRules),
           (Icons.search, l.tabLookup),
           (Icons.playlist_add_check, l.tabPresets),
-          (Icons.history, l.tabLog),
+          if (_s.hasCallLog) (Icons.history, l.tabLog),
           (Icons.settings_outlined, l.tabSettings),
         ],
       ),

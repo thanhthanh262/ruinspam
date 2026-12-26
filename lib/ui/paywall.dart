@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../services/store.dart';
 import 'common.dart';
+import 'legal.dart';
 import 'theme.dart';
 
 Future<void> openPaywall(
@@ -42,9 +43,12 @@ class _PaywallSheetState extends State<PaywallSheet> {
     final active = await store.active();
     await widget.state.syncPro(active);
     if (!mounted || active == true) return;
-    context.toast(
-      active == null ? context.l.proUnavailable : context.l.proNone,
-    );
+    context.toast(switch ((active, widget.state.hasCallLog)) {
+      (null, true) => context.l.proUnavailable,
+      (null, false) => context.l.iosProUnavailable,
+      (_, true) => context.l.proNone,
+      (_, false) => context.l.iosProNone,
+    });
   }
 
   @override
@@ -52,6 +56,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
     final l = context.l;
     final small = Theme.of(context).textTheme.bodySmall;
     final store = widget.store;
+    final ios = !widget.state.hasCallLog;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -106,7 +111,27 @@ class _PaywallSheetState extends State<PaywallSheet> {
                               ),
                             },
                           ),
-                        Text(l.proRenews, style: small),
+                        Text(ios ? l.iosProRenews : l.proRenews, style: small),
+                        // App Store bắt buộc có hai liên kết này cạnh giá.
+                        if (ios)
+                          ButtonPair(
+                            secondary: TextButton(
+                              onPressed: () => openLegal(
+                                context,
+                                widget.state.native,
+                                'terms.html',
+                              ),
+                              child: Text(l.terms),
+                            ),
+                            primary: TextButton(
+                              onPressed: () => openLegal(
+                                context,
+                                widget.state.native,
+                                'privacy.html',
+                              ),
+                              child: Text(l.privacy),
+                            ),
+                          ),
                         const SizedBox(height: 4),
                         TextButton(
                           onPressed: () => _run(() => _restore(store)),
@@ -149,7 +174,11 @@ class _PaywallSheetState extends State<PaywallSheet> {
           primary: plan(l.proYear, l.proListYear),
         ),
         const SizedBox(height: 14),
-        Text(l.proUnavailable, style: t.bodySmall, textAlign: TextAlign.center),
+        Text(
+          widget.state.hasCallLog ? l.proUnavailable : l.iosProUnavailable,
+          style: t.bodySmall,
+          textAlign: TextAlign.center,
+        ),
       ],
     );
   }

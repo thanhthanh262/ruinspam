@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/call_directory.dart';
 import '../services/native.dart';
 import '../services/url_check.dart';
 import 'common.dart';
@@ -253,7 +254,7 @@ class _UrlCheckScreenState extends State<UrlCheckScreen> {
             ),
           ),
           SectionTitle(l.urlHowTitle),
-          Text(l.urlHowBody),
+          Text(widget.native is IosNative ? l.iosUrlHowBody : l.urlHowBody),
           const SizedBox(height: 16),
           Text(l.urlOfflineNote, style: Theme.of(context).textTheme.bodySmall),
         ],

@@ -7,6 +7,7 @@ import '../models/phone.dart';
 import '../models/rule.dart';
 import '../services/native.dart';
 import '../services/store.dart';
+import 'call_setup.dart';
 import 'common.dart';
 import 'log_tab.dart';
 import 'report_screen.dart';
@@ -155,7 +156,10 @@ class _Header extends StatelessWidget {
     final (strong, light) = !state.enabled
         ? (l.blockingOff, l.blockingOffHint)
         : switch (state.role) {
-            RoleStatus.held => (l.blockingOn, l.weekBlocked(total)),
+            RoleStatus.held => (
+              l.blockingOn,
+              state.hasCallLog ? l.weekBlocked(total) : l.iosBlockingHint,
+            ),
             RoleStatus.missing => (l.blockingNoRole, l.blockingNoRoleHint),
             RoleStatus.unavailable => (l.blockingNoRole, l.blockingUnsupported),
           };
@@ -273,11 +277,19 @@ class RoleBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 10,
               children: [
-                Text(missing ? l.roleMissing : l.roleUnavailable),
+                Text(
+                  !missing
+                      ? l.roleUnavailable
+                      : state.hasCallLog
+                      ? l.roleMissing
+                      : l.iosRoleMissing,
+                ),
                 if (missing)
                   FilledButton(
-                    onPressed: state.requestRole,
-                    child: Text(l.roleGrant),
+                    onPressed: () => grantBlocking(context, state),
+                    child: Text(
+                      state.hasCallLog ? l.roleGrant : l.iosSetupOpen,
+                    ),
                   ),
               ],
             ),
@@ -287,6 +299,23 @@ class RoleBanner extends StatelessWidget {
     );
   }
 }
+
+/// Dòng phụ của một quy tắc. iPhone không đếm được cuộc gọi đã chặn, nhưng có
+/// thể không nhận quy tắc quá rộng.
+String _status(
+  BuildContext context,
+  AppState state,
+  Rule rule,
+  String counted,
+) => !rule.batTat
+    ? context.l.ruleOff
+    : state.hasCallLog
+    ? counted
+    : state.directory!.plan.gaps.containsKey(rule.pattern)
+    ? context.l.iosRuleGap
+    : state.directory!.canBlock
+    ? context.l.iosRuleOk
+    : context.l.iosListOff;
 
 /// Biểu tượng khối theo loại đầu số: tổng đài, máy bàn hoặc di động.
 String _iconOf(String prefix) => prefix.startsWith(RegExp('1[89]00'))
@@ -344,7 +373,7 @@ class _RuleCard extends StatelessWidget {
             tone.muted,
           ),
           line(
-            rule.batTat ? context.l.weekCount(count) : context.l.ruleOff,
+            _status(context, state, rule, context.l.weekCount(count)),
             t.labelLarge!,
             tone.muted,
           ),
@@ -404,7 +433,10 @@ class _RuleRow extends StatelessWidget {
                           style: t.titleMedium,
                         ),
                       ),
-                      Text(l.ruleBlocked(count), style: t.bodySmall),
+                      Text(
+                        _status(context, state, rule, l.ruleBlocked(count)),
+                        style: t.bodySmall,
+                      ),
                     ],
                   ),
                 ),

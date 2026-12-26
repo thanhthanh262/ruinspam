@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../models/phone.dart';
 import '../models/rule.dart';
 import '../services/store.dart';
+import 'call_setup.dart';
 import 'common.dart';
 import 'paywall.dart';
 import 'theme.dart';
@@ -146,6 +147,7 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
       RuleProblem.duplicate => l.problemDuplicate,
     };
     final blocked = problem?.blocking ?? false;
+    final gap = blocked ? null : widget.state.gapFor(rule);
     return AppPage(
       title: widget.rule == null ? l.ruleAdd : l.ruleEdit,
       body: Column(
@@ -219,6 +221,11 @@ class _RuleEditScreenState extends State<RuleEditScreen> {
                         if (rule.coverage case final n?) Text(l.coverage(n)),
                       ],
                     ),
+                  ),
+                if (gap != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: NoteRow(Icons.warning_amber, gapText(context, gap)),
                   ),
                 if (message != null && _text.text.isNotEmpty)
                   Padding(
